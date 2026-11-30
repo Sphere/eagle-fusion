@@ -137,36 +137,34 @@ describe('ThemeService', () => {
     })
   })
 
-  describe('system preference and watcher', () => {
-    it('uses system preference (dark) when nothing saved', () => {
+  describe('default theme', () => {
+    it('starts light when the device is in dark mode but the user never chose dark', () => {
       localStorage.clear()
       ;(window.matchMedia as jest.Mock).mockReturnValue({ matches: true, addEventListener: jest.fn() })
       const svc = new ThemeService()
-      expect(svc.isDark()).toBe(true)
-    })
-
-    it('auto-switches on system change when no stored preference', () => {
-      let handler: any
-      ;(window.matchMedia as jest.Mock).mockReturnValue({
-        matches: false,
-        addEventListener: (_e: string, h: any) => { handler = h },
-      })
-      const svc = new ThemeService()
-      localStorage.clear()
-      handler({ matches: true })
-      expect(svc.isDark()).toBe(true)
-    })
-
-    it('does not auto-switch on system change when preference stored', () => {
-      let handler: any
-      ;(window.matchMedia as jest.Mock).mockReturnValue({
-        matches: false,
-        addEventListener: (_e: string, h: any) => { handler = h },
-      })
-      const svc = new ThemeService()
-      svc.setTheme(false)
-      handler({ matches: true })
       expect(svc.isDark()).toBe(false)
+      expect(document.body.classList.contains('light-theme')).toBe(true)
+      expect(svc.hasStoredPreference()).toBe(false)
+    })
+
+    it('does not follow or save device theme changes', () => {
+      const addEventListener = jest.fn()
+      ;(window.matchMedia as jest.Mock).mockReturnValue({ matches: false, addEventListener })
+      const svc = new ThemeService()
+      expect(addEventListener).not.toHaveBeenCalled()
+      expect(svc.isDark()).toBe(false)
+      expect(svc.hasStoredPreference()).toBe(false)
+    })
+
+    it('starts dark only when the user saved dark', () => {
+      localStorage.setItem('theme', 'dark')
+      ;(window.matchMedia as jest.Mock).mockReturnValue({ matches: false, addEventListener: jest.fn() })
+      expect(new ThemeService().isDark()).toBe(true)
+    })
+
+    it('ignores an unknown saved value and stays light', () => {
+      localStorage.setItem('theme', 'blue')
+      expect(new ThemeService().isDark()).toBe(false)
     })
   })
 })
