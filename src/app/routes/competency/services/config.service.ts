@@ -21,10 +21,30 @@ export class ConfigService {
       hostPath: this.configSvc.hostPath,
     }
 
-    if (localStorage.getItem('competency')) {
-      localStorage.removeItem('competency')
+    // Keep passbookDoIds: it is written by setPassbookDoIds() from the course search, which runs
+    // independently of this call, so a fresh setConfig must not wipe it.
+    const existing = this.getStoredConfig()
+    localStorage.setItem('competency', JSON.stringify({
+      ...config,
+      passbookDoIds: existing?.passbookDoIds || [],
+    }))
+  }
+
+  // Merges into the stored competency config so userName, profileData, etc. are untouched.
+  // Empty array = the competency library shows everything (its default).
+  setPassbookDoIds(passbookDoIds: string[]): void {
+    localStorage.setItem('competency', JSON.stringify({
+      ...this.getStoredConfig(),
+      passbookDoIds: passbookDoIds || [],
+    }))
+  }
+
+  private getStoredConfig(): any {
+    try {
+      return JSON.parse(localStorage.getItem('competency') || '{}')
+    } catch {
+      return {}
     }
-    localStorage.setItem('competency', JSON.stringify(config))
   }
 
 }

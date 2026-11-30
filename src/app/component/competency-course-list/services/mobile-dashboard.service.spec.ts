@@ -5,6 +5,8 @@ import { API_END_POINTS } from 'src/app/constants/apiConstants'
 describe('MobileDashboardService', () => {
   let service: MobileDashboardService
   let mockHttp: any
+  let mockPlaylistSvc: any
+  let mockCompetencyConfig: any
 
   const buildPlaylist = (overrides: any = {}) => [{
     playlistId: 'COMPETENCY_PLAYLIST',
@@ -83,7 +85,9 @@ describe('MobileDashboardService', () => {
       post: jest.fn().mockReturnValue(of(null)),
       get: jest.fn().mockReturnValue(of(null)),
     }
-    service = new MobileDashboardService(mockHttp)
+    mockPlaylistSvc = { orgDetails: jest.fn().mockReturnValue('') }
+    mockCompetencyConfig = { setPassbookDoIds: jest.fn() }
+    service = new MobileDashboardService(mockHttp, mockPlaylistSvc, mockCompetencyConfig)
   })
 
   afterEach(() => {
@@ -172,6 +176,137 @@ describe('MobileDashboardService', () => {
     })
   })
 
+  describe('getAshaData - passbookDoIds gating', () => {
+    const run = (cb: () => void) =>
+      service.getAshaData('en', buildLevels(), ['1', '2'], 'u1').subscribe(() => cb())
+
+    beforeEach(() => {
+      mockHttp.post.mockReturnValue(searchResultFor([1, 2]))
+    })
+
+    it('passes the search identifiers when enablePassbookDoIds is on', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: true } })
+      run(() => {
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith(['course-1', 'course-2'])
+        done()
+      })
+    })
+
+    it('passes [] when enablePassbookDoIds is off', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: false } })
+      run(() => {
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith([])
+        done()
+      })
+    })
+
+    it('passes [] when the form config has not loaded yet', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue('')
+      run(() => {
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith([])
+        done()
+      })
+    })
+
+    it('passes [] when passbookConfig is missing from orgData', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({})
+      run(() => {
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith([])
+        done()
+      })
+    })
+
+    it('dedupes identifiers and drops entries without one', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: true } })
+      mockHttp.post.mockReturnValue(of({ result: { content: [
+        { identifier: 'a', competencies_v1: '[{"competencyId": 1}]' },
+        { identifier: 'a', competencies_v1: '[{"competencyId": 1}]' },
+        { competencies_v1: '[{"competencyId": 2}]' },
+      ] } }))
+      run(() => {
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith(['a'])
+        done()
+      })
+    })
+  })
+
+  describe('getAshaData - duplicate learnerpath records (real attempt vs placeholder)', () => {
+    const PLACEHOLDER_STAMP = '2026-11-30T07:24:57.607'
+    // Mirrors the real payload for competency 222: per level a real attempt (batchid set,
+    // attemptcount 1) plus a placeholder (batchid null, attemptcount 0, datetime null, 'Pass').
+    const pair = (level: number, realStatus: string) => [
+      {
+        competencyid: '222', competencylevel: level, contentType: 'selfAssessment', courseid: 'sa-222',
+        batchid: 'b1', attemptcount: 1, datetime: '2026-11-25T08:49:10.879',
+        passFailStatus: realStatus, completionpercentage: realStatus === 'Pass' ? 100 : 0,
+      },
+      {
+        competencyid: '222', competencylevel: level, contentType: 'selfAssessment', courseid: 'sa-222',
+        batchid: null, attemptcount: 0, datetime: null, lastCompletedTime: PLACEHOLDER_STAMP,
+        passFailStatus: 'Pass', completionpercentage: 100,
+      },
+    ]
+    const run = (data: any[], levels: any[], done: jest.DoneCallback, assert: (res: any) => void) => {
+      mockHttp.post.mockReturnValue(of({
+        result: { content: [{ identifier: 'sa-222', name: 'Partograph', competencies_v1: '[{"competencyId": 222}]' }] },
+      }))
+      mockHttp.get.mockReturnValue(of({ data }))
+      service.getAshaData('en', levels as any, ['222'], 'u1', [{ id: 222, name: 'Partograph' }]).subscribe(res => {
+        assert(res)
+        done()
+      })
+    }
+
+    it('does not mark a levelless competency complete when level 5\'s real attempt failed', done => {
+      const data = [1, 2, 3, 4].flatMap(l => pair(l, 'Pass')).concat(pair(5, 'Fail'))
+      run(data, [], done, res => {
+        const card = res.ashaData[0]
+        expect(card.progress).toHaveLength(5)
+        expect(card.progress.find((p: any) => p.levelId === 5).passFailStatus).toBe('Fail')
+        expect(res.completedCourses).toHaveLength(0)
+        expect(res.inProgressCourses).toHaveLength(1)
+        expect(res.inProgressCourses[0].completedLevels).toBe(4)
+      })
+    })
+
+    it('moves the competency to completed once every level\'s real attempt passed', done => {
+      const data = [1, 2, 3, 4, 5].flatMap(l => pair(l, 'Pass'))
+      run(data, [], done, res => {
+        expect(res.completedCourses).toHaveLength(1)
+        expect(res.inProgressCourses).toHaveLength(0)
+      })
+    })
+
+    it('applies the same rule when the competency has mapped levels', done => {
+      const levels = [1, 2, 3, 4, 5].map(l => ({ competencyId: 222, name: `L${l}`, competencyName: 'Partograph', level: l, course: `lc-${l}` }))
+      const data = [1, 2, 3, 4].flatMap(l => pair(l, 'Pass')).concat(pair(5, 'Fail'))
+      run(data, levels, done, res => {
+        expect(res.completedCourses).toHaveLength(0)
+        const sa = res.ashaData[0].progress.filter((p: any) => p.contentType === 'selfAssessment')
+        expect(sa.find((p: any) => p.levelId === 5).passFailStatus).toBe('Fail')
+      })
+    })
+
+    it('trusts a placeholder when no real attempt exists for that level', done => {
+      const data = [pair(1, 'Pass')[1]]
+      run(data, [], done, res => {
+        expect(res.ashaData[0].progress).toHaveLength(1)
+        expect(res.ashaData[0].progress[0].passFailStatus).toBe('Pass')
+      })
+    })
+
+    it('keeps a level cleared when an earlier real attempt failed and a later one passed', done => {
+      const data = [
+        { ...pair(1, 'Fail')[0], datetime: '2026-11-20T00:00:00' },
+        { ...pair(1, 'Pass')[0], datetime: '2026-11-21T00:00:00' },
+      ]
+      run(data, [], done, res => {
+        expect(res.ashaData[0].progress).toHaveLength(1)
+        expect(res.ashaData[0].progress[0].passFailStatus).toBe('Pass')
+      })
+    })
+  })
+
   describe('getAshaData', () => {
     it('returns empty result without HTTP calls when there are no competency ids', done => {
       service.getAshaData('en', buildLevels(), [], 'u1').subscribe(res => {
@@ -181,9 +316,34 @@ describe('MobileDashboardService', () => {
       })
     })
 
-    it('returns empty result when there are no competency levels', done => {
+    it('returns empty result when there are no levels and no competency list to build cards from', done => {
       service.getAshaData('en', [], ['1'], 'u1').subscribe(res => {
         expect(res).toEqual({ ashaData: [], completedCourses: [], inProgressCourses: [] })
+        done()
+      })
+    })
+
+    it('renders a card for a competency with empty levels, with content from the broad search', done => {
+      mockHttp.post.mockReturnValue(searchResultFor([100]))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: '100', name: 'Pregnancy' }]).subscribe(res => {
+        expect(mockHttp.post).toHaveBeenCalled()
+        expect(res.ashaData).toHaveLength(1)
+        expect(res.ashaData[0].competencyID).toBe('100')
+        expect(res.ashaData[0].contentId).toBe('course-100')
+        expect(res.ashaData[0].levels).toEqual([])
+        expect(res.ashaData[0].progress).toEqual([])
+        done()
+      })
+    })
+
+    it('keeps levelless and levelled competencies together', done => {
+      mockHttp.post.mockReturnValue(searchResultFor([1, 100]))
+      service.getAshaData('en', buildLevels(), ['1', '2', '100'], 'u1', [
+        { id: 100, name: 'Pregnancy' }, { id: 1, name: 'Communication' }, { id: 2, name: 'Nutrition' },
+      ]).subscribe(res => {
+        expect(res.ashaData.map((c: any) => c.competencyID)).toEqual(['1', '2', '100'])
+        expect(res.ashaData.find((c: any) => c.competencyID === '100').levels).toEqual([])
+        expect(res.ashaData.find((c: any) => c.competencyID === '1').levels).toHaveLength(2)
         done()
       })
     })

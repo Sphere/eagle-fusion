@@ -42,6 +42,27 @@ describe('ConfigService', () => {
     expect(stored.id).toBe('user-id-1')
   })
 
+  it('setPassbookDoIds merges into the stored config without clobbering other keys', () => {
+    localStorage.setItem('competency', JSON.stringify({ userName: 'u', id: '1' }))
+    service.setPassbookDoIds(['do_1'])
+    expect(JSON.parse(localStorage.getItem('competency'))).toEqual({ userName: 'u', id: '1', passbookDoIds: ['do_1'] })
+  })
+
+  it('setPassbookDoIds defaults to [] for a falsy value and tolerates corrupt storage', () => {
+    localStorage.setItem('competency', '{bad')
+    service.setPassbookDoIds(undefined)
+    expect(JSON.parse(localStorage.getItem('competency'))).toEqual({ passbookDoIds: [] })
+  })
+
+  it('setConfig preserves passbookDoIds and defaults it to []', () => {
+    localStorage.setItem('competency', JSON.stringify({ passbookDoIds: ['do_1'] }))
+    service.setConfig({ professionalDetails: [] }, {})
+    expect(JSON.parse(localStorage.getItem('competency')).passbookDoIds).toEqual(['do_1'])
+    localStorage.clear()
+    service.setConfig({ professionalDetails: [] }, {})
+    expect(JSON.parse(localStorage.getItem('competency')).passbookDoIds).toEqual([])
+  })
+
   it('setConfig replaces existing competency in localStorage', () => {
     localStorage.setItem('competency', JSON.stringify({ old: true }))
     service.setConfig({ professionalDetails: [] }, {})

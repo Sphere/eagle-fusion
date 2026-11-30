@@ -83,9 +83,16 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     const { contentType, passFailStatus } = highestLevelEntries[0] || {}
     let label = ''
     if (contentType === 'selfAssessment') {
-      label = passFailStatus === 'Pass' ? 'START_SELF_ASSESSMENT' : 'START_COURSE'
+      if (passFailStatus === 'Pass') {
+        label = 'START_SELF_ASSESSMENT'
+      } else {
+        // A failed level with no mapped course can only be retried by re-assessing.
+        label = this.hasCourseForLevel(data, highestLevelEntries[0]?.levelId) ? 'START_COURSE' : 'RE_ASSESS'
+      }
     } else if (contentType === 'course') {
-      label = 'START_COURSE'
+      // No course mapped to this level in the playlist config -> nothing to start; the click
+      // handler routes to the self-assessment in that case, so the label says so.
+      label = this.hasCourseForLevel(data, highestLevelEntries[0]?.levelId) ? 'START_COURSE' : 'START_SELF_ASSESSMENT'
     }
 
     return { highestLevelEntries, label }
@@ -161,7 +168,9 @@ export class AshaLearningComponent implements OnInit, OnChanges {
 
     const identifier: any = this.getCourseId(data.competencyID, String(nextLevelId), data)
     if (!identifier) {
-      // No course mapped for this level/language — skip the search to avoid a 400.
+      // No course mapped to this level — self-assessment only. Don't search for a course that
+      // doesn't exist (an empty identifier would 400 the search).
+      this.router.navigate(['/app/user/self-assessment'], { queryParams: data })
       return
     }
 
@@ -200,17 +209,29 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     })
   }
 
+  private hasCourseForLevel(data: any, levelId: any): boolean {
+    return !!this.getCourseId(String(data?.competencyID), String(levelId), data)
+  }
+
+  private getLevelEntry(competencyId: any, levelId: any, ashaData: any): any {
+    const levels = ashaData?.levels
+    if (!Array.isArray(levels)) return null
+    return levels.find((lvl: any) => lvl?.competencyId != null
+      && lvl.competencyId.toString() == competencyId
+      && lvl.level == levelId) || null
+  }
+
+  // The playlist config (ashaData.levels) is the source of truth for "does this level have a
+  // course" — a progress record's contentType only says what was recorded for a past attempt.
+  // `course` is a resolved id string, or a V1 [{ lang, id }] array matched on the card language.
   getCourseId(competencyId: string, levelId: string, ashaData: any): string | null {
-
-    // Iterate over the levels in the ashaData
-    for (const level of ashaData.levels) {
-      // Check if the competencyId and levelId match
-      if (level.competencyId.toString() == competencyId && level.level == levelId) {
-        return level.course
-      }
+    const level = this.getLevelEntry(competencyId, levelId, ashaData)
+    if (!level) return null
+    const course = level.course
+    if (typeof course === 'string') return course || null
+    if (Array.isArray(course)) {
+      return course.find((c: any) => c?.lang === ashaData?.lang)?.id || null
     }
-
-    // If no match is found, return null
     return null
   }
 
@@ -375,9 +396,18 @@ export class AshaLearningComponent implements OnInit, OnChanges {
         nextLevel: levelId,
       })
     }
-    return this.translate.instant("CLEAR_LEVEL_COURSE", {
-      nextLevel: levelId ? levelId : 1,
-    })
+    // No progress entry for the level: only ask for a course when the playlist maps one here,
+    // otherwise the level is cleared through its self-assessment.
+    const fallbackLevel = levelId ? levelId : 1
+    const key = this.hasCourseForLevel(this.ashaData, fallbackLevel) ? "CLEAR_LEVEL_COURSE" : "CLEAR_LEVEL_ASSESSMENT"
+    return this.translate.instant(key, { nextLevel: fallbackLevel })
+  }
+
+  private buildFailedAssessmentNote(levelId: any): string {
+    if (this.hasCourseForLevel(this.ashaData, levelId)) {
+      return this.translate.instant("NOTE_CLEAR_ASSESSMENT", { nextLevel: levelId })
+    }
+    return this.translate.instant("NOTE_RETRY_ASSESSMENT")
   }
 
   private buildLevelNoteForSelectedEntry(selectedEntry: any, contentType: any, levelId: any): string {
@@ -392,10 +422,12 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     if (selectedEntry.passFailStatus === "Fail") {
       return contentType === "course"
         ? this.translate.instant("NOTE_CLEAR_COURSE", { nextLevel: levelId })
-        : this.translate.instant("NOTE_CLEAR_ASSESSMENT", { nextLevel: levelId })
+        : this.buildFailedAssessmentNote(levelId)
     }
     if (selectedEntry.passFailStatus === "Pass") {
-      return contentType === "course"
+      // contentType 'course' is only trusted when the playlist actually maps a course to this level
+      const hasCourse = !!this.getCourseId(this.ashaData?.competencyID, levelId, this.ashaData)
+      return contentType === "course" && hasCourse
         ? this.translate.instant("COMPLETE_LEVEL_COURSE", { nextLevel: levelId + 1 })
         : this.translate.instant("COMPLETE_LEVEL_ASSESSMENT", { nextLevel: levelId + 1 })
     }

@@ -31,6 +31,12 @@ export class AshaLearningCompletedComponent implements OnInit {
     // Intentionally empty
   }
 
+  // Pure self-assessment competencies have no course on any level — nothing to search for.
+  hasMappedCourse(data: any): boolean {
+    if (!Array.isArray(data?.levels)) return false
+    return data.levels.some((lvl: any) => !!lvl?.course)
+  }
+
   viewCourses(data) {
     if (data.competencyID) {
       this.router.navigate(['/app/search'], {
