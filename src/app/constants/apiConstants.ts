@@ -197,6 +197,11 @@ export const API_END_POINTS = {
   mpSendOtpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/otp/sendOtp`,
   mpReSendOtpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/otp/resendOtp`,
   mpValidateOtpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/otp/validateOtp`,
+  // Meghalaya ANM self-registration (ui-proxies route `meghalayaUserCreation`, same shape as BNRC).
+  meghalayaRegistration: `${PUBLIC_SLAG_V8}/meghalayaUserCreation/createUser`,
+  meghalayaSendOtpRegistration: `${PUBLIC_SLAG_V8}/meghalayaUserCreation/otp/sendOtp`,
+  meghalayaReSendOtpRegistration: `${PUBLIC_SLAG_V8}/meghalayaUserCreation/otp/resendOtp`,
+  meghalayaValidateOtpRegistration: `${PUBLIC_SLAG_V8}/meghalayaUserCreation/otp/validateOtp`,
   getLeaderBoardData: `${PROXY_SLAG_V8}/user/v1/leaderboard`,
 
 }
@@ -212,6 +217,8 @@ export const S3_END_POINTS = {
   mpCHODistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_cho_District.json?cb=${Date.now()}`,
   mpTRAINERDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_trainer_district.json?cb=${Date.now()}`,
   biharDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bihar-district.json?cb=${Date.now()}`,
+  // Meghalaya registration: district -> block -> [{ name, type, hfrId }], built from the state facility list + HFR export.
+  meghalayaFacilityListUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/meghalaya_facility_list.json?cb=${Date.now()}`,
   instituteNameUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bnrc-institute.json?cb=${Date.now()}`,
   // ORG_META_CONFIG: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/orgMeta.json?cb=${Date.now()}`,
   UP_GOV_LOGO: 'https://aastar-app-assets.s3.ap-south-1.amazonaws.com/UP-govlogo1.svg',

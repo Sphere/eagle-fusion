@@ -47,12 +47,19 @@
   text-align: center;
 }
 
+// In normal flow (was position: absolute): the absolute block gave the page no height, so anything
+// after this screen (the Meghalaya form's "Edit details") was hidden under it. inline-block keeps
+// the same shrink-to-content width the absolute version had.
 .input-content {
-  position: absolute;
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
 }
 
 .input-box {
   width: 295px;
+  max-width: 100%;
+  box-sizing: border-box;
   height: 35px;
   padding: 4px 12px;
   font-size: 16px;
@@ -71,8 +78,10 @@
   border: 0;
   font-size: 16px;
   line-height: 19px;
-  position: absolute;
-  right: 0;
+  // Right-aligned under the input in normal flow; absolutely positioned it ran past the screen edge
+  // on phones and the page scrolled sideways.
+  display: block;
+  margin-left: auto;
 }
 
 .resend-text {

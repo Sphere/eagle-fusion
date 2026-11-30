@@ -171,6 +171,74 @@ describe('UserProfileService', () => {
     })
   })
 
+  describe('meghalayaRegistration', () => {
+    it('should post to the Meghalaya route', done => {
+      httpMock.post.mockReturnValue(of({ ok: true }))
+      service.meghalayaRegistration({ request: { formValues: {} } } as any).subscribe(res => {
+        expect(res).toEqual({ ok: true })
+        expect(httpMock.post.mock.calls[httpMock.post.mock.calls.length - 1][0]).toContain('meghalayaUserCreation/createUser')
+        done()
+      })
+    })
+    it('should log and rethrow on error', done => {
+      httpMock.post.mockReturnValue(throwError(() => new Error('fail')))
+      service.meghalayaRegistration({ request: { formValues: {} } } as any).subscribe({
+        error: () => done(),
+      })
+    })
+  })
+
+  describe('meghalayaSendOtp', () => {
+    it('should post to the Meghalaya route', done => {
+      httpMock.post.mockReturnValue(of({ ok: true }))
+      service.meghalayaSendOtp({ phone: '9876543210' }).subscribe(res => {
+        expect(res).toEqual({ ok: true })
+        expect(httpMock.post.mock.calls[httpMock.post.mock.calls.length - 1][0]).toContain('meghalayaUserCreation/otp/sendOtp')
+        done()
+      })
+    })
+    it('should log and rethrow on error', done => {
+      httpMock.post.mockReturnValue(throwError(() => new Error('fail')))
+      service.meghalayaSendOtp({ phone: '9876543210' }).subscribe({
+        error: () => done(),
+      })
+    })
+  })
+
+  describe('meghalayaResendOtp', () => {
+    it('should post to the Meghalaya route', done => {
+      httpMock.post.mockReturnValue(of({ ok: true }))
+      service.meghalayaResendOtp({ phone: '9876543210' }).subscribe(res => {
+        expect(res).toEqual({ ok: true })
+        expect(httpMock.post.mock.calls[httpMock.post.mock.calls.length - 1][0]).toContain('meghalayaUserCreation/otp/resendOtp')
+        done()
+      })
+    })
+    it('should log and rethrow on error', done => {
+      httpMock.post.mockReturnValue(throwError(() => new Error('fail')))
+      service.meghalayaResendOtp({ phone: '9876543210' }).subscribe({
+        error: () => done(),
+      })
+    })
+  })
+
+  describe('meghalayaValidateOtp', () => {
+    it('should post to the Meghalaya route', done => {
+      httpMock.post.mockReturnValue(of({ ok: true }))
+      service.meghalayaValidateOtp({ phone: '9876543210', otp: '1234' }).subscribe(res => {
+        expect(res).toEqual({ ok: true })
+        expect(httpMock.post.mock.calls[httpMock.post.mock.calls.length - 1][0]).toContain('meghalayaUserCreation/otp/validateOtp')
+        done()
+      })
+    })
+    it('should log and rethrow on error', done => {
+      httpMock.post.mockReturnValue(throwError(() => new Error('fail')))
+      service.meghalayaValidateOtp({ phone: '9876543210', otp: '1234' }).subscribe({
+        error: () => done(),
+      })
+    })
+  })
+
   describe('mpValidateOtp', () => {
     it('should post value', done => {
       httpMock.post.mockReturnValue(of({ ok: true }))

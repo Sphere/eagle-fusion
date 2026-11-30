@@ -128,6 +128,39 @@ export class UserProfileService {
     )
   }
 
+  meghalayaRegistration(value: { request: { formValues: Record<string, unknown> } }): Observable<any> {
+    return this.http.post<any>(API_END_POINTS.meghalayaRegistration, { value: sanitizeProfileText(value) }).pipe(
+      catchError(error => {
+        this.logger.error('[UserProfileService] Meghalaya registration error', error)
+        throw error
+      })
+    )
+  }
+  meghalayaSendOtp(phone: { phone: string }): Observable<any> {
+    return this.http.post<any>(API_END_POINTS.meghalayaSendOtpRegistration, phone).pipe(
+      catchError(error => {
+        this.logger.error('[UserProfileService] Meghalaya send OTP error', error)
+        throw error
+      })
+    )
+  }
+  meghalayaResendOtp(phone: { phone: string }): Observable<any> {
+    return this.http.post<any>(API_END_POINTS.meghalayaReSendOtpRegistration, phone).pipe(
+      catchError(error => {
+        this.logger.error('[UserProfileService] Meghalaya resend OTP error', error)
+        throw error
+      })
+    )
+  }
+  meghalayaValidateOtp(value: { phone: string; otp: string }): Observable<any> {
+    return this.http.post<any>(API_END_POINTS.meghalayaValidateOtpRegistration, value).pipe(
+      catchError(error => {
+        this.logger.error('[UserProfileService] Meghalaya validate OTP error', error)
+        throw error
+      })
+    )
+  }
+
   mpValidateOtp(value: { phone: string; otp: string }): Observable<any> {
     return this.http.post<any>(API_END_POINTS.mpValidateOtpRegistration, value).pipe(
       catchError(error => {
