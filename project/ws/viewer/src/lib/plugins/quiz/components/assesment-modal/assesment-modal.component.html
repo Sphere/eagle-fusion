@@ -87,7 +87,8 @@
             <div class="progress-bar mb-3" [ngStyle]="{ 'background': getConicGradient(result)}">
               <div class="progress-label">{{ result }}%</div>
             </div>
-            <p class="proficiceny-level-fail m-0">{{'LEVEL_IS_NOT_CLEARED' | translate}}</p>
+            <p class="proficiceny-level-fail m-0" *ngIf="hasMappedCourse">{{'LEVEL_IS_NOT_CLEARED' | translate}}</p>
+            <p class="proficiceny-level-fail m-0" *ngIf="!hasMappedCourse">{{'LEVEL_NOT_CLEARED_REASSESS' | translate}}</p>
           </ng-container>
           <ng-container *ngIf="!isAshaHome">
             <div class="mt-5 d-flex gap-5 flex-col align-items-center">
@@ -106,15 +107,19 @@
               <button *ngIf="isCompetencyComplted" class="asha-btn-retake" [disabled]='!isCompetencyComplted'
                 mat-raised-button (click)="nextCompetency()">{{'START_LEVEL' | translate: {'level':
                 nextCompetencyLevel} }}</button>
-              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted" (click)="viewAshaCourses()">
+              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted && hasMappedCourse" (click)="viewAshaCourses()">
                 {{'Start Learning' | translate}}</button>
+              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted && !hasMappedCourse" (click)="retakeQuiz()">
+                {{'RE_ASSESS' | translate}}</button>
               <button class="asha-btn-home" (click)="goToAshaHome()">
                 <img class="home-icon" src="fusion-assets/icons/home_outline.svg" alt="home" />
                 {{'GO_BACK_TO_HOME' | translate}}</button>
             </div>
             <div class="mt-4 d-flex gap-5 flex-col align-items-center w-full" *ngIf="nextCompetencyLevel===6">
-              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted" (click)="viewAshaCourses()">
+              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted && hasMappedCourse" (click)="viewAshaCourses()">
                 {{'Start Learning' | translate}}</button>
+              <button class="asha-btn-retake" *ngIf="!isCompetencyComplted && !hasMappedCourse" (click)="retakeQuiz()">
+                {{'RE_ASSESS' | translate}}</button>
               <button class="asha-btn-retake  mt-5 mb-3" (click)="goToAshaHome()">
                 <img src="fusion-assets/icons/home_blue_bg.svg" alt="home" />
                 {{'GO_BACK_TO_HOME' | translate}}

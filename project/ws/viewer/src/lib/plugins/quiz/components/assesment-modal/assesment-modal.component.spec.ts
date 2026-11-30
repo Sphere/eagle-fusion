@@ -121,6 +121,43 @@ describe('AssesmentModalComponent', () => {
     expect(component).toBeTruthy()
   })
 
+  describe('hasMappedCourse', () => {
+    const initWith = (levels?: any) => {
+      mockRoute.snapshot.queryParams = levels === undefined ? {} : { levels }
+      jest.spyOn(component, 'updateProgress').mockImplementation()
+      component.ngOnInit()
+    }
+
+    it('defaults to true when the levels param is absent', () => {
+      initWith()
+      expect(component.hasMappedCourse).toBe(true)
+    })
+
+    it('is true when any level has a course', () => {
+      initWith(JSON.stringify([{ level: 1, course: '' }, { level: 2, course: 'do_2' }]))
+      expect(component.hasMappedCourse).toBe(true)
+    })
+
+    it('is false when no level has a course', () => {
+      initWith(JSON.stringify([{ level: 1, course: '' }, { level: 2 }]))
+      expect(component.hasMappedCourse).toBe(false)
+    })
+
+    it('handles the array course shape: empty or id-less entries are unmapped', () => {
+      initWith(JSON.stringify([{ level: 1, course: [] }, { level: 2, course: [{ lang: 'en' }] }]))
+      expect(component.hasMappedCourse).toBe(false)
+      initWith(JSON.stringify([{ level: 1, course: [{ lang: 'en', id: 'do_1' }] }]))
+      expect(component.hasMappedCourse).toBe(true)
+    })
+
+    it('defaults to true when the levels param is unparseable or not an array', () => {
+      initWith('not-json')
+      expect(component.hasMappedCourse).toBe(true)
+      initWith('{"a":1}')
+      expect(component.hasMappedCourse).toBe(true)
+    })
+  })
+
   it('ngOnInit should set timer, totalQuestion, proficiencyLevel and call updateProgress', () => {
     const spy = jest.spyOn(component, 'updateProgress').mockImplementation()
     component.ngOnInit()
