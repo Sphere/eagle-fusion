@@ -56,6 +56,9 @@ export interface Role {
 export interface CompetencyInfo {
   competencyIds: string[]
   competencyLevels: CompetencyLevel[]
+  // Every competency in the playlist, including ones whose `levels` is empty
+  // (no course mapped, self-assessment only).
+  competencies?: { id: any, name: any }[]
   isUserDesignationInRoles: boolean
 }
 
@@ -114,6 +117,9 @@ export interface ProgressRecord {
   completionpercentage?: number
   attemptcount?: number
   courseid?: string
+  batchid?: string | null
+  datetime?: string | null
+  lastCompletedTime?: string | null
 }
 
 export interface CompetencyCourse {
