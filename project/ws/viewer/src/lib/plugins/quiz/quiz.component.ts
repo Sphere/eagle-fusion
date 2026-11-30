@@ -628,6 +628,12 @@ export class QuizComponent implements OnChanges, OnDestroy {
         currentData
       )
 
+      if (!identifier) {
+        // No course mapped to this level (self-assessment only) — nothing to open.
+        this.router.navigate([`page/home`])
+        return
+      }
+
       this.contentSvc.getFilteredCourseSearchResults(identifier).subscribe((res) => {
         console.log(res.result.content[0])
         const navigationdata = res.result.content[0]
@@ -670,13 +676,19 @@ export class QuizComponent implements OnChanges, OnDestroy {
     ashaData: any
   ): string | null {
     // Iterate over the levels in the ashaData
-    for (const level of ashaData.levels) {
+    for (const level of ashaData?.levels || []) {
       // Check if the competencyId and levelId match
       if (
-        level.competencyId.toString() == competencyId &&
+        String(level?.competencyId) == competencyId &&
         level.level == levelId
       ) {
-        return level.course // Return the matched course ID
+        // A resolved id string, or a V1 [{ lang, id }] array
+        const course = level.course
+        if (Array.isArray(course)) {
+          const matched = course.find((c: any) => c?.lang === ashaData?.lang) || course[0]
+          return matched?.id || null
+        }
+        return course || null
       }
     }
 
