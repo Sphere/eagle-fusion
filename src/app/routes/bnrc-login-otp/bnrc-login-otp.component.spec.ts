@@ -329,4 +329,38 @@ describe('BnrcLoginOtpComponent', () => {
     expect(mockSnackBar.open).toHaveBeenCalledWith('raw error', undefined, { duration: 3000 })
     localStorage.removeItem('preferedLanguage')
   })
+
+  describe('Meghalaya registration', () => {
+    const build = (svc: any) => {
+      const comp = new BnrcLoginOtpComponent(
+        { url: '/meghalaya/register' } as any, new FormBuilder(), { open: jest.fn() } as any, svc,
+        { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any, { detectChanges: jest.fn() } as any,
+      )
+      comp.loginData = { value: { phone: '9876543210' } }
+      return comp
+    }
+
+    it('validates the OTP through the Meghalaya endpoint', () => {
+      const svc = {
+        meghalayaValidateOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+        bnrcValidateOtp: jest.fn(), upsmfValidateOtp: jest.fn(), mpValidateOtp: jest.fn(),
+      }
+      const comp = build(svc)
+      comp.loginOtpForm.setValue({ code: '1234' })
+      comp.loginVerifyOtp()
+      expect(svc.meghalayaValidateOtp).toHaveBeenCalledWith({ phone: '9876543210', otp: '1234' })
+      expect(svc.bnrcValidateOtp).not.toHaveBeenCalled()
+    })
+
+    it('resends the OTP through the Meghalaya endpoint', () => {
+      const svc = {
+        meghalayaResendOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+        bnrcResendOtp: jest.fn(), upsmfResendOtp: jest.fn(), mpResendOtp: jest.fn(),
+      }
+      const comp = build(svc)
+      comp.resendOTP()
+      expect(svc.meghalayaResendOtp).toHaveBeenCalledWith({ phone: '9876543210' })
+      expect(svc.bnrcResendOtp).not.toHaveBeenCalled()
+    })
+  })
 })
