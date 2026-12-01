@@ -3,7 +3,6 @@
 </nav>
 
 <ng-template #required><span class="mr-required" aria-hidden="true">*</span></ng-template>
-<ng-template #optional><span class="mr-optional">({{ 'OPTIONAL' | translate }})</span></ng-template>
 
 @if (!otpPage) {
   <main class="mr-page">
@@ -40,21 +39,6 @@
         </div>
 
         <div class="mr-field">
-          <span class="mr-label" id="mr-gender-label">{{ 'Gender' | translate }} <ng-container *ngTemplateOutlet="required" /></span>
-          <div class="mr-choices" role="radiogroup" aria-labelledby="mr-gender-label">
-            @for (gender of genders; track gender; let first = $first) {
-              <label class="mr-choice">
-                <input type="radio" formControlName="gender" [value]="gender" [attr.id]="first ? 'mr-gender' : null">
-                <span>{{ gender | translate }}</span>
-              </label>
-            }
-          </div>
-          @if (hasError('gender', 'required')) {
-            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Gender' | translate) } }}</p>
-          }
-        </div>
-
-        <div class="mr-field">
           <label for="mr-phone">{{ 'Phone Number' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
           <div class="mr-phone">
             <span class="mr-phone-prefix" aria-hidden="true">+91</span>
@@ -82,31 +66,6 @@
           }
           @if (hasError('dob', 'age')) {
             <p class="mr-error">{{ 'DOB_AGE_RANGE' | translate }}</p>
-          }
-        </div>
-
-        <div class="mr-field">
-          <label for="mr-qualification">{{ 'QUALIFICATION_DEGREE' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
-          <select id="mr-qualification" formControlName="qualification" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('qualification')">
-            <option value="" disabled>{{ 'SELECT' | translate }}</option>
-            @for (item of qualifications; track item) {
-              <option [value]="item">{{ item }}</option>
-            }
-            <option [value]="otherOption">{{ 'OTHER_PLEASE_SPECIFY' | translate }}</option>
-          </select>
-          @if (hasError('qualification', 'required')) {
-            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('QUALIFICATION_DEGREE' | translate) } }}</p>
-          }
-          @if (otherTyped('qualification')) {
-            <input id="mr-qualificationOther" type="text" formControlName="qualificationOther" class="mr-input" autocomplete="off"
-              [attr.aria-label]="'QUALIFICATION_DEGREE' | translate" [placeholder]="'ENTER_QUALIFICATION' | translate"
-              [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('qualificationOther')">
-            @if (hasError('qualificationOther', 'required')) {
-              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('QUALIFICATION_DEGREE' | translate) } }}</p>
-            }
-            @if (hasError('qualificationOther', 'pattern')) {
-              <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
-            }
           }
         </div>
       </fieldset>
@@ -201,16 +160,6 @@
             @if (hasError('facilityName', 'pattern')) {
               <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
             }
-          }
-        </div>
-
-        <div class="mr-field">
-          <label for="mr-deployedFrom">{{ 'DEPLOYED_FROM' | translate }} <ng-container *ngTemplateOutlet="optional" /></label>
-          <input id="mr-deployedFrom" type="text" formControlName="deployedFrom" class="mr-input" autocomplete="off"
-            aria-describedby="mr-deployedFrom-hint" [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('deployedFrom')">
-          <p id="mr-deployedFrom-hint" class="mr-hint">{{ 'DEPLOYED_FROM_HINT' | translate }}</p>
-          @if (hasError('deployedFrom', 'pattern')) {
-            <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
           }
         </div>
       </fieldset>
