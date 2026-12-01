@@ -6,7 +6,8 @@
  *  2. Writes prerender-routes.txt with all public routes (static + blog + courses)
  *     so Angular prerender knows exactly which URLs to generate static HTML for.
  *
- * If the API is unreachable the existing sitemap is kept and the build continues.
+ * If the course API still fails after retries the build stops (exit 1), unless
+ * PRERENDER_ALLOW_STATIC_ONLY=1 is set — see main().
  */
 
 const https = require('https')
@@ -494,50 +495,99 @@ function buildRoutesList(courses) {
   return [...STATIC_ROUTES, ...courseRoutes].join('\n')
 }
 
-async function main() {
-  console.log('[sitemap] Starting sitemap + prerender routes generation...')
-  try {
-    const courses = await fetchAllCourses()
+// The course list decides whether ~530 course pages are prerendered for SEO, so a failed fetch
+// is retried before giving up: the whole fetch reruns, because a failure mid-pagination would
+// otherwise leave a partial list.
+const FETCH_RETRY_DELAYS_MS = [10000, 30000]
 
-    if (courses.length === 0) {
-      console.warn('[sitemap] API returned 0 courses — keeping existing sitemap.xml')
-      console.log('[routes] Writing prerender-routes.txt with static routes only')
-      fs.writeFileSync(ROUTES_PATH, STATIC_ROUTES.join('\n'), 'utf8')
-      return
+/** Set PRERENDER_ALLOW_STATIC_ONLY=1 to build without course pages when the course API is down. */
+function staticOnlyAllowed(env) {
+  return ['1', 'true'].includes(String(env.PRERENDER_ALLOW_STATIC_ONLY || '').toLowerCase())
+}
+
+async function fetchWithRetry(fetchCourses, sleep, delays = FETCH_RETRY_DELAYS_MS) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const courses = await fetchCourses()
+      if (courses.length > 0) {
+        return courses
+      }
+      throw new Error('the API returned 0 courses')
+    } catch (err) {
+      if (attempt >= delays.length) {
+        throw err
+      }
+      console.warn(`[sitemap] Attempt ${attempt + 1} failed (${err.message}) — retrying in ${delays[attempt] / 1000}s`)
+      await sleep(delays[attempt])
     }
+  }
+}
 
-    // Write sitemap.xml
-    const xml = buildSitemap(courses)
-    fs.writeFileSync(SITEMAP_PATH, xml, 'utf8')
-    console.log(`[sitemap] Written ${SITEMAP_PATH} with ${courses.length} course URLs`)
+/**
+ * Resolves to the process exit code. A build that cannot get the course list fails (exit 1)
+ * instead of quietly prerendering only the static pages: that used to ship a release with no
+ * course pages for search engines and a green build, with nothing to show it had happened.
+ */
+async function main({
+  fetchCourses = fetchAllCourses,
+  fetchCneIds = fetchCuratedCneIds,
+  writeFile = (file, text) => fs.writeFileSync(file, text, 'utf8'),
+  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  env = process.env,
+  retryDelays = FETCH_RETRY_DELAYS_MS,
+} = {}) {
+  console.log('[sitemap] Starting sitemap + prerender routes generation...')
+  let courses
+  try {
+    courses = await fetchWithRetry(fetchCourses, sleep, retryDelays)
+  } catch (err) {
+    console.error(`[sitemap] Could not fetch the course list: ${err.message}`)
+    if (!staticOnlyAllowed(env)) {
+      console.error('[sitemap] Stopping the build: without the course list no course page would be prerendered.')
+      console.error('[sitemap] To build anyway with static pages only, set PRERENDER_ALLOW_STATIC_ONLY=1')
+      console.error('[sitemap]   (Docker: docker build --build-arg PRERENDER_ALLOW_STATIC_ONLY=1 ...)')
+      return 1
+    }
+    console.warn('[sitemap] PRERENDER_ALLOW_STATIC_ONLY is set — keeping the existing sitemap.xml')
+    console.warn('[routes] Writing prerender-routes.txt with static routes only (no course pages)')
+    writeFile(ROUTES_PATH, STATIC_ROUTES.join('\n'))
+    return 0
+  }
 
-    // Write prerender-routes.txt
-    const routes = buildRoutesList(courses)
-    fs.writeFileSync(ROUTES_PATH, routes, 'utf8')
-    const totalRoutes = STATIC_ROUTES.length + courses.length
-    console.log(`[routes] Written ${ROUTES_PATH} with ${totalRoutes} routes (${STATIC_ROUTES.length} static + ${courses.length} courses)`)
+  // Write sitemap.xml
+  const xml = buildSitemap(courses)
+  writeFile(SITEMAP_PATH, xml)
+  console.log(`[sitemap] Written ${SITEMAP_PATH} with ${courses.length} course URLs`)
 
-    // Write the CNE hub's course list
-    const curatedCneIds = await fetchCuratedCneIds()
+  // Write prerender-routes.txt
+  const routes = buildRoutesList(courses)
+  writeFile(ROUTES_PATH, routes)
+  const totalRoutes = STATIC_ROUTES.length + courses.length
+  console.log(`[routes] Written ${ROUTES_PATH} with ${totalRoutes} routes (${STATIC_ROUTES.length} static + ${courses.length} courses)`)
+
+  // Write the CNE hub's course list. Optional extra: on failure the committed file is kept.
+  try {
+    const curatedCneIds = await fetchCneIds()
     const cneFile = buildCneCourses(courses, curatedCneIds)
-    fs.writeFileSync(CNE_COURSES_PATH, cneFile, 'utf8')
+    writeFile(CNE_COURSES_PATH, cneFile)
     const cneCount = (cneFile.match(/"identifier":/g) || []).length
     console.log(`[cne] Written ${CNE_COURSES_PATH} with ${cneCount} CNE-accredited courses`)
     if (cneCount === 0) {
       console.warn('[cne] No course carried a cneName value — check the field is still populated upstream')
     }
-
   } catch (err) {
-    console.error(`[sitemap] Failed: ${err.message}`)
-    console.log('[sitemap] Keeping existing sitemap.xml — build will continue')
-    console.log('[routes] Writing prerender-routes.txt with static routes only')
-    fs.writeFileSync(ROUTES_PATH, STATIC_ROUTES.join('\n'), 'utf8')
+    console.warn(`[cne] Could not update the CNE course list (${err.message}) — keeping the committed file`)
   }
+  return 0
 }
 
 // Only run when invoked directly (node generate-sitemap.js), not when required by tests.
+// The exit code makes `node generate-sitemap.js && ng run ...` stop before the prerender.
 if (require.main === module) {
-  main()
+  main().then(code => { process.exitCode = code })
 }
 
-module.exports = { slugify, truncateSlug, coursePath, buildSitemap, buildRoutesList, MAX_SLUG_BYTES }
+module.exports = {
+  slugify, truncateSlug, coursePath, buildSitemap, buildRoutesList, MAX_SLUG_BYTES,
+  main, fetchWithRetry, staticOnlyAllowed, ROUTES_PATH, SITEMAP_PATH, CNE_COURSES_PATH,
+}
