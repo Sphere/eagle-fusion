@@ -329,10 +329,10 @@ describe('MeghalayaRegisterComponent', () => {
       })
     })
 
-    it('always sends the ANM-Meghalaya designation', () => {
+    it('always sends the ANM_MEGHALAYA designation', () => {
       fillValid(component)
       expect(component.form.get('designation')).toBeNull()
-      expect(component.buildFormValues().designation).toBe('ANM-Meghalaya')
+      expect(component.buildFormValues().designation).toBe('ANM_MEGHALAYA')
     })
 
     it('sends a typed facility without an HFR id, and the typed appointing body', () => {

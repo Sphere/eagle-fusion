@@ -42,7 +42,7 @@ export const FACILITY_TYPES = [
 ]
 
 /** Designation stored for everyone registering through the ANM form (no designation field is shown). */
-export const MEGHALAYA_ANM_DESIGNATION = 'ANM-Meghalaya'
+export const MEGHALAYA_ANM_DESIGNATION = 'ANM_MEGHALAYA'
 
 /** Sent with every registration from the ANM form; the ui-proxies route accepts exactly these values. */
 export const MEGHALAYA_ANM_FIXED_VALUES = {
