@@ -36,6 +36,14 @@ describe('PrerenderHttpInterceptor (browser)', () => {
       done()
     })
   })
+
+  it('still sends telemetry in the browser', done => {
+    const req = new HttpRequest('POST', '/apis/public/v8/publicTelemetry', { events: [] })
+    interceptor.intercept(req, mockHandler).subscribe(() => {
+      expect(mockHandler.handle).toHaveBeenCalledWith(req)
+      done()
+    })
+  })
 })
 
 describe('PrerenderHttpInterceptor (SSR)', () => {
@@ -77,6 +85,24 @@ describe('PrerenderHttpInterceptor (SSR)', () => {
     interceptor.intercept(req, mockHandler).subscribe((event: any) => {
       expect(mockHandler.handle).not.toHaveBeenCalled()
       expect(event.status).toBe(200)
+      done()
+    })
+  })
+
+  it('does not send telemetry from the prerender (no fake impressions in prod analytics)', done => {
+    const req = new HttpRequest('POST', '/apis/public/v8/publicTelemetry', { events: [] })
+    interceptor.intercept(req, mockHandler).subscribe((event: any) => {
+      expect(mockHandler.handle).not.toHaveBeenCalled()
+      expect(event.status).toBe(200)
+      done()
+    })
+  })
+
+  it('still forwards other public POSTs (course search) during prerender', done => {
+    const req = new HttpRequest('POST', '/apis/public/v8/publicSearch/getCourses', {})
+    interceptor.intercept(req, mockHandler).subscribe(() => {
+      const calledReq = mockHandler.handle.mock.calls[0][0] as HttpRequest<any>
+      expect(calledReq.url).toBe('https://sphere.aastrika.org/apis/public/v8/publicSearch/getCourses')
       done()
     })
   })
