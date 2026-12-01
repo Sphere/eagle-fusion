@@ -62,7 +62,9 @@ export class BnrcLoginOtpComponent implements OnInit {
       ? this.userProfileSvc.upsmfValidateOtp.bind(this.userProfileSvc)
       : currentUrl.includes('madhyapradesh/register')
         ? this.userProfileSvc.mpValidateOtp.bind(this.userProfileSvc)
-        : this.userProfileSvc.bnrcValidateOtp.bind(this.userProfileSvc)
+        : currentUrl.includes('meghalaya/register')
+          ? this.userProfileSvc.meghalayaValidateOtp.bind(this.userProfileSvc)
+          : this.userProfileSvc.bnrcValidateOtp.bind(this.userProfileSvc)
 
     if (!this.disableSubmit) {
       this.disableSubmit = true
@@ -104,7 +106,9 @@ export class BnrcLoginOtpComponent implements OnInit {
       ? this.userProfileSvc.upsmfResendOtp.bind(this.userProfileSvc)
       : currentUrl.includes('madhyapradesh/register')
         ? this.userProfileSvc.mpResendOtp.bind(this.userProfileSvc)
-        : this.userProfileSvc.bnrcResendOtp.bind(this.userProfileSvc)
+        : currentUrl.includes('meghalaya/register')
+          ? this.userProfileSvc.meghalayaResendOtp.bind(this.userProfileSvc)
+          : this.userProfileSvc.bnrcResendOtp.bind(this.userProfileSvc)
 
     resendOtpMethod(request).subscribe(
       (res: any) => {

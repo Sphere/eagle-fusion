@@ -1,0 +1,251 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--theme-bg, #f8f9fb);
+  color: var(--theme-text, #101828);
+}
+
+.mr-nav {
+  display: flex;
+  align-items: center;
+  padding: var(--ds-space-2, 8px) var(--ds-space-4, 16px);
+  background: var(--theme-surface, #fff);
+  box-shadow: var(--ds-elevation-1);
+}
+
+.mr-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px) var(--ds-space-16, 64px);
+  box-sizing: border-box;
+}
+
+.mr-title {
+  margin: 0 0 var(--ds-space-2, 8px);
+  font-size: var(--ds-text-2xl, 24px);
+  font-weight: var(--ds-weight-regular, 400);
+  line-height: var(--ds-leading-tight, 1.25);
+  text-wrap: balance;
+}
+
+.mr-note {
+  margin: 0 0 var(--ds-space-6, 24px);
+  font-size: var(--ds-text-sm, 14px);
+  color: var(--theme-text-soft, #5f6b7a);
+}
+
+.mr-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-6, 24px);
+}
+
+// One card per group of the state's registration sheet.
+.mr-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4, 16px);
+  min-width: 0;
+  margin: 0;
+  padding: var(--ds-space-4, 16px);
+  border: 1px solid var(--theme-border, #d0d5dd);
+  border-radius: var(--ds-radius-lg, 12px);
+  background: var(--theme-surface, #fff);
+}
+
+.mr-section-title {
+  float: left; // puts the legend inside the card's flow instead of on its border
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: var(--ds-text-md, 16px);
+  font-weight: var(--ds-weight-semibold, 600);
+
+  + * {
+    clear: both;
+  }
+}
+
+
+.mr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  > label,
+  .mr-label {
+    font-size: var(--ds-text-sm, 14px);
+    font-weight: var(--ds-weight-medium, 500);
+  }
+}
+
+.mr-required {
+  color: var(--theme-error, #d32f2f);
+}
+
+.mr-optional {
+  font-weight: var(--ds-weight-regular, 400);
+  color: var(--theme-text-soft, #5f6b7a);
+}
+
+.mr-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2, 8px);
+}
+
+// Radio options as tappable pills.
+.mr-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2, 8px);
+  min-height: var(--ds-touch-target, 44px);
+  padding: 0 var(--ds-space-4, 16px);
+  border: 1px solid var(--theme-border, #d0d5dd);
+  border-radius: var(--ds-radius-pill, 999px);
+  font-size: var(--ds-text-md, 16px);
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: var(--theme-primary, #1c5d95);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--theme-primary, #1c5d95);
+    box-shadow: inset 0 0 0 1px var(--theme-primary, #1c5d95);
+  }
+
+  &:has(input:focus-visible) {
+    box-shadow: var(--ds-focus-ring);
+  }
+}
+
+input[type='date'].mr-input {
+  // Keeps the native picker icon readable in dark theme.
+  color-scheme: light dark;
+}
+
+.mr-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--ds-touch-target, 44px);
+  padding: 10px 12px;
+  border: 1px solid var(--theme-border, #d0d5dd);
+  border-radius: var(--ds-radius-md, 8px);
+  background: var(--theme-surface, #fff);
+  color: var(--theme-text, #101828);
+  font: inherit;
+  font-size: var(--ds-text-md, 16px);
+
+  &:focus {
+    outline: none;
+    border-color: var(--theme-primary, #1c5d95);
+    box-shadow: var(--ds-focus-ring);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--theme-error, #d32f2f);
+  }
+}
+
+.mr-select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.mr-error {
+  margin: 0;
+  font-size: var(--ds-text-xs, 12px);
+  color: var(--theme-error, #d32f2f);
+}
+
+.mr-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--ds-space-2, 8px);
+}
+
+.mr-submit {
+  min-width: 160px;
+  min-height: var(--ds-touch-target, 44px);
+  padding: 0 var(--ds-space-6, 24px);
+  border: none;
+  border-radius: var(--ds-radius-pill, 999px);
+  background: var(--theme-primary, #1c5d95);
+  // Primary is navy in light theme but light grey in dark, so the text takes the surface colour
+  // (white / near-black) to stay readable on both.
+  color: var(--theme-surface, #fff);
+  font-size: var(--ds-text-md, 16px);
+  font-weight: var(--ds-weight-medium, 500);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.mr-otp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: var(--ds-space-8, 32px);
+
+  // Full width like on the BNRC page: the shared OTP card sizes itself as a share of its host,
+  // and a centred flex item would shrink the host to the card's content.
+  ws-bnrc-login-otp {
+    display: block;
+    align-self: stretch;
+  }
+}
+
+.mr-link {
+  min-height: var(--ds-touch-target, 44px);
+  border: none;
+  background: none;
+  color: var(--theme-primary, #1c5d95);
+  font-size: var(--ds-text-sm, 14px);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mr-phone {
+  display: flex;
+  align-items: stretch;
+
+  .mr-input {
+    flex: 1;
+    min-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+.mr-phone-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--theme-border, #d0d5dd);
+  border-right: none;
+  border-radius: var(--ds-radius-md, 8px) 0 0 var(--ds-radius-md, 8px);
+  background: var(--theme-bg, #f8f9fb);
+  color: var(--theme-text-soft, #5f6b7a);
+  font-size: var(--ds-text-md, 16px);
+}
+
+.mr-hint {
+  margin: 0;
+  font-size: var(--ds-text-xs, 12px);
+  color: var(--theme-text-soft, #5f6b7a);
+}
+
+.mr-otp-sent {
+  margin: var(--ds-space-6, 24px) var(--ds-space-4, 16px) 0;
+  text-align: center;
+}
