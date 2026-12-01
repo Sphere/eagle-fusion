@@ -1,3 +1,5 @@
+> ⚠️ **Do not deploy.** 5.2.1 ships invalid `en.json` / `hi.json` (missing comma) and renders blank pages; it was rolled back on 2026-12-01. Use 5.2.2 (`RELEASE_NOTES/release-5.2.2.md`).
+
 # Release 5.2.1 — 2026-12-01
 
 |                              |                                                                     |
