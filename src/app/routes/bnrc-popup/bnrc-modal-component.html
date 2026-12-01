@@ -8,7 +8,9 @@
     </div>
     <div class="flex text-center">
         <p i18n class="message-text">{{data.message.split(' Kindly')[0]}}</p>
-        <p i18n class="message-text">Kindly{{data.message.split(' Kindly')[1]}}</p>
+        <!-- Only when the message has a second sentence starting "Kindly"; otherwise this printed
+             "Kindlyundefined" (e.g. for a translated message). -->
+        <p i18n class="message-text" *ngIf="data.message?.includes(' Kindly')">Kindly{{data.message.split(' Kindly')[1]}}</p>
     </div>
 
     <div class="btn-block">

@@ -53,6 +53,11 @@ import { NotificationsComponent } from './routes/notification/notification.compo
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { CommonModule } from '@angular/common'
 import { MpRegisterComponent } from './routes/mp-component/mp-register.component'
+import {
+  DEFAULT_MEGHALAYA_ROLE,
+  MeghalayaRegisterComponent,
+  meghalayaRoleMatch,
+} from './routes/meghalaya-register/meghalaya-register.component'
 import { HelpVideosComponent } from './routes/help-videos/help-videos.component'
 import { getPortalHost } from './constants/portal'
 // 💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥
@@ -121,6 +126,20 @@ const routes: Routes = [
       title: 'Aastrika Sphere - Madhya Pradesh Registration',
     },
     component: MpRegisterComponent,
+  },
+  {
+    // Keeps the first shared link working; each role has its own URL below.
+    path: 'meghalaya/register',
+    pathMatch: 'full',
+    redirectTo: `meghalaya/register/${DEFAULT_MEGHALAYA_ROLE}`,
+  },
+  {
+    path: 'meghalaya/register/:role',
+    canMatch: [meghalayaRoleMatch],
+    data: {
+      title: 'Aastrika Sphere - Meghalaya Registration',
+    },
+    component: MeghalayaRegisterComponent,
   },
   {
     path: 'uttarpradesh/demo',

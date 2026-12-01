@@ -95,6 +95,7 @@ import { GoogleCallbackComponent } from './routes/google-callback/google-callbac
 import { BnrcRegisterComponent } from './routes/bnrc-component/bnrc-register.component'
 import { UpsmfRegisterComponent } from './routes/upsmf-component/upsmf-register.component'
 import { MpRegisterComponent } from './routes/mp-component/mp-register.component'
+import { MeghalayaRegisterComponent } from './routes/meghalaya-register/meghalaya-register.component'
 import { HelpVideosComponent } from './routes/help-videos/help-videos.component'
 import { LoaderService } from '../../project/ws/author/src/public-api'
 import { LanguageDialogComponent } from './routes/language-dialog/language-dialog.component'
@@ -276,6 +277,7 @@ export function initTranslate(translate: TranslateService) {
     BnrcRegisterComponent,
     UpsmfRegisterComponent,
     MpRegisterComponent,
+    MeghalayaRegisterComponent,
     HelpVideosComponent,
     ForgotPasswordComponent,
     CreateAccountComponent,
