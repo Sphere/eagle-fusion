@@ -98,7 +98,7 @@ export const API_END_POINTS = {
   GOOGLE_AUTHENTICATE: `${PUBLIC_SLAG_V8}/google/callback`,
   LOGIN_USER: `${PUBLIC_SLAG_V8}/emailMobile/auth`,
   FETCH_USER_ENROLLMENT_LIST_COMP: (userId: string | undefined) =>
-    `${PROXY_SLAG_V8}/learner/course/v1/user/enrollment/list/${userId}?orgdetails=orgName,email&licenseDetails=name,description,url&fields=competency,contentType,sourceName,issueCertification,topic,name,channel,mimeType,appIcon,gradeLevel,resourceType,thumbnail,identifier,medium,pkgVersion,board,subject,trackable,posterImage,duration,creatorLogo,license,competency&batchDetails=name,endDate,startDate,status,enrollmentType,createdBy,certificates`,
+    `${PROXY_SLAG_V8}/learner/course/v1/user/enrollment/list/${userId}?orgdetails=orgName,email&licenseDetails=name,description,url&fields=competency,contentType,sourceName,issueCertification,topic,name,channel,mimeType,appIcon,gradeLevel,resourceType,thumbnail,identifier,medium,pkgVersion,board,subject,trackable,posterImage,duration,creatorLogo,license,competency&batchDetails=name,endDate,startDate,status,enrollmentType,createdBy,certificates,cert_templates`,
   FETCH_USER_ENROLLMENT_LIST_PROGRESS: (userId: string | undefined) =>
     // eslint-disable-next-line max-len
     `apis/proxies/v8/learner/course/v1/user/enrollment/list/${userId}?orgdetails=orgName,email&licenseDetails=name,description,url&fields=contentType,topic,name,channel,mimeType,appIcon,gradeLevel,resourceType,identifier,medium,pkgVersion,thumbnail,board,subject,trackable,posterImage,duration,creatorLogo,license,sourceName,cneName,competency,averageRating&batchDetails=name,endDate,startDate,status,enrollmentType,createdBy,certificates,competency&v=${Date.now()}`,
@@ -113,7 +113,7 @@ export const API_END_POINTS = {
   COMPETENCY_CERTIFICATE_STATUS: `${PUBLIC_SLAG_V8}/mobileApp/kong/user/certificate/competency/status`,
   COMPETENCY_CERTIFICATE_DOWNLOAD: `${PUBLIC_SLAG_V8}/mobileApp/kong/user/certificate/competency/download`,
   FETCH_USER_ENROLLMENT_LIST_CERT: (userId: string | undefined) =>
-    `${PROXY_SLAG_V8}/learner/course/v1/user/enrollment/list/${userId}?orgdetails=orgName,email&licenseDetails=name,description,url&fields=competency,contentType,topic,name,channel,mimeType,appIcon,gradeLevel,resourceType,identifier,medium,pkgVersion,thumbnail,board,subject,trackable,posterImage,duration,creatorLogo,license,sourceName,issueCertification,competency&batchDetails=name,endDate,startDate,status,enrollmentType,createdBy,certificates`,
+    `${PROXY_SLAG_V8}/learner/course/v1/user/enrollment/list/${userId}?orgdetails=orgName,email&licenseDetails=name,description,url&fields=competency,contentType,topic,name,channel,mimeType,appIcon,gradeLevel,resourceType,identifier,medium,pkgVersion,thumbnail,board,subject,trackable,posterImage,duration,creatorLogo,license,sourceName,issueCertification,competency&batchDetails=name,endDate,startDate,status,enrollmentType,createdBy,certificates,cert_templates`,
   FETCH_USER_ENROLLMENT_LIST_V2: (userId: string | undefined, orgdetails: string, licenseDetails: string, fields: string, batchDetails: string) =>
     `${PROXY_SLAG_V8}/learner/course/v1/user/enrollment/list/${userId}?orgdetails=${orgdetails}&licenseDetails=${licenseDetails}&fields=${fields}&batchDetails=${batchDetails}`,
   assignContent: `${PROTECTED_SLAG_V8}/user/content-assign/assignContent`,
@@ -217,6 +217,9 @@ export const S3_END_POINTS = {
   mpCHODistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_cho_District.json?cb=${Date.now()}`,
   mpTRAINERDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_trainer_district.json?cb=${Date.now()}`,
   biharDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bihar-district.json?cb=${Date.now()}`,
+  // Bihar Staff Nurse registration: district-level (SH/SDH) and block-level (RH/CHC/PHC/APHC)
+  // facilities, built from the Bihar health institutions list -- see bnrc-register.component.ts.
+  biharStaffNurseFacilityUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bihar-staff-nurse-facilities-v2.json?cb=${Date.now()}`,
   // Meghalaya registration: district -> block -> [{ name, type, hfrId }], built from the state facility list + HFR export.
   meghalayaFacilityListUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/meghalaya_facility_list.json?cb=${Date.now()}`,
   instituteNameUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bnrc-institute.json?cb=${Date.now()}`,

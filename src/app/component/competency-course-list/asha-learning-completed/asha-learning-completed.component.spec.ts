@@ -46,6 +46,16 @@ describe('AshaLearningCompletedComponent', () => {
     })
   })
 
+  it('hasMappedCourse is true when any level has a course', () => {
+    expect(comp.hasMappedCourse({ levels: [{ course: '' }, { course: 'do_1' }] })).toBe(true)
+  })
+
+  it('hasMappedCourse is false when no level has a course or levels are missing', () => {
+    expect(comp.hasMappedCourse({ levels: [{ course: '' }, { course: undefined }, {}] })).toBe(false)
+    expect(comp.hasMappedCourse({})).toBe(false)
+    expect(comp.hasMappedCourse(undefined)).toBe(false)
+  })
+
   it('viewCourses does nothing without a competencyID', () => {
     comp.viewCourses({})
     expect(mockRouter.navigate).not.toHaveBeenCalled()

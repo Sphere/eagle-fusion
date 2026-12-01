@@ -63,6 +63,8 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
   competencyId = ''
   // ASHA-home self-assessment flow (extra flow on top of the existing competency flow)
   isAshaHome: any = false
+  // false only when the forwarded `levels` param is present and no level has a course mapped
+  hasMappedCourse = true
   nextCompetencyLevel = 0
   isShownGrif = false
   courseID: any
@@ -107,9 +109,22 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
       .replace('Proficency', 'Proficiency').split('Proficiency')[1]
     this.isCompetency = this.route.snapshot.queryParams.competency
     this.isAshaHome = this.route.snapshot.queryParams.isAsha
+    this.hasMappedCourse = this.computeHasMappedCourse(this.route.snapshot.queryParams.levels)
     // **CRITICAL**: Check current progress before sending update to avoid resetting completed assessments
     this.updateProgress()
   }
+  private computeHasMappedCourse(levelsParam: any): boolean {
+    if (!levelsParam) return true
+    try {
+      const levels = typeof levelsParam === 'string' ? JSON.parse(levelsParam) : levelsParam
+      if (!Array.isArray(levels)) return true
+      // `course` is a resolved id string or a V1 [{ lang, id }] array — an empty array is not a mapping
+      return levels.some((lvl: any) => (Array.isArray(lvl?.course) ? lvl.course.some((c: any) => !!c?.id) : !!lvl?.course))
+    } catch {
+      return true
+    }
+  }
+
   updateProgress() {
     // **CRITICAL**: Check if currentProgress was already provided by parent component
     const parentProgress = this.assesmentdata?.currentProgress

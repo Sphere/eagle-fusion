@@ -229,6 +229,20 @@ describe('BnrcRegisterComponent', () => {
       component['route'] = mockRoute as any
       component.ngOnInit()
       expect(component.isCHO).toBe(true)
+      expect(component.isStaffNurse).toBe(false)
+      expect(component.bnrcDetailForm.get('roleForInService')?.value).toBe('CHO')
+    })
+
+    it('should handle queryParams service=StaffNurse as its own form', () => {
+      mockRoute.queryParams = new BehaviorSubject({ service: 'StaffNurse' })
+      mockHttp.get.mockReturnValue(of([]))
+      component['route'] = mockRoute as any
+      component.ngOnInit()
+      expect(component.isStaffNurse).toBe(true)
+      expect(component.isCHO).toBe(false)
+      expect(component.cho).toBe(true)
+      expect(component.bnrcDetailForm.get('role')?.value).toBe('In Service')
+      expect(component.bnrcDetailForm.get('roleForInService')?.value).toBe('Staff Nurses')
     })
 
     it('should handle queryParams service=inservice', () => {
@@ -306,6 +320,220 @@ describe('BnrcRegisterComponent', () => {
     it('should set nin when facilityName changes with nin', () => {
       component.bnrcDetailForm.get('facilityName')?.setValue({ name: 'SHC1', nin: 42 })
       expect(component.bnrcDetailForm.get('nin')?.value).toBe(42)
+    })
+
+    it('should not ask CHO users for a typed facility name', () => {
+      component.bnrcDetailForm.get('facilityName')?.setValue('Others')
+      expect(component.isFacilityOthers).toBe(false)
+      expect(component.bnrcDetailForm.get('customFacilityName')?.valid).toBe(true)
+    })
+  })
+
+  describe('Staff Nurses facility "Others"', () => {
+    beforeEach(() => {
+      mockRoute.queryParams = new BehaviorSubject({ service: 'StaffNurse' })
+      mockHttp.get.mockReturnValue(of([]))
+      component['route'] = mockRoute as any
+      component.ngOnInit()
+    })
+
+    it('should require a typed facility name and drop the NIN requirement when Others is picked', () => {
+      component.bnrcDetailForm.get('facilityName')?.setValue('Others')
+      const custom = component.bnrcDetailForm.get('customFacilityName')
+      const nin = component.bnrcDetailForm.get('nin')
+      expect(component.isFacilityOthers).toBe(true)
+      expect(custom?.hasError('required')).toBe(true)
+      expect(nin?.value).toBeNull()
+      expect(nin?.valid).toBe(true)
+    })
+
+    it('should reject a facility name that is not in English', () => {
+      component.bnrcDetailForm.get('facilityName')?.setValue('Others')
+      const custom = component.bnrcDetailForm.get('customFacilityName')
+      custom?.setValue('जिला अस्पताल')
+      expect(custom?.hasError('pattern')).toBe(true)
+      custom?.setValue(' PHC Patna')
+      expect(custom?.hasError('pattern')).toBe(true)
+      custom?.setValue('PHC Danapur (Old), Block-2')
+      expect(custom?.valid).toBe(true)
+    })
+
+    it('should clear the typed name when a listed facility is picked, and never require NIN', () => {
+      component.bnrcDetailForm.get('facilityName')?.setValue('Others')
+      component.bnrcDetailForm.get('customFacilityName')?.setValue('PHC Danapur')
+      component.bnrcDetailForm.get('facilityName')?.setValue('PHC, MAHUA')
+      expect(component.isFacilityOthers).toBe(false)
+      expect(component.bnrcDetailForm.get('customFacilityName')?.value).toBe('')
+      expect(component.bnrcDetailForm.get('customFacilityName')?.valid).toBe(true)
+      component.bnrcDetailForm.get('nin')?.setValue(null)
+      expect(component.bnrcDetailForm.get('nin')?.valid).toBe(true)
+    })
+  })
+
+  describe('buildFormValues', () => {
+    it('should never send the form-only customFacilityName field', () => {
+      component.bnrcDetailForm.patchValue({ phone: '9876543210', customFacilityName: 'x' })
+      const values = component.buildFormValues()
+      expect(values).not.toHaveProperty('customFacilityName')
+      expect(values).not.toHaveProperty('facilityNameOthers')
+      expect(values.phone).toBe(9876543210)
+    })
+
+    it('should send the typed name with facilityNameOthers=Others for a Staff Nurse', () => {
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({ facilityName: 'Others', customFacilityName: '  PHC Danapur ', nin: 'stale' })
+      const values = component.buildFormValues()
+      expect(values.facilityName).toBe('PHC Danapur')
+      expect(values.facilityNameOthers).toBe('Others')
+      expect(values.nin).toBe('')
+      expect(values).not.toHaveProperty('customFacilityName')
+    })
+
+    it('should send the listed facility name and no NIN for a Staff Nurse', () => {
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({ facilityName: 'PHC, MAHUA', nin: '42', facilityType: 'PHC', block: 'MAHUA' })
+      const values = component.buildFormValues()
+      expect(values.facilityName).toBe('PHC, MAHUA')
+      expect(values.nin).toBe('')
+      expect(values.block).toBe('MAHUA')
+      expect(values).not.toHaveProperty('facilityNameOthers')
+      expect(values.facilityType).toBe('PHC')
+      expect(values.postingLevel).toBe('Block')
+    })
+
+    it('should send postingLevel District, and the block, for a Sadar / Sub Divisional hospital', () => {
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({ facilityType: 'SDH', district: 'SARAN', block: 'MARHAURA',
+        facilityName: 'SUB DIVISIONAL HOSPITAL, MARHAWRAH' })
+      const values = component.buildFormValues()
+      expect(values.postingLevel).toBe('District')
+      expect(values.block).toBe('MARHAURA')
+    })
+
+    it('should not send postingLevel or facilityType from the other Bihar forms', () => {
+      component.bnrcDetailForm.patchValue({ facilityType: 'SH' })
+      const values = component.buildFormValues()
+      expect(values).not.toHaveProperty('postingLevel')
+      expect(values).not.toHaveProperty('facilityType')
+    })
+
+    it('should send postingLevel Block for an APHC', () => {
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({ facilityType: 'APHC', block: 'NARPATGANJ', facilityName: 'NABABGANJ, NARPATGANJ' })
+      const values = component.buildFormValues()
+      expect(values.facilityType).toBe('APHC')
+      expect(values.postingLevel).toBe('Block')
+    })
+
+    it('should send an empty NIN when a listed facility has none', () => {
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({ facilityName: { name: 'SHC1' } })
+      expect(component.buildFormValues().nin).toBe('')
+    })
+  })
+
+  describe('Staff Nurse facility type -> district -> block -> facility', () => {
+    const types = [
+      { code: 'SH', label: 'SADAR HOSPITAL', districts: { ARARIA: { ARARIA: ['SADAR HOSPITAL, ARARIA'] } } },
+      { code: 'SDH', label: 'SUB DIVISIONAL HOSPITAL', districts: { SARAN: { MARHAURA: ['SUB DIVISIONAL HOSPITAL, MARHAWRAH'] } } },
+      { code: 'APHC', label: 'APHC', districts: { ARARIA: {
+        NARPATGANJ: ['DHURNA, NARPATGANJ', 'NABABGANJ, NARPATGANJ'], PALASI: ['PALASI, PALASI'],
+      } } },
+    ]
+    const choose = (district: string, facilityType: string) => {
+      component.bnrcDetailForm.patchValue({ district, facilityType }, { emitEvent: false })
+      component.refreshStaffNurseSteps()
+    }
+
+    beforeEach(() => {
+      component.isStaffNurse = true
+      component.staffNurseTypes = types
+    })
+
+    it('should start the block and institute again when district or type changes', () => {
+      component.bnrcDetailForm.patchValue({ block: 'Y', customBlockName: 'B', facilityName: 'Z' }, { emitEvent: false })
+      component.staffNurseFacilities = ['old']
+      choose('ARARIA', 'APHC')
+      expect(component.bnrcDetailForm.value.block).toBe('')
+      expect(component.bnrcDetailForm.value.customBlockName).toBe('')
+      expect(component.bnrcDetailForm.value.facilityName).toBe('')
+      expect(component.staffNurseFacilities).toEqual([])
+    })
+
+    it('should not ask the block for a Sadar Hospital and send its sheet block', () => {
+      choose('ARARIA', 'SH')
+      expect(component.staffNurseBlockMode).toBe('none')
+      expect(component.bnrcDetailForm.value.block).toBe('ARARIA')
+      expect(component.staffNurseFacilities).toEqual(['SADAR HOSPITAL, ARARIA'])
+      expect(component.staffNurseFacilityTyped).toBe(false)
+      expect(component.staffNurseFacilityReady).toBe(true)
+      expect(component.bnrcDetailForm.get('block')?.valid).toBe(true)
+    })
+
+    it('should ask a typed institute for a district with no Sadar Hospital in the list', () => {
+      choose('SARAN', 'SH')
+      expect(component.staffNurseBlockMode).toBe('none')
+      expect(component.bnrcDetailForm.value.block).toBe('')
+      expect(component.staffNurseFacilityTyped).toBe(true)
+      expect(component.bnrcDetailForm.get('customFacilityName')?.hasError('required')).toBe(true)
+      expect(component.bnrcDetailForm.get('facilityName')?.valid).toBe(true)
+    })
+
+    it('should show the block dropdown for other types, even with one block', () => {
+      choose('SARAN', 'SDH')
+      expect(component.staffNurseBlockMode).toBe('select')
+      expect(component.staffNurseBlocks).toEqual(['MARHAURA'])
+      expect(component.bnrcDetailForm.get('block')?.hasError('required')).toBe(true)
+      expect(component.staffNurseFacilityReady).toBe(false)
+    })
+
+    it('should list only the chosen block\'s institutes', () => {
+      choose('ARARIA', 'APHC')
+      component.bnrcDetailForm.patchValue({ block: 'NARPATGANJ' }, { emitEvent: false })
+      component.onStaffNurseBlockChange('ARARIA', 'NARPATGANJ')
+      expect(component.staffNurseFacilities).toEqual(['DHURNA, NARPATGANJ', 'NABABGANJ, NARPATGANJ'])
+      expect(component.staffNurseFacilityTyped).toBe(false)
+      expect(component.bnrcDetailForm.get('facilityName')?.hasError('required')).toBe(true)
+      expect(component.staffNurseFacilityReady).toBe(true)
+    })
+
+    it('should type both block and institute when the block is Others', () => {
+      choose('ARARIA', 'APHC')
+      component.bnrcDetailForm.patchValue({ block: 'Others' }, { emitEvent: false })
+      component.onStaffNurseBlockChange('ARARIA', 'Others')
+      expect(component.staffNurseBlockTyped).toBe(true)
+      expect(component.staffNurseFacilityTyped).toBe(true)
+      expect(component.staffNurseFacilities).toEqual([])
+      expect(component.bnrcDetailForm.get('customBlockName')?.hasError('required')).toBe(true)
+      expect(component.bnrcDetailForm.get('customFacilityName')?.hasError('required')).toBe(true)
+      expect(component.bnrcDetailForm.get('facilityName')?.valid).toBe(true)
+    })
+
+    it('should type both block and institute when the district has none of the type', () => {
+      choose('SARAN', 'APHC')
+      expect(component.staffNurseBlockMode).toBe('input')
+      expect(component.staffNurseBlockTyped).toBe(true)
+      expect(component.staffNurseFacilityTyped).toBe(true)
+      expect(component.staffNurseFacilityReady).toBe(true)
+      expect(component.bnrcDetailForm.get('block')?.valid).toBe(true)
+    })
+
+    it('should send the typed block and institute', () => {
+      choose('SARAN', 'APHC')
+      component.bnrcDetailForm.patchValue({ customBlockName: ' MARHAURA ', customFacilityName: ' Gorakhpur ' }, { emitEvent: false })
+      const values = component.buildFormValues()
+      expect(values.block).toBe('MARHAURA')
+      expect(values.facilityName).toBe('Gorakhpur')
+      expect(values.facilityNameOthers).toBe('Others')
+      expect(values.facilityType).toBe('APHC')
+      expect(values.postingLevel).toBe('Block')
+      expect(values).not.toHaveProperty('customBlockName')
+      expect(values).not.toHaveProperty('customFacilityName')
+    })
+
+    it('should show the bilingual type text, falling back to the file label', () => {
+      expect(component.facilityTypeLabel(types[0])).toBe('Sadar Hospital / सदर अस्पताल')
+      expect(component.facilityTypeLabel({ code: 'NEW', label: 'NEW TYPE', districts: {} })).toBe('NEW TYPE')
     })
   })
 
@@ -423,6 +651,20 @@ describe('BnrcRegisterComponent', () => {
       component.bnrcDetailForm.get('facilityName')?.setValue({ name: 'CHO Facility', nin: 12345 })
       component.createUser({})
       expect(mockUserProfileSvc.bnrcRegistration).toHaveBeenCalled()
+    })
+
+    it('should send a Staff Nurse "Others" facility as the typed name', () => {
+      mockUserProfileSvc.bnrcRegistration = jest.fn().mockReturnValue(of({ status: 'SUCCESS', message: 'Done' }))
+      component.isStaffNurse = true
+      component.bnrcDetailForm.patchValue({
+        phone: '9876543210', roleForInService: 'Staff Nurses', facilityName: 'Others', customFacilityName: 'PHC Danapur',
+      })
+      component.createUser({})
+      const sent = mockUserProfileSvc.bnrcRegistration.mock.calls[0][0].request.formValues
+      expect(sent).toEqual(expect.objectContaining({
+        facilityName: 'PHC Danapur', facilityNameOthers: 'Others', nin: '', roleForInService: 'Staff Nurses',
+      }))
+      expect(sent).not.toHaveProperty('customFacilityName')
     })
 
     it('should call openSnackbar on error', () => {
