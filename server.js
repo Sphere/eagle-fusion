@@ -5,6 +5,8 @@ const path = require('path')
 const fs = require('fs')
 const compression = require('compression')
 const { buildPreview, createCourseLookup, injectPreviewTags, isCourseId, isPreviewBot } = require('./course-preview')
+const { installGracefulShutdown } = require('./graceful-shutdown')
+const { originalName, precompressedStatic, restoreIfNotServed } = require('./static-precompressed')
 
 const app = express()
 
@@ -48,11 +50,17 @@ const NO_CACHE_FILES = [
   'ngsw-worker.js',
 ]
 
+// Brotli / gzip copies written at build time (scripts/precompress.js) go to browsers that accept
+// them; everything else is compressed on the fly by compression() above. A file in the K8s mount
+// wins over its precompressed twin in the build output.
+app.use(precompressedStatic(distPath, { overrides: [{ prefix: '/assets', dir: mountedAssetsPath }] }))
+
 // Serve K8s-mounted assets (env.js, configurations/) from dist/www/assets/ at /assets/
 // This must come BEFORE the fusion static middleware so env.js from K8s takes priority
 app.use('/assets', express.static(mountedAssetsPath, {
   fallthrough: true,
-  setHeaders: (res, filePath) => {
+  setHeaders: (res, servedPath) => {
+    const filePath = originalName(servedPath)
     if (filePath.endsWith('env.js')) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate')
       res.set('Pragma', 'no-cache')
@@ -65,8 +73,9 @@ app.use(express.static(distPath, {
   maxAge: 0,        // default: no cache (overridden per file type below)
   etag: true,
   fallthrough: true,
-  setHeaders: (res, filePath) => {
-    const file = path.basename(filePath)
+  setHeaders: (res, servedPath) => {
+    // Cache rules follow the original name: main.abc123.js.br is cached like main.abc123.js.
+    const filePath = originalName(servedPath)
 
     if (NO_CACHE_FILES.some(f => filePath.endsWith(f))) {
       // Never cache — always fetch fresh
@@ -88,6 +97,8 @@ app.use(express.static(distPath, {
     }
   }
 }))
+
+app.use(restoreIfNotServed)
 
 // Log all requests for debugging
 app.use((req, res, next) => {
@@ -203,7 +214,10 @@ app.get('*', (req, res) => {
 })
 
 const PORT = process.env.PORT || 3002
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`✓ Server running on port ${PORT}`)
   console.log(`✓ Serving from: ${distPath}`)
 })
+
+// Finish open requests and exit on SIGTERM instead of being killed mid-request on a rollout.
+installGracefulShutdown(server)
