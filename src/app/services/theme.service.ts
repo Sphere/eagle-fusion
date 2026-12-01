@@ -101,7 +101,6 @@ export class ThemeService {
 
   constructor() {
     this.initTheme()
-    this.watchSystemTheme()
     // ✅ Auto apply whenever value changes
     effect(() => {
       const isDark = this.darkMode()
@@ -119,15 +118,13 @@ export class ThemeService {
     })
   }
 
-  // Initialize theme on app load
+  /**
+   * Light by default; dark only when the user chose it (saved by setTheme / toggleTheme).
+   * The device's dark-mode setting is deliberately not followed: people were landing in dark
+   * theme without ever picking it.
+   */
   private initTheme(): void {
-    const saved = localStorage.getItem(this.STORAGE_KEY)
-
-    if (saved) {
-      this.darkMode.set(saved === 'dark')
-    } else {
-      this.darkMode.set(this.getSystemPreference())
-    }
+    this.darkMode.set(localStorage.getItem(this.STORAGE_KEY) === 'dark')
   }
 
   // Toggle theme
@@ -153,25 +150,6 @@ export class ThemeService {
 
     html.classList.add(themeClass)
     body.classList.add(themeClass)
-  }
-
-  // System preference
-  private getSystemPreference(): boolean {
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-  }
-
-  // Listen to system changes
-  private watchSystemTheme(): void {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-
-    media.addEventListener('change', e => {
-      const saved = localStorage.getItem(this.STORAGE_KEY)
-
-      // Only auto-switch if user hasn’t overridden
-      if (!saved) {
-        this.setTheme(e.matches)
-      }
-    })
   }
 
   // Getter (for non-signal usage)

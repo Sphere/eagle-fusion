@@ -782,6 +782,13 @@ describe('RootComponent', () => {
       expect(component.disableChatForBnrc).toBe(true)
     })
 
+    it('sets disableChatForBnrc true and hides the mobile footer for /meghalaya/register/anm (NavigationStart)', () => {
+      component.handleRouterSubscription()
+      routerEvents$.next(new NavigationStart(1, '/meghalaya/register/anm'))
+      expect(component.disableChatForBnrc).toBe(true)
+      expect(component.showmobileFooter).toBe(false)
+    })
+
     it('sets isNavBarRequired false for preview url (NavigationStart)', () => {
       component.handleRouterSubscription()
       routerEvents$.next(new NavigationStart(1, '/preview/abc'))

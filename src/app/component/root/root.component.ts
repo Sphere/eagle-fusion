@@ -680,7 +680,8 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     if (
       event.url.includes('/bnrc/register') ||
       event.url.includes('/uttarpradesh/register') ||
-      event.url.includes('/madhyapradesh/register')
+      event.url.includes('/madhyapradesh/register') ||
+      event.url.includes('/meghalaya/register')
     ) {
       this.showmobileFooter = false
       this.disableChatForBnrc = true

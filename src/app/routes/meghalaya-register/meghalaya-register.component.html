@@ -1,0 +1,276 @@
+<nav class="mr-nav">
+  <img alt="Aastrika Foundation" width="125" height="65" src="./../../../fusion-assets/icons/aastrika-foundation-logo.svg">
+</nav>
+
+<ng-template #required><span class="mr-required" aria-hidden="true">*</span></ng-template>
+<ng-template #optional><span class="mr-optional">({{ 'OPTIONAL' | translate }})</span></ng-template>
+
+@if (!otpPage) {
+  <main class="mr-page">
+    <h1 class="mr-title">{{ formConfig.titleKey | translate }}</h1>
+    <p class="mr-note">{{ 'FORM_ENGLISH_ONLY_NOTE' | translate }}</p>
+
+    <form [formGroup]="form" class="mr-form" (ngSubmit)="onSubmit()" novalidate>
+      <!-- Personal details -->
+      <fieldset class="mr-section">
+        <legend class="mr-section-title">{{ 'Personal Details' | translate }}</legend>
+
+        <div class="mr-field">
+          <label for="mr-firstName">{{ 'First Name' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <input id="mr-firstName" type="text" formControlName="firstName" class="mr-input" autocomplete="given-name"
+            [maxlength]="nameMaxLength" [attr.aria-invalid]="isInvalid('firstName')">
+          @if (hasError('firstName', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('First Name' | translate) } }}</p>
+          }
+          @if (hasError('firstName', 'pattern')) {
+            <p class="mr-error">{{ 'ENGLISH_LETTERS_ONLY' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-lastName">{{ 'Last Name' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <input id="mr-lastName" type="text" formControlName="lastName" class="mr-input" autocomplete="family-name"
+            [maxlength]="nameMaxLength" [attr.aria-invalid]="isInvalid('lastName')">
+          @if (hasError('lastName', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Last Name' | translate) } }}</p>
+          }
+          @if (hasError('lastName', 'pattern')) {
+            <p class="mr-error">{{ 'ENGLISH_LETTERS_ONLY' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <span class="mr-label" id="mr-gender-label">{{ 'Gender' | translate }} <ng-container *ngTemplateOutlet="required" /></span>
+          <div class="mr-choices" role="radiogroup" aria-labelledby="mr-gender-label">
+            @for (gender of genders; track gender; let first = $first) {
+              <label class="mr-choice">
+                <input type="radio" formControlName="gender" [value]="gender" [attr.id]="first ? 'mr-gender' : null">
+                <span>{{ gender | translate }}</span>
+              </label>
+            }
+          </div>
+          @if (hasError('gender', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Gender' | translate) } }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-phone">{{ 'Phone Number' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <div class="mr-phone">
+            <span class="mr-phone-prefix" aria-hidden="true">+91</span>
+            <input id="mr-phone" type="tel" inputmode="numeric" formControlName="phone" class="mr-input" (input)="onPhoneInput()"
+              autocomplete="tel" aria-describedby="mr-phone-hint" [attr.aria-invalid]="isInvalid('phone')">
+          </div>
+          <p id="mr-phone-hint" class="mr-hint">{{ 'PHONE_OTP_HINT' | translate }}</p>
+          @if (hasError('phone', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Phone Number' | translate) } }}</p>
+          }
+          @if (hasError('phone', 'pattern')) {
+            <p class="mr-error">{{ 'PHONE_NUMBER_INVALID' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-dob">{{ 'Date of Birth' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <input id="mr-dob" type="date" formControlName="dob" class="mr-input" autocomplete="bday"
+            [min]="dobMin" [max]="dobMax" [attr.aria-invalid]="isInvalid('dob')">
+          @if (hasError('dob', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Date of Birth' | translate) } }}</p>
+          }
+          @if (hasError('dob', 'dob')) {
+            <p class="mr-error">{{ 'DOB_INVALID' | translate }}</p>
+          }
+          @if (hasError('dob', 'age')) {
+            <p class="mr-error">{{ 'DOB_AGE_RANGE' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-qualification">{{ 'QUALIFICATION_DEGREE' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <select id="mr-qualification" formControlName="qualification" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('qualification')">
+            <option value="" disabled>{{ 'SELECT' | translate }}</option>
+            @for (item of qualifications; track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+            <option [value]="otherOption">{{ 'OTHER_PLEASE_SPECIFY' | translate }}</option>
+          </select>
+          @if (hasError('qualification', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('QUALIFICATION_DEGREE' | translate) } }}</p>
+          }
+          @if (otherTyped('qualification')) {
+            <input id="mr-qualificationOther" type="text" formControlName="qualificationOther" class="mr-input" autocomplete="off"
+              [attr.aria-label]="'QUALIFICATION_DEGREE' | translate" [placeholder]="'ENTER_QUALIFICATION' | translate"
+              [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('qualificationOther')">
+            @if (hasError('qualificationOther', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('QUALIFICATION_DEGREE' | translate) } }}</p>
+            }
+            @if (hasError('qualificationOther', 'pattern')) {
+              <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+            }
+          }
+        </div>
+      </fieldset>
+
+      <!-- Current posting -->
+      <fieldset class="mr-section">
+        <legend class="mr-section-title">{{ 'CURRENT_POSTING' | translate }}</legend>
+
+        <div class="mr-field">
+          <label for="mr-district">{{ 'District' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          @if (districtTyped) {
+            <input id="mr-district" type="text" formControlName="district" class="mr-input"
+              [placeholder]="'ENTER_DISTRICT' | translate" autocomplete="off" [maxlength]="placeMaxLength"
+              [attr.aria-invalid]="isInvalid('district')">
+          } @else {
+            <select id="mr-district" formControlName="district" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('district')">
+              <option value="" disabled>{{ 'SELECT_DISTRICT' | translate }}</option>
+              @for (district of districts; track district) {
+                <option [value]="district">{{ district }}</option>
+              }
+            </select>
+          }
+          @if (hasError('district', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('District' | translate) } }}</p>
+          }
+          @if (hasError('district', 'pattern')) {
+            <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-block">{{ 'BLOCK_WORKING_IN' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          @if (blockTyped) {
+            <input id="mr-block" type="text" formControlName="block" class="mr-input"
+              [placeholder]="'ENTER_BLOCK' | translate" autocomplete="off" [maxlength]="placeMaxLength"
+              [attr.aria-invalid]="isInvalid('block')">
+          } @else {
+            <select id="mr-block" formControlName="block" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('block')">
+              <option value="" disabled>{{ (form.controls.district.value ? 'SELECT_BLOCK' : 'SELECT_DISTRICT_FIRST') | translate }}</option>
+              @for (block of blocks; track block) {
+                <option [value]="block">{{ block }}</option>
+              }
+            </select>
+          }
+          @if (hasError('block', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Block' | translate) } }}</p>
+          }
+          @if (hasError('block', 'pattern')) {
+            <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-facilityType">{{ 'Facility Type' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+          <select id="mr-facilityType" formControlName="facilityType" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('facilityType')">
+            <option value="" disabled>{{ (form.controls.block.value ? 'SELECT_FACILITY_TYPE' : 'SELECT_BLOCK_FIRST') | translate }}</option>
+            @for (level of facilityTypes; track level) {
+              <option [value]="level">{{ level }}</option>
+            }
+          </select>
+          @if (hasError('facilityType', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Facility Type' | translate) } }}</p>
+          }
+        </div>
+
+        <div class="mr-field">
+          <label id="mr-facility-label" [attr.for]="facilityListed ? 'mr-facilityChoice' : 'mr-facilityName'">
+            {{ 'PLACE_OF_POSTING' | translate }} <ng-container *ngTemplateOutlet="required" />
+          </label>
+          @if (facilityListed) {
+            <select id="mr-facilityChoice" formControlName="facilityChoice" class="mr-input mr-select" aria-labelledby="mr-facility-label"
+              [attr.aria-invalid]="isInvalid('facilityChoice')">
+              <option value="" disabled>{{ (form.controls.facilityType.value ? 'SELECT_FACILITY' : 'SELECT_FACILITY_TYPE_FIRST') | translate }}</option>
+              @for (facility of facilities; track facility.name) {
+                <option [value]="facility.name">{{ facility.name }}</option>
+              }
+              @if (form.controls.facilityType.value) {
+                <option [value]="otherOption">{{ 'FACILITY_NOT_LISTED' | translate }}</option>
+              }
+            </select>
+            @if (hasError('facilityChoice', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('PLACE_OF_POSTING' | translate) } }}</p>
+            }
+          }
+          @if (facilityTyped) {
+            <input id="mr-facilityName" type="text" formControlName="facilityName" class="mr-input" autocomplete="off"
+              aria-labelledby="mr-facility-label" [placeholder]="'ENTER_FACILITY' | translate" [maxlength]="placeMaxLength"
+              [attr.aria-invalid]="isInvalid('facilityName')">
+            @if (hasError('facilityName', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('PLACE_OF_POSTING' | translate) } }}</p>
+            }
+            @if (hasError('facilityName', 'pattern')) {
+              <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+            }
+          }
+        </div>
+
+        <div class="mr-field">
+          <label for="mr-deployedFrom">{{ 'DEPLOYED_FROM' | translate }} <ng-container *ngTemplateOutlet="optional" /></label>
+          <input id="mr-deployedFrom" type="text" formControlName="deployedFrom" class="mr-input" autocomplete="off"
+            aria-describedby="mr-deployedFrom-hint" [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('deployedFrom')">
+          <p id="mr-deployedFrom-hint" class="mr-hint">{{ 'DEPLOYED_FROM_HINT' | translate }}</p>
+          @if (hasError('deployedFrom', 'pattern')) {
+            <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Employment -->
+      <fieldset class="mr-section">
+        <legend class="mr-section-title">{{ 'EMPLOYMENT_DETAILS' | translate }}</legend>
+
+        <div class="mr-field">
+          <span class="mr-label" id="mr-serviceType-label">{{ 'EMPLOYMENT_TYPE' | translate }} <ng-container *ngTemplateOutlet="required" /></span>
+          <div class="mr-choices" role="radiogroup" aria-labelledby="mr-serviceType-label">
+            @for (type of serviceTypes; track type; let first = $first) {
+              <label class="mr-choice">
+                <input type="radio" formControlName="serviceType" [value]="type" [attr.id]="first ? 'mr-serviceType' : null">
+                <span>{{ 'SERVICE_TYPE_' + type.toUpperCase() | translate }}</span>
+              </label>
+            }
+          </div>
+          @if (hasError('serviceType', 'required')) {
+            <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('EMPLOYMENT_TYPE' | translate) } }}</p>
+          }
+        </div>
+
+        @if (isContractual) {
+          <div class="mr-field">
+            <label for="mr-appointedBy">{{ 'APPOINTED_BY' | translate }} <ng-container *ngTemplateOutlet="required" /></label>
+            <select id="mr-appointedBy" formControlName="appointedBy" class="mr-input mr-select" [attr.aria-invalid]="isInvalid('appointedBy')">
+              <option value="" disabled>{{ 'SELECT' | translate }}</option>
+              @for (body of appointingBodies; track body) {
+                <option [value]="body">{{ body }}</option>
+              }
+              <option [value]="otherOption">{{ 'OTHER_PLEASE_SPECIFY' | translate }}</option>
+            </select>
+            @if (hasError('appointedBy', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('APPOINTED_BY' | translate) } }}</p>
+            }
+            @if (appointedByTyped) {
+              <input id="mr-appointedByOther" type="text" formControlName="appointedByOther" class="mr-input" autocomplete="off"
+                [attr.aria-label]="'APPOINTED_BY' | translate" [placeholder]="'ENTER_APPOINTING_BODY' | translate"
+                [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('appointedByOther')">
+              @if (hasError('appointedByOther', 'required')) {
+                <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('APPOINTED_BY' | translate) } }}</p>
+              }
+              @if (hasError('appointedByOther', 'pattern')) {
+                <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+              }
+            }
+          </div>
+        }
+      </fieldset>
+
+      <div class="mr-actions">
+        <button type="submit" class="mr-submit" [disabled]="isSubmitting">{{ 'Submit' | translate }}</button>
+      </div>
+    </form>
+  </main>
+} @else {
+  <div class="mr-otp">
+    <p class="mr-note mr-otp-sent">{{ 'OTP_SENT_TO' | translate: { phone: formattedPhone } }}</p>
+    <ws-bnrc-login-otp [loginData]="form" (redirectToParent)="createUser()"></ws-bnrc-login-otp>
+    <button type="button" class="mr-link" (click)="editDetails()">{{ 'EDIT_DETAILS' | translate }}</button>
+  </div>
+}
