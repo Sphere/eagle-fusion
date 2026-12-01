@@ -1098,7 +1098,7 @@
   "OTP_SENT_TO": "Enter the OTP sent to {{phone}}",
   "OTP_SEND_FAILED": "Could not send the OTP. Please try again.",
   "REGISTRATION_FAILED": "Registration could not be completed. Please try again.",
-  "MEGHALAYA_REGISTRATION_SUCCESS": "Your account has been created. Kindly download the e-Kshamata app and log in with your registered mobile number using OTP."
+  "MEGHALAYA_REGISTRATION_SUCCESS": "Your account has been created. Kindly download the e-Kshamata app and log in with your registered mobile number using OTP.",
   "We could not load all your certificates.": "We could not load all your certificates.",
   "How was your experience?": "How was your experience?"
 }
