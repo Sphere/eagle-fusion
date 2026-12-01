@@ -467,14 +467,20 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadFormDataInBackground(): void {
     // Load form data in background without blocking UI rendering
     // Use a timeout to prevent hanging on slow/failed requests
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
     Promise.race([
       this.setUpFormData(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000)),
+      new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error('Timeout')), 5000) }),
     ]).catch(err => {
       this.logger.warn('Form data load timeout/failed, using defaults:', err)
       this.orgDetails = {}
       this.footerConfig = {}
       this.changeDetector.markForCheck()
+    }).finally(() => {
+      // Clear the timer once the race is decided. Left pending, it kept the app "unstable" for
+      // 5 s after the form data had already arrived, and the prerender waits for a stable app
+      // before it snapshots each page, so every prerendered page cost at least 5 s.
+      clearTimeout(timeoutId)
     })
   }
 

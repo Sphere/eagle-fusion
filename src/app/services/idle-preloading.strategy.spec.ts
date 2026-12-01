@@ -1,12 +1,20 @@
+import { Injector, PLATFORM_ID, runInInjectionContext } from '@angular/core'
 import { of } from 'rxjs'
 import { IdlePreloadingStrategy } from './idle-preloading.strategy'
+
+/** The strategy reads PLATFORM_ID with inject(), so it is built inside an injection context. */
+const createStrategy = (platformId: 'browser' | 'server' = 'browser') =>
+  runInInjectionContext(
+    Injector.create({ providers: [{ provide: PLATFORM_ID, useValue: platformId }] }),
+    () => new IdlePreloadingStrategy(),
+  )
 
 describe('IdlePreloadingStrategy', () => {
   let strategy: IdlePreloadingStrategy
 
   beforeEach(() => {
     jest.useFakeTimers()
-    strategy = new IdlePreloadingStrategy()
+    strategy = createStrategy()
     delete (window as any).requestIdleCallback
     Object.defineProperty(navigator, 'connection', { value: undefined, configurable: true })
   })
@@ -78,5 +86,18 @@ describe('IdlePreloadingStrategy', () => {
     await flush(IdlePreloadingStrategy.START_DELAY_MS)
     expect(load).toHaveBeenCalled()
     expect(errors).toEqual([])
+  })
+
+  it('never preloads on the server (prerender), even though SSR polyfills define window', async () => {
+    expect(typeof window).not.toBe('undefined')
+    const server = createStrategy('server')
+    const load = jest.fn(() => of('module'))
+    const completed = jest.fn()
+    server.preload({ path: 'a' }, load).subscribe({ complete: completed })
+    // EMPTY completes at once: no timer is left pending to hold up the render
+    expect(completed).toHaveBeenCalled()
+    expect(jest.getTimerCount()).toBe(0)
+    await flush(IdlePreloadingStrategy.START_DELAY_MS + 1000)
+    expect(load).not.toHaveBeenCalled()
   })
 })

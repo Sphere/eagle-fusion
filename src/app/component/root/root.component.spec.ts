@@ -1461,6 +1461,26 @@ describe('RootComponent', () => {
         'Form data load timeout/failed, using defaults:', expect.any(Error),
       )
     })
+
+    it('clears the 5 s timeout once the form data has loaded (no pending timer to hold up the prerender)', async () => {
+      jest.useFakeTimers()
+      const m = buildMocks({
+        routerEvents$: new Subject(),
+        showNavbarDisplay$: new Subject(),
+        hideHeaderFooter$: new Subject(),
+      })
+      jest.spyOn(m.comp, 'setUpFormData').mockResolvedValue(undefined)
+      ;(m.comp as any).loadFormDataInBackground()
+      expect(jest.getTimerCount()).toBe(1)
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(jest.getTimerCount()).toBe(0)
+      jest.advanceTimersByTime(6000)
+      await Promise.resolve()
+      jest.useRealTimers()
+      expect(m.mockLogger.warn).not.toHaveBeenCalled()
+    })
   })
 
   describe('ngOnInit getPlaylistConfig catch callback', () => {

@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core'
+import { Injectable, PLATFORM_ID, inject } from '@angular/core'
+import { isPlatformBrowser } from '@angular/common'
 import { PreloadingStrategy, Route } from '@angular/router'
 import { EMPTY, Observable, from, timer } from 'rxjs'
 import { catchError, mergeMap } from 'rxjs/operators'
@@ -23,13 +24,18 @@ export class IdlePreloadingStrategy implements PreloadingStrategy {
   /** Gap between the start of one preload and the next. */
   static readonly STAGGER_MS = 600
 
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID))
   private scheduled = 0
 
   preload(route: Route, load: () => Observable<any>): Observable<any> {
     if (route.data && route.data['preload'] === false) {
       return EMPTY
     }
-    if (typeof window === 'undefined' || this.saveDataRequested()) {
+    // Never on the server: `typeof window` is no guard there, because server.polyfills.ts defines a
+    // global window for SSR. Preloading during prerender scheduled timers of 8 s + 600 ms per module,
+    // and Angular waits for every pending timer before it snapshots a page, so each prerendered
+    // page took ~30 s instead of ~1 s. The server has nothing to preload anyway.
+    if (!this.isBrowser || this.saveDataRequested()) {
       return EMPTY
     }
     const slot = this.scheduled++
