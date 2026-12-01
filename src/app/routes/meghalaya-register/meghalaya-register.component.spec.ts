@@ -106,8 +106,7 @@ describe('MeghalayaRegisterComponent', () => {
   /** A complete form, with the facility picked from the list. */
   const fillValid = (c: MeghalayaRegisterComponent) => {
     c.form.patchValue({
-      firstName: 'Ibanri', lastName: 'Kharkongor', gender: 'Female', phone: '9876543210',
-      dob: '1990-04-07', qualification: 'ANM', serviceType: 'Regular',
+      firstName: 'Ibanri', lastName: 'Kharkongor', phone: '9876543210', dob: '1990-04-07', serviceType: 'Regular',
     })
     pick(c, 'East Khasi Hills', 'Mylliem', 'Sub Centre')
     c.form.controls.facilityChoice.setValue('SC Mawlai')
@@ -228,18 +227,13 @@ describe('MeghalayaRegisterComponent', () => {
       expect(component.form.controls.lastName.valid).toBe(true)
     })
 
-    it('asks for a typed qualification when "Other" is picked, and sends the typed text', () => {
+    it('does not ask for gender, qualification or deployed-from (every Meghalaya ANM is female and ANM-qualified)', () => {
+      expect(component.form.get('gender')).toBeNull()
+      expect(component.form.get('qualification')).toBeNull()
+      expect(component.form.get('qualificationOther')).toBeNull()
+      expect(component.form.get('deployedFrom')).toBeNull()
       fillValid(component)
-      component.form.controls.qualification.setValue(OTHER_OPTION)
-      expect(component.form.controls.qualificationOther.hasError('required')).toBe(true)
-      component.form.controls.qualificationOther.setValue('Diploma in Midwifery')
       expect(component.form.valid).toBe(true)
-      expect(component.buildFormValues().qualification).toBe('Diploma in Midwifery')
-
-      component.form.controls.qualification.setValue('GNM')
-      expect(component.form.controls.qualificationOther.value).toBe('')
-      expect(component.form.controls.qualificationOther.valid).toBe(true)
-      expect(component.buildFormValues().qualification).toBe('GNM')
     })
 
     it('keeps only the 10 mobile digits when a number is pasted with +91 and separators', () => {
@@ -320,12 +314,11 @@ describe('MeghalayaRegisterComponent', () => {
 
     it('builds the request with the picked facility\'s HFR id, tidied values and the fixed values', () => {
       fillValid(component)
-      component.form.patchValue({ firstName: ' Ibanri ', deployedFrom: ' PHC  Laitkor ' })
+      component.form.patchValue({ firstName: ' Ibanri ', lastName: 'Kharkongor  ' })
       expect(component.buildFormValues()).toEqual({
-        firstName: 'Ibanri', lastName: 'Kharkongor', gender: 'Female', phone: 9876543210,
-        dob: '07/04/1990', qualification: 'ANM', district: 'East Khasi Hills',
+        firstName: 'Ibanri', lastName: 'Kharkongor', phone: 9876543210, dob: '07/04/1990', district: 'East Khasi Hills',
         block: 'Mylliem', facilityType: 'Sub Centre', facilityName: 'SC Mawlai', facilityCode: 'IN1710000001',
-        deployedFrom: 'PHC Laitkor', serviceType: 'Regular', appointedBy: '', ...MEGHALAYA_ANM_FIXED_VALUES,
+        serviceType: 'Regular', appointedBy: '', ...MEGHALAYA_ANM_FIXED_VALUES,
       })
     })
 
