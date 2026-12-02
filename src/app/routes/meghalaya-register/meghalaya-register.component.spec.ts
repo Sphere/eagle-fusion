@@ -11,6 +11,7 @@ import { LoggerService } from '../../../../library/ws-widget/utils/src/public-ap
 import { UserProfileService } from '../../../../project/ws/app/src/lib/routes/user-profile/services/user-profile.service'
 import { LoaderService } from '../../../../project/ws/author/src/lib/services/loader.service'
 import { S3_END_POINTS } from '../../constants/apiConstants'
+import { ThemeService } from '../../services/theme.service'
 import { BnrcmodalComponent } from '../bnrc-popup/bnrc-modal-component'
 import {
   FACILITY_TYPES,
@@ -96,6 +97,7 @@ describe('MeghalayaRegisterComponent', () => {
   let snackBar: any
   let loader: any
   let translate: any
+  let theme: any
 
   const pick = (c: MeghalayaRegisterComponent, district: string, block: string, level: string) => {
     c.form.controls.district.setValue(district)
@@ -122,6 +124,7 @@ describe('MeghalayaRegisterComponent', () => {
     snackBar = { open: jest.fn() }
     loader = { changeLoad: { next: jest.fn() } }
     translate = { instant: jest.fn((key: string) => key) }
+    theme = { forceLightTheme: jest.fn() }
     TestBed.configureTestingModule({
       providers: [
         FormBuilder,
@@ -131,6 +134,7 @@ describe('MeghalayaRegisterComponent', () => {
         { provide: MatSnackBar, useValue: snackBar },
         { provide: LoaderService, useValue: loader },
         { provide: TranslateService, useValue: translate },
+        { provide: ThemeService, useValue: theme },
         { provide: LoggerService, useValue: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ role: 'anm' }) } } },
       ],
@@ -140,6 +144,20 @@ describe('MeghalayaRegisterComponent', () => {
   })
 
   afterEach(() => component.ngOnDestroy())
+
+  describe('branding and theme', () => {
+    it('shows the NHM Meghalaya logo (light file)', () => {
+      expect(component.meghalayaLogo).toBe(S3_END_POINTS.MEGHALAYA_LOGO_LIGHT)
+      expect(component.meghalayaLogo).toBe('https://aastar-assets.s3.ap-south-1.amazonaws.com/images/Meghalaya+logos+light.svg')
+    })
+
+    it('forces light theme while open and releases it on leave', () => {
+      expect(theme.forceLightTheme).toHaveBeenCalledWith(true)
+      expect(theme.forceLightTheme).not.toHaveBeenCalledWith(false)
+      component.ngOnDestroy()
+      expect(theme.forceLightTheme).toHaveBeenLastCalledWith(false)
+    })
+  })
 
   it('uses the form and facility file for the role in the URL', () => {
     expect(component.formConfig).toBe(MEGHALAYA_FORMS.anm)

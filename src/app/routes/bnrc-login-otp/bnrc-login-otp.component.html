@@ -1,5 +1,7 @@
 <div class="login-page-content">
   <div class="login-card">
+    <!-- Optional lines from the host page, kept in this card's column (Meghalaya: "OTP sent to ..."). -->
+    <ng-content select="[otpHeader]"></ng-content>
     <div class="check-email-text mt-6"><span i18n>Check your </span> <span *ngIf="emailPhoneType === 'email'"
         i18n>email</span>
       <span *ngIf="emailPhoneType === 'phone'" i18n>SMS</span>!
@@ -28,6 +30,8 @@
               name="login" type="submit" (click)="loginVerifyOtp()" i18n>Submit</button>
           </span>
         </form>
+        <!-- Optional actions under Submit, same width as the form (Meghalaya: "Edit details"). -->
+        <ng-content select="[otpFooter]"></ng-content>
       </div>
     </div>
   </div>

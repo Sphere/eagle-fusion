@@ -1059,6 +1059,7 @@
   "CERT_VERIFY_INVALID_TITLE": "This certificate could not be verified",
   "CERT_VERIFY_INVALID_DESC": "Make sure you scanned the QR code printed on the certificate. If the problem continues, contact the organisation that issued it.",
   "MEGHALAYA_ANM_REGISTRATION_TITLE": "Registration for ANM, Meghalaya",
+  "MEGHALAYA_NHM_LOGO_ALT": "National Health Mission, Government of Meghalaya",
   "FORM_ENGLISH_ONLY_NOTE": "Note: please fill in this form in English only.",
   "FIELD_REQUIRED": "{{field}} is required.",
   "ENGLISH_LETTERS_ONLY": "Use English letters only (\".\" and \"'\" are allowed), and start with a letter.",

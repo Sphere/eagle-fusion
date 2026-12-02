@@ -8,9 +8,24 @@
 .mr-nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-4, 16px);
   padding: var(--ds-space-2, 8px) var(--ds-space-4, 16px);
   background: var(--theme-surface, #fff);
   box-shadow: var(--ds-elevation-1);
+}
+
+// Sized by height, width follows the logo's aspect ratio.
+.mr-state-logo {
+  display: block;
+  height: 48px;
+  width: auto;
+  max-width: 50%;
+  object-fit: contain;
+
+  @media only screen and (max-width: 599px) {
+    height: 36px;
+  }
 }
 
 .mr-page {
@@ -240,7 +255,14 @@ input[type='date'].mr-input {
   color: var(--theme-text-soft, #5f6b7a);
 }
 
+// Projected into the OTP card, so both line up with its column instead of the page centre.
 .mr-otp-sent {
-  margin: var(--ds-space-6, 24px) var(--ds-space-4, 16px) 0;
+  margin: var(--ds-space-6, 24px) 0 0;
+}
+
+.mr-otp-edit {
+  display: block;
+  width: 100%;
+  margin-top: var(--ds-space-2, 8px);
   text-align: center;
 }
