@@ -40,7 +40,7 @@ export class GeneralGuard {
     //
     // To add a new org: append one entry to homeRedirectOrgs in orgMeta.json.
     // No code changes here are needed.
-    if (next.params['id'] === 'home') {
+    if (next.routeConfig?.path === 'page/home') {
       const rootOrgId = this.configSvc.userProfile?.rootOrgId
       if (rootOrgId && this.configSvc.orgHomeRedirectMap?.has(rootOrgId)) {
         const redirectUrl = this.configSvc.orgHomeRedirectMap.get(rootOrgId)!

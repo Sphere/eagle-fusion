@@ -36,7 +36,6 @@ jest.mock('@ws-widget/utils', () => ({
     orgHomeRedirectMap = new Map()
     primaryNavBar: any = null
     pageNavBar: any = null
-    primaryNavBarConfig: any = null
     bannerStats: any = null
   },
   LoggerService: class { log = jest.fn(); warn = jest.fn(); error = jest.fn(); info = jest.fn() },
@@ -163,7 +162,6 @@ const SITE_CONFIG = () => ({
   org: ['site-org'],
   featuredApps: ['f1', 'f2'],
   backgrounds: { primaryNavBar: { color: '#fff' }, pageNavBar: { color: '#000' } },
-  primaryNavBarConfig: { hamburger: true },
   bannerStats: { learners: 10 },
   indexHtmlMeta: {},
   logos: {},
@@ -381,7 +379,6 @@ describe('InitService', () => {
 
       expect(ctx.mockConfigSvc.primaryNavBar).toEqual({ color: '#fff' })
       expect(ctx.mockConfigSvc.pageNavBar).toEqual({ color: '#000' })
-      expect(ctx.mockConfigSvc.primaryNavBarConfig).toEqual({ hamburger: true })
       expect(ctx.mockConfigSvc.bannerStats).toEqual({ learners: 10 })
 
       expect(ctx.mockUserPreference.initialize).toHaveBeenCalled()
@@ -1052,14 +1049,13 @@ describe('InitService', () => {
       expect(mockConfigSvc.pageNavBar).toBeNull()
     })
 
-    it('copies nav bars, nav config and banner stats from instance config', () => {
+    it('copies nav bars and banner stats from instance config', () => {
       const { svc, mockConfigSvc } = makeService()
       mockConfigSvc.instanceConfig = SITE_CONFIG()
       const target = svc as any
       target.updateNavConfig()
       expect(mockConfigSvc.primaryNavBar).toEqual({ color: '#fff' })
       expect(mockConfigSvc.pageNavBar).toEqual({ color: '#000' })
-      expect(mockConfigSvc.primaryNavBarConfig).toEqual({ hamburger: true })
       expect(mockConfigSvc.bannerStats).toEqual({ learners: 10 })
     })
 
@@ -1070,7 +1066,6 @@ describe('InitService', () => {
       target.updateNavConfig()
       expect(mockConfigSvc.primaryNavBar).toBeNull()
       expect(mockConfigSvc.pageNavBar).toBeNull()
-      expect(mockConfigSvc.primaryNavBarConfig).toBeNull()
       expect(mockConfigSvc.bannerStats).toBeNull()
     })
   })

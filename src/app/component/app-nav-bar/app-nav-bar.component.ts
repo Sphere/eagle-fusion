@@ -3,7 +3,7 @@ import { SafeUrl } from '@angular/platform-browser'
 import { IBtnAppsConfig } from '@ws-widget/collection'
 import { NsWidgetResolver } from '@ws-widget/resolver'
 import {
-  ConfigurationsService, LoggerService, NsInstanceConfig, NsPage, SafeResourceUrlService, ValueService,
+  ConfigurationsService, LoggerService, NsPage, SafeResourceUrlService, ValueService,
 } from '@ws-widget/utils'
 import { Router, NavigationStart, NavigationEnd, Event } from '@angular/router'
 import { CREATE_ROLE } from './../../../../project/ws/author/src/lib/constants/content-role'
@@ -38,7 +38,6 @@ export class AppNavBarComponent implements OnInit, OnChanges {
   orgLogo: SafeUrl | null = null
   appBottomIcon?: SafeUrl
   primaryNavbarBackground: Partial<NsPage.INavBackground> | null = null
-  primaryNavbarConfig: NsInstanceConfig.IPrimaryNavbarConfig | null = null
   pageNavbar: Partial<NsPage.INavBackground> | null = null
   featureApps: string[] = []
   isHelpMenuRestricted = false
@@ -168,7 +167,6 @@ export class AppNavBarComponent implements OnInit, OnChanges {
         }
         this.primaryNavbarBackground = this.configSvc.primaryNavBar
         this.pageNavbar = this.configSvc.pageNavBar
-        this.primaryNavbarConfig = this.configSvc.primaryNavBarConfig
         this.cdr.detectChanges()
       }
       if (this.configSvc.appsConfig) {

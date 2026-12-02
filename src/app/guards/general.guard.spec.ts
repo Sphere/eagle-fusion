@@ -51,8 +51,8 @@ import { ConfigurationsService, LoggerService } from '../../../library/ws-widget
 import { UserProfileService } from '../../../project/ws/app/src/lib/routes/user-profile/services/user-profile.service'
 import { UserDataCacheService } from '../services/user-data-cache.service'
 
-function makeRoute(params: Record<string, string> = {}, data: any = {}) {
-  return { params, data } as any
+function makeRoute(params: Record<string, string> = {}, data: any = {}, path = '') {
+  return { params, data, routeConfig: { path } } as any
 }
 
 describe('GeneralGuard', () => {
@@ -92,15 +92,15 @@ describe('GeneralGuard', () => {
   it('redirects from /page/home to org-specific URL when rootOrgId is in orgHomeRedirectMap', async () => {
     mockConfigSvc.userProfile = { rootOrgId: 'org-1', language: 'en' }
     mockConfigSvc.orgHomeRedirectMap = new Map([['org-1', '/app/organisations/org-1']])
-    const route = makeRoute({ id: 'home' })
+    const route = makeRoute({}, {}, 'page/home')
     await guard.canActivate(route)
     expect(mockRouter.parseUrl).toHaveBeenCalledWith('/app/organisations/org-1')
   })
 
-  it('does not redirect when id is not "home"', async () => {
+  it('does not redirect on a route other than /page/home', async () => {
     mockConfigSvc.userProfile = { rootOrgId: 'org-1', language: 'en' }
     mockConfigSvc.orgHomeRedirectMap = new Map([['org-1', '/app/org']])
-    const route = makeRoute({ id: 'search' })
+    const route = makeRoute({}, {}, 'app/search')
     await guard.canActivate(route)
     expect(mockRouter.parseUrl).not.toHaveBeenCalledWith('/app/org')
   })
@@ -108,7 +108,7 @@ describe('GeneralGuard', () => {
   it('does not redirect when rootOrgId is not in orgHomeRedirectMap', async () => {
     mockConfigSvc.userProfile = { rootOrgId: 'unknown-org', language: 'en' }
     mockConfigSvc.orgHomeRedirectMap = new Map([['org-1', '/app/org']])
-    const route = makeRoute({ id: 'home' })
+    const route = makeRoute({}, {}, 'page/home')
     await guard.canActivate(route)
     expect(mockRouter.parseUrl).not.toHaveBeenCalledWith('/app/org')
   })

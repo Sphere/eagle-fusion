@@ -66,7 +66,6 @@ describe('AppNavBarComponent', () => {
       rootOrg: 'testOrg',
       primaryNavBar: null,
       pageNavBar: null,
-      primaryNavBarConfig: null,
       appsConfig: null,
       orgSelectiveCourseConfig: null,
     }
@@ -437,7 +436,6 @@ describe('AppNavBarComponent', () => {
       }
       mockConfigSvc.primaryNavBar = { color: 'blue' }
       mockConfigSvc.pageNavBar = { color: 'red' }
-      mockConfigSvc.primaryNavBarConfig = { show: true }
       component = createComponent()
       jest.spyOn(component, 'setUIData').mockResolvedValue(undefined)
       await component.ngOnInit()
