@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/fo
 import { MatDialog, MatDialogRef } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { Router, ActivatedRoute } from '@angular/router'
+import { routePath } from '../../constants/routePath'
 import { Observable, Subject, forkJoin } from 'rxjs'
 import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators'
 import { SignupService } from '../signup/signup.service'
@@ -700,7 +701,7 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
 
     if (
       localStorage.getItem(STORAGE_KEYS.urlBeforeLogin) &&
-      this.router.url === '/public/home'
+      routePath(this.router.url) === '/public/home'
     ) {
       localStorage.removeItem(STORAGE_KEYS.urlBeforeLogin)
     }

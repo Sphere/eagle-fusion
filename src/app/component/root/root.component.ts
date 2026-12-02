@@ -72,6 +72,7 @@ import { ThemeService } from '../../services/theme.service'
 import { LanguageService } from '../../services/language.service'
 import { getPortalHost } from '../../constants/portal'
 import { isStateRegistrationUrl } from '../../constants/state-registration'
+import { isHomeRoute, routePath } from '../../constants/routePath'
 
 @Component({
   standalone: false,
@@ -538,7 +539,9 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     // new (never-cleaned) router subscription leaked on every hideHeaderFooter emission.
     this.router.events.pipe(takeUntil(this.destroy$)).subscribe((e: Event) => {
       if (e instanceof NavigationEnd) {
-        this.isHomePage = (e.url === '/page/home' || e.url === '/public/home' || e.url === '/')
+        // Path only: with a query string (?utm_source=, ?org=, ?portal=) an exact match was false
+        // and a logged-in user got an empty home page.
+        this.isHomePage = isHomeRoute(e.urlAfterRedirects)
       }
     })
   }
@@ -671,13 +674,13 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       this.showNavbar = false
     }
     this.hideFooter = event.url.includes('/app/org-selective-course')
-    if (this.router.url === '/page/home' && !this.configSvc.unMappedUser) {
+    if (routePath(this.router.url) === '/page/home' && !this.configSvc.unMappedUser) {
       window.location.href = 'public/home'
     }
     if (this.router.url === 'profile-view') {
       this.isProfile = true
     }
-    if (this.router.url === '/public/home' && this.configSvc.unMappedUser) {
+    if (routePath(this.router.url) === '/public/home' && this.configSvc.unMappedUser) {
       window.location.href = 'page/home'
     }
     if (event.url.includes('/setup/')) {
@@ -694,7 +697,7 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     if (
       this.router.url.includes('/page/home') ||
       this.router.url.includes('/public/home') ||
-      this.router.url === '/'
+      routePath(this.router.url) === '/'
     ) {
       this.isHomePage = true
       this.isNavBarRequired = this.router.url.includes('/page/home') ?? true

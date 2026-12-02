@@ -180,6 +180,15 @@ describe('AppPublicNavBarComponent', () => {
       expect(removeItemSpy).toHaveBeenCalledWith('url_before_login')
     })
 
+    it('should remove url_before_login on /public/home with a query string', () => {
+      const mockLocalStorage: Record<string, string> = { 'url_before_login': '/some/path' }
+      jest.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) => mockLocalStorage[key] || null)
+      const removeItemSpy = jest.spyOn(Storage.prototype, 'removeItem')
+      mockRouter.url = '/public/home?org=nhsrc&utm_source=whatsapp'
+      component.login('E')
+      expect(removeItemSpy).toHaveBeenCalledWith('url_before_login')
+    })
+
     it('should not remove url_before_login when router url is not /public/home', () => {
       const mockLocalStorage: Record<string, string> = { 'url_before_login': '/some/path' }
       jest.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) => mockLocalStorage[key] || null)

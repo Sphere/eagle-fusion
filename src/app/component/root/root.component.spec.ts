@@ -664,6 +664,23 @@ describe('RootComponent', () => {
       expect(component.isNavBarRequired).toBe(true)
     })
 
+    it.each([
+      '/page/home?portal=reset',
+      '/page/home?utm_source=whatsapp&utm_medium=share',
+      '/public/home?org=nhsrc',
+      '/page/home#top',
+    ])('keeps isHomePage true for a home url with a query string or fragment: %s', url => {
+      component['subscribeToHomePageState']()
+      routerEvents$.next(new NavigationEnd(1, url, url))
+      expect(component.isHomePage).toBe(true)
+    })
+
+    it('sets isHomePage false for a non-home url with a query string', () => {
+      component['subscribeToHomePageState']()
+      routerEvents$.next(new NavigationEnd(1, '/app/search/learning?q=home', '/app/search/learning?q=home'))
+      expect(component.isHomePage).toBe(false)
+    })
+
     it('sets isHomePage false for other urls (NavigationEnd)', () => {
       component.handleRouterSubscription()
       mocks.mockRouter.url = '/app/search'

@@ -1,5 +1,6 @@
 import { Component, effect, OnInit } from '@angular/core'
 import { Router } from '@angular/router'
+import { routePath } from '../../constants/routePath'
 import { LoggerService, ValueService } from '../../../../library/ws-widget/utils/src/public-api'
 
 @Component({
@@ -30,7 +31,7 @@ export class WebEkshamataPublicComponent implements OnInit {
       window.location.href = url
       return
     }
-    if (localStorage.getItem('url_before_login') && this.router.url === '/public/home') {
+    if (localStorage.getItem('url_before_login') && routePath(this.router.url) === '/public/home') {
       localStorage.removeItem('url_before_login')
     }
     this.router.navigate(['/public/login'], { queryParams: { ekshamtaLogin: true } })

@@ -73,6 +73,13 @@ describe('WebEkshamataPublicComponent', () => {
     )
   })
 
+  it('should remove url_before_login on /public/home with a query string', () => {
+    mockRouter.url = '/public/home?portal=ekshamata'
+    localStorage.setItem('url_before_login', '/app/toc/some-course')
+    component.login()
+    expect(localStorage.getItem('url_before_login')).toBeNull()
+  })
+
   it('should navigate to public/login without removing url_before_login on different route', () => {
     mockRouter.url = '/other/route'
     localStorage.setItem('url_before_login', '/app/toc/some-course')
