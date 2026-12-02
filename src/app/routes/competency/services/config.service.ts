@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core'
 import { ConfigurationsService, LoggerService } from '@ws-widget/utils'
+import { PlaylistService } from 'src/app/services/playlist.service'
 @Injectable({
   providedIn: 'root',
 })
@@ -8,6 +9,7 @@ export class ConfigService {
   constructor(
     public readonly configSvc: ConfigurationsService,
     private readonly logger: LoggerService,
+    private readonly playlistService: PlaylistService,
   ) {
   }
 
@@ -27,6 +29,7 @@ export class ConfigService {
     localStorage.setItem('competency', JSON.stringify({
       ...config,
       passbookDoIds: existing?.passbookDoIds || [],
+      ...this.libConfigPatch(existing),
     }))
   }
 
@@ -36,7 +39,22 @@ export class ConfigService {
     localStorage.setItem('competency', JSON.stringify({
       ...this.getStoredConfig(),
       passbookDoIds: passbookDoIds || [],
+      ...this.libConfigPatch(this.getStoredConfig()),
     }))
+  }
+
+  // Forwards orgData.competencyLibConfig (Form Config) for the library's optional UI flags, e.g. showViewCourse.
+  // Form Config can load after setConfig() runs, so setPassbookDoIds() refreshes it too. An org without the block,
+  // or Form Config not loaded yet, leaves whatever is stored untouched, so the library keeps its default behaviour.
+  private libConfigPatch(existing: any): { competencyLibConfig?: any } {
+    let fromOrg: any
+    try {
+      fromOrg = this.playlistService.orgDetails()?.['competencyLibConfig']
+    } catch {
+      fromOrg = undefined
+    }
+    const value = fromOrg ?? existing?.competencyLibConfig
+    return value ? { competencyLibConfig: value } : {}
   }
 
   private getStoredConfig(): any {
