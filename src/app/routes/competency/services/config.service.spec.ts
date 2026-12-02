@@ -16,12 +16,14 @@ describe('ConfigService', () => {
   let service: ConfigService
   let mockConfigSvc: any
   let mockLogger: any
+  let orgData: any
 
   beforeEach(() => {
     localStorage.clear()
     mockConfigSvc = new ConfigurationsService()
     mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() }
-    service = new ConfigService(mockConfigSvc, mockLogger)
+    orgData = ''
+    service = new ConfigService(mockConfigSvc, mockLogger, { orgDetails: () => orgData } as any)
   })
 
   afterEach(() => {
@@ -40,6 +42,34 @@ describe('ConfigService', () => {
     const stored = JSON.parse(localStorage.getItem('competency') || '{}')
     expect(stored.userName).toBe('testuser')
     expect(stored.id).toBe('user-id-1')
+  })
+
+  describe('competencyLibConfig', () => {
+    const profile = { professionalDetails: [] }
+
+    it('setConfig forwards orgData.competencyLibConfig', () => {
+      orgData = { competencyLibConfig: { showViewCourse: false } }
+      service.setConfig(profile, {})
+      expect(JSON.parse(localStorage.getItem('competency') || '{}').competencyLibConfig).toEqual({ showViewCourse: false })
+    })
+
+    it('is a no-op when the org has no block or Form Config is not loaded', () => {
+      service.setConfig(profile, {})
+      orgData = { other: 1 }
+      service.setPassbookDoIds(['do_1'])
+      const stored = JSON.parse(localStorage.getItem('competency') || '{}')
+      expect('competencyLibConfig' in stored).toBe(false)
+      expect(stored.passbookDoIds).toEqual(['do_1'])
+    })
+
+    it('setPassbookDoIds picks it up once Form Config has loaded, and keeps it if later unavailable', () => {
+      service.setConfig(profile, {})
+      orgData = { competencyLibConfig: { showViewCourse: false } }
+      service.setPassbookDoIds([])
+      orgData = ''
+      service.setConfig(profile, {})
+      expect(JSON.parse(localStorage.getItem('competency') || '{}').competencyLibConfig).toEqual({ showViewCourse: false })
+    })
   })
 
   it('setPassbookDoIds merges into the stored config without clobbering other keys', () => {
