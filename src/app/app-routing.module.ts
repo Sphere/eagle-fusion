@@ -1,6 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core'
 import { RouterModule, Routes } from '@angular/router'
-import { ErrorResolverComponent, PageComponent, PageModule } from '@ws-widget/collection'
+import { ErrorResolverComponent } from '@ws-widget/collection'
 import { ExploreDetailResolve, PageResolve } from '@ws-widget/utils'
 import { LoginRootComponent } from './component/login-root/login-root.component'
 import { ExternalUrlResolverService } from './guards/external-url-resolver.service'
@@ -18,7 +18,6 @@ import { RegisterComponent } from './routes/register/register.component'
 import { ForgotPasswordComponent } from './routes/forgot-password/forgot-password.component'
 import { TncAppResolverService } from './services/tnc-app-resolver.service'
 import { TncPublicResolverService } from './services/tnc-public-resolver.service'
-import { AppTocResolverService } from '@ws/app/src/lib/routes/app-toc/resolvers/app-toc-resolver.service'
 import { OrgComponent } from '../../project/ws/app/src/lib/routes/org/components/org/org.component'
 import { MobileLoginComponent as loginComponent } from './routes/mobile-login/mobile-login.component'
 import { LoginOtpComponent } from './routes/login-otp/login-otp.component'
@@ -429,31 +428,12 @@ const routes: Routes = [
     redirectTo: '/',
     pathMatch: 'full',
   },
+  // Home is drawn by RootComponent (isHomePage); this route renders nothing into the outlet and
+  // exists so the guards still run on /page/home (org home redirect, login/T&C check, downtime).
   {
-    path: 'page/toc/:id',
-    data: {
-      pageType: 'page',
-      pageKey: 'toc',
-    },
-    resolve: {
-      pageData: PageResolve,
-      content: AppTocResolverService,
-    },
-    runGuardsAndResolvers: 'paramsChange',
-    component: PageComponent,
+    path: 'page/home',
     canActivate: [GeneralGuard, EmptyRouteGuard],
-  },
-  {
-    path: 'page/:id',
-    component: PageComponent,
-    data: {
-      pageType: 'page',
-      pageKey: 'id',
-    },
-    resolve: {
-      pageData: PageResolve,
-    },
-    canActivate: [GeneralGuard, EmptyRouteGuard],
+    children: [],
   },
   // Keycloak's forgot-password action token redirects here (redirect URI is set server-side)
   { path: 'password-reset-success', redirectTo: 'public/home', pathMatch: 'full' },
@@ -564,7 +544,6 @@ const routes: Routes = [
 ]
 @NgModule({
   imports: [
-    PageModule,
     ReactiveFormsModule,
     FormsModule,
     CommonModule,

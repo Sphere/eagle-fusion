@@ -164,6 +164,23 @@ describe('PlaylistService', () => {
       service.setSelectedTab('nonExistentTab')
       expect(service.selectedTabConfig()).toBe('home-content')
     })
+
+    it('languageOptions defaults to en and hi before the form loads', () => {
+      expect(service.languageOptions().map(o => o.code)).toEqual(['en', 'hi'])
+    })
+
+    it('languageOptions reads the accountTab language optionsList', async () => {
+      mockHttp.post = jest.fn().mockReturnValue(of({
+        result: { form: { data: { LAYOUT_BODY: { sections: { accountTab: { menuItems: [
+          { name: 'certificates', data: {} },
+          { name: 'language', data: { optionsList: [
+            { code: 'en', name: 'English' }, { code: 'kn', name: 'ಕನ್ನಡ' }, { name: 'no code' },
+          ] } },
+        ] } } } } } },
+      }))
+      await service.loadPlaylistData()
+      expect(service.languageOptions()).toEqual([{ code: 'en', name: 'English' }, { code: 'kn', name: 'ಕನ್ನಡ' }])
+    })
   })
 
   describe('getPlaylistConfig', () => {

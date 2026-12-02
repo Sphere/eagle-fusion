@@ -2,41 +2,72 @@ import { Injectable } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { BehaviorSubject, Observable } from 'rxjs'
 
+export const DEFAULT_LANGUAGE = 'en'
+
+export interface LanguageOption {
+  code: string
+  name: string
+}
+
+// Offered until the form data (accountTab "language" item) has loaded, e.g. before login
+export const DEFAULT_LANGUAGE_OPTIONS: LanguageOption[] = [
+  { code: 'en', name: 'English' },
+  { code: 'hi', name: 'हिंदी' },
+]
+
+// ISO 639 language code with an optional region, e.g. 'en', 'kn', 'pt-BR'
+const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/
+
+/**
+ * Language variant of a per-language asset: 'apps.json' -> 'apps.kn.json' for 'kn'.
+ * The default language (and an empty one) uses the base file. Callers should fall back to the
+ * base file when the variant does not exist, so a new language works before its assets are added.
+ */
+export function localizedAssetPath(basePath: string, language?: string | null): string {
+  if (!language || language === DEFAULT_LANGUAGE) {
+    return basePath
+  }
+  return basePath.replace(/\.json$/, `.${language}.json`)
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class LanguageService {
-  private readonly currentLanguage = new BehaviorSubject<string>('en')
+  private readonly currentLanguage = new BehaviorSubject<string>(DEFAULT_LANGUAGE)
   public currentLanguage$ = this.currentLanguage.asObservable()
-
-  private readonly availableLanguages = [
-    { code: 'en', name: 'English' },
-    { code: 'hi', name: 'हिंदी' },
-  ]
 
   constructor(private readonly translateService: TranslateService) {
     this.initializeLanguage()
   }
 
   /**
-   * Initialize language from localStorage or browser default
+   * Initialize language from localStorage, falling back to the default language
    */
   initializeLanguage(): void {
-    const savedLanguage = localStorage.getItem('language') || 'en'
+    const savedLanguage = localStorage.getItem('language') || DEFAULT_LANGUAGE
     this.setLanguage(savedLanguage)
   }
 
   /**
-   * Set the current language
-   * @param languageCode Language code (e.g., 'en', 'hi')
+   * Set the current language. Any language with an `assets/i18n/<code>.json` file is supported,
+   * so a new language needs only that file plus an entry in the form's language options.
+   * A code whose file cannot be loaded falls back to the default language.
+   * @param languageCode Language code (e.g., 'en', 'hi', 'kn')
    */
   setLanguage(languageCode: string): void {
-    if (this.availableLanguages.some(lang => lang.code === languageCode)) {
-      this.translateService.use(languageCode)
-      this.currentLanguage.next(languageCode)
-      localStorage.setItem('language', languageCode)
-      document.documentElement.lang = languageCode
+    const code = (languageCode || '').trim()
+    if (!LANGUAGE_CODE_PATTERN.test(code)) {
+      return
     }
+    this.applyLanguage(code)
+    this.translateService.use(code)?.subscribe({
+      error: () => {
+        if (code !== DEFAULT_LANGUAGE) {
+          this.setLanguage(DEFAULT_LANGUAGE)
+        }
+      },
+    })
   }
 
   /**
@@ -44,13 +75,6 @@ export class LanguageService {
    */
   getCurrentLanguage(): string {
     return this.currentLanguage.value
-  }
-
-  /**
-   * Get available languages
-   */
-  getAvailableLanguages(): Array<{ code: string; name: string }> {
-    return this.availableLanguages
   }
 
   /**
@@ -72,19 +96,10 @@ export class LanguageService {
   }
 
   /**
-   * Check if current language is Hindi
-   * @returns true if language is 'hi'
+   * Check if the current language is the default (English) one
    */
-  isHindi(): boolean {
-    return this.getCurrentLanguage() === 'hi'
-  }
-
-  /**
-   * Check if current language is English
-   * @returns true if language is 'en'
-   */
-  isEnglish(): boolean {
-    return this.getCurrentLanguage() === 'en'
+  isDefaultLanguage(): boolean {
+    return this.getCurrentLanguage() === DEFAULT_LANGUAGE
   }
 
   /**
@@ -94,5 +109,11 @@ export class LanguageService {
    */
   isLanguage(langCode: string): boolean {
     return this.getCurrentLanguage() === langCode
+  }
+
+  private applyLanguage(code: string): void {
+    this.currentLanguage.next(code)
+    localStorage.setItem('language', code)
+    document.documentElement.lang = code
   }
 }

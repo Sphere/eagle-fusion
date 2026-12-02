@@ -2,14 +2,10 @@ import { NsWidgetResolver } from '@ws-widget/resolver'
 // Modules
 import { BtnContentShareComponent } from './btn-content-share/btn-content-share.component'
 import { BtnContentShareModule } from './btn-content-share/btn-content-share.module'
-import { BtnFeatureComponent } from './btn-feature/btn-feature.component'
-import { BtnFeatureModule } from './btn-feature/btn-feature.module'
 import { BtnFullscreenComponent } from './btn-fullscreen/btn-fullscreen.component'
 import { BtnFullscreenModule } from './btn-fullscreen/btn-fullscreen.module'
 import { BtnPageBackComponent } from './btn-page-back/btn-page-back.component'
 import { BtnPageBackModule } from './btn-page-back/btn-page-back.module'
-import { BtnProfileComponent } from './btn-profile/btn-profile.component'
-import { BtnProfileModule } from './btn-profile/btn-profile.module'
 import { CardContentComponent } from './card-content/card-content.component'
 import { CardContentModule } from './card-content/card-content.module'
 import { ROOT_WIDGET_CONFIG } from './collection.config'
@@ -21,8 +17,6 @@ import { ErrorResolverComponent } from './error-resolver/error-resolver.componen
 import { ErrorResolverModule } from './error-resolver/error-resolver.module'
 import { GridLayoutComponent } from './grid-layout/grid-layout.component'
 import { GridLayoutModule } from './grid-layout/grid-layout.module'
-import { PageComponent } from './page/page.component'
-import { PageModule } from './page/page.module'
 import { PlayerAudioComponent } from './player-audio/player-audio.component'
 import { PlayerAudioModule } from './player-audio/player-audio.module'
 import { PlayerPdfComponent } from './player-pdf/player-pdf.component'
@@ -36,10 +30,8 @@ import { SlidersModule } from './sliders/sliders.module'
 
 export const WIDGET_REGISTERED_MODULES = [
   BtnContentShareModule,
-  BtnFeatureModule,
   BtnFullscreenModule,
   BtnPageBackModule,
-  BtnProfileModule,
   CardContentModule,
   ContentStripMultipleModule,
   PlayerAudioModule,
@@ -47,11 +39,9 @@ export const WIDGET_REGISTERED_MODULES = [
   PlayerVideoModule,
   PlayerYoutubeModule,
   SlidersModule,
-  PageModule,
   DiscussionForumModule,
   GridLayoutModule,
   ErrorResolverModule,
-  BtnFeatureModule,
 ]
 
 export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] = [
@@ -69,11 +59,6 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
     widgetSubType: ROOT_WIDGET_CONFIG.actionButton.pageBack,
     component: BtnPageBackComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.actionButton.newProfile,
-    component: BtnProfileComponent,
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.card._type,
@@ -111,11 +96,6 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     component: SlidersComponent,
   },
   {
-    widgetType: ROOT_WIDGET_CONFIG.page._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.page.standard,
-    component: PageComponent,
-  },
-  {
     widgetType: ROOT_WIDGET_CONFIG.discussionForum._type,
     widgetSubType: ROOT_WIDGET_CONFIG.discussionForum.discussionForum,
     component: DiscussionForumComponent,
@@ -129,10 +109,5 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     widgetType: ROOT_WIDGET_CONFIG.errorResolver._type,
     widgetSubType: ROOT_WIDGET_CONFIG.errorResolver.errorResolver,
     component: ErrorResolverComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.actionButton.feature,
-    component: BtnFeatureComponent,
   },
 ]

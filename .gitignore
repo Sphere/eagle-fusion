@@ -54,6 +54,7 @@ Thumbs.db
 
 /src/assets/*
 !/src/assets/env.js
+!/src/assets/i18n/
 package-lock.json
 yarn.lock
 # Proxy JSON

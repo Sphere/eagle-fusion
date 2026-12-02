@@ -1,11 +1,15 @@
-jest.mock('@ngx-translate/core', () => ({
-  TranslateService: class {
-    use = jest.fn()
-    get = jest.fn().mockReturnValue({ subscribe: jest.fn() })
-    instant = jest.fn().mockImplementation((k: string) => k)
-  },
-}))
+jest.mock('@ngx-translate/core', () => {
+  const { of } = jest.requireActual('rxjs')
+  return {
+    TranslateService: class {
+      use = jest.fn().mockReturnValue(of({}))
+      get = jest.fn().mockReturnValue({ subscribe: jest.fn() })
+      instant = jest.fn().mockImplementation((k: string) => k)
+    },
+  }
+})
 
+import { throwError } from 'rxjs'
 import { LanguageService } from './language.service'
 import { TranslateService } from '@ngx-translate/core'
 
@@ -44,10 +48,29 @@ describe('LanguageService', () => {
     expect(mockTranslate.use).toHaveBeenCalledWith('hi')
   })
 
-  it('setLanguage to invalid code is ignored', () => {
-    service.setLanguage('en')
+  it('setLanguage accepts any language without a code change (e.g. kn, ta)', () => {
+    service.setLanguage('kn')
+    expect(service.getCurrentLanguage()).toBe('kn')
+    expect(mockTranslate.use).toHaveBeenCalledWith('kn')
+    service.setLanguage('ta')
+    expect(service.getCurrentLanguage()).toBe('ta')
+    expect(document.documentElement.lang).toBe('ta')
+  })
+
+  it('setLanguage ignores malformed codes', () => {
+    service.setLanguage('hi')
+    for (const code of ['', '   ', '../en', 'english', 'e1', undefined as any]) {
+      service.setLanguage(code)
+    }
+    expect(service.getCurrentLanguage()).toBe('hi')
+  })
+
+  it('setLanguage falls back to en when the translation file fails to load', () => {
+    mockTranslate.use.mockReturnValueOnce(throwError(() => new Error('404')))
     service.setLanguage('zz')
+    expect(mockTranslate.use).toHaveBeenLastCalledWith('en')
     expect(service.getCurrentLanguage()).toBe('en')
+    expect(localStorage.getItem('language')).toBe('en')
   })
 
   it('setLanguage persists to localStorage', () => {
@@ -55,24 +78,10 @@ describe('LanguageService', () => {
     expect(localStorage.getItem('language')).toBe('hi')
   })
 
-  it('getAvailableLanguages returns both en and hi', () => {
-    const langs = service.getAvailableLanguages()
-    expect(langs.map((l: any) => l.code)).toContain('en')
-    expect(langs.map((l: any) => l.code)).toContain('hi')
-  })
-
-  it('isHindi returns true when language is hi', () => {
-    service.setLanguage('hi')
-    expect(service.isHindi()).toBe(true)
-  })
-
-  it('isHindi returns false when language is en', () => {
-    service.setLanguage('en')
-    expect(service.isHindi()).toBe(false)
-  })
-
-  it('isEnglish returns true when language is en', () => {
-    expect(service.isEnglish()).toBe(true)
+  it('isDefaultLanguage is true only for en', () => {
+    expect(service.isDefaultLanguage()).toBe(true)
+    service.setLanguage('kn')
+    expect(service.isDefaultLanguage()).toBe(false)
   })
 
   it('isLanguage matches current language code', () => {

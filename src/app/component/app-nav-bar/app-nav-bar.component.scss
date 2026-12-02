@@ -203,28 +203,6 @@
   justify-content: space-around;
 }
 
-.btn-feature {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  padding: 0.75em;
-  margin: 0.25em;
-  width: 4em;
-
-  .btn-feature-icon {
-    font-size: 2em;
-    height: 2em;
-    width: 2em;
-    text-align: center;
-    line-height: 2em;
-  }
-
-  .btn-feature-name {
-    text-align: center;
-    margin-top: 0.15em;
-  }
-}
-
 .margin-bottom-xs {
   margin-bottom: ws-mixins.$size-xs;
 }

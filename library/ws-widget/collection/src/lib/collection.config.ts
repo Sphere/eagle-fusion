@@ -11,14 +11,12 @@ export const ROOT_WIDGET_CONFIG = {
     contentLike: 'actionButtonContentLike',
     contentMailMe: 'actionButtonContentMailMe',
     contentShare: 'actionButtonContentShare',
-    feature: 'buttonFeature',
     fullscreen: 'actionButtonFullscreen',
     goals: 'actionButtonGoals',
     mailUser: 'actionButtonMailUser',
     pageBack: 'actionButtonPageBack',
     playlist: 'actionButtonPlaylist',
     preview: 'actionButtonPreview',
-    newProfile: 'actionButtonProfile',
     search: 'actionButtonSearch',
     setting: 'actionButtonSetting',
     standard: 'actionButtonStandard',
@@ -66,11 +64,6 @@ export const ROOT_WIDGET_CONFIG = {
   slider: {
     _type: 'slider',
     carousel: 'sliderBanners',
-  },
-  page: {
-    _type: 'page',
-    standard: 'pageStandard',
-    embedded: 'pageEmbedded',
   },
   element: {
     _type: 'element',

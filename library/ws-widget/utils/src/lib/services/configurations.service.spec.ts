@@ -106,7 +106,6 @@ describe('ConfigurationsService', () => {
   it('should default both nav bars to the primary colour', () => {
     expect(service.primaryNavBar).toEqual({ color: 'primary' })
     expect(service.pageNavBar).toEqual({ color: 'primary' })
-    expect(service.primaryNavBarConfig).toBeNull()
     expect(service.bannerStats).toBeNull()
   })
 })

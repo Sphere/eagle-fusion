@@ -27,6 +27,7 @@ describe('LanguageDialogComponent', () => {
 
   describe('default properties', () => {
     it('should have two languages in preferredLanguageList', () => {
+      component.ngOnInit()
       expect(component.preferredLanguageList).toHaveLength(2)
       expect(component.preferredLanguageList[0].id).toBe('en')
       expect(component.preferredLanguageList[1].id).toBe('hi')
@@ -100,5 +101,18 @@ describe('LanguageDialogComponent', () => {
       c.ngOnInit()
       expect(c.languageCheckbox).toBe(false)
     })
+  })
+
+  it('lists the languages from the form data', () => {
+    const playlistSvc: any = { languageOptions: () => [{ code: 'en', name: 'English' }, { code: 'kn', name: 'ಕನ್ನಡ' }] }
+    const c = new LanguageDialogComponent(mockDialogRef, mockLogger, mockDialogData, playlistSvc)
+    c.ngOnInit()
+    expect(c.preferredLanguageList).toEqual([{ id: 'en', lang: 'English' }, { id: 'kn', lang: 'ಕನ್ನಡ' }])
+  })
+
+  it('falls back to en and hi without form data', () => {
+    const c = new LanguageDialogComponent(mockDialogRef, mockLogger, mockDialogData)
+    c.ngOnInit()
+    expect(c.preferredLanguageList.map((l: any) => l.id)).toEqual(['en', 'hi'])
   })
 })
