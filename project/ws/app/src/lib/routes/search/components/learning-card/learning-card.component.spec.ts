@@ -141,17 +141,18 @@ describe('LearningCardComponent', () => {
       window.location = originalLocation
     })
 
-    it('should set hi redirectUrl when baseURI includes hi', () => {
-      Object.defineProperty(document, 'baseURI', { value: 'http://localhost/hi/', configurable: true })
-      component.raiseTelemetry({ identifier: 'c1' })
-      expect(component.redirectUrl).toContain('openid/keycloak')
-      expect(sessionStorage.getItem('lang')).toBe('hi')
-    })
-
-    it('should set default redirectUrl when baseURI does not include hi', () => {
+    it('should build redirectUrl from the base URI', () => {
       Object.defineProperty(document, 'baseURI', { value: 'http://localhost/', configurable: true })
       component.raiseTelemetry({ identifier: 'c1' })
       expect(component.redirectUrl).toBe('http://localhost/openid/keycloak')
+    })
+
+    it('should not treat a base URI containing "hi" as a Hindi locale', () => {
+      sessionStorage.removeItem('lang')
+      Object.defineProperty(document, 'baseURI', { value: 'https://ashi.example.org/', configurable: true })
+      component.raiseTelemetry({ identifier: 'c1' })
+      expect(component.redirectUrl).toBe('https://ashi.example.org/openid/keycloak')
+      expect(sessionStorage.getItem('lang')).toBeNull()
     })
 
     it('should redirect to login when no telemetrySessionId present', () => {
