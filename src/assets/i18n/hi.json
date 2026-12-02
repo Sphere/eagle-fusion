@@ -1064,6 +1064,7 @@
   "GRADUATE": "स्नातक",
   "POSTGRADUATE": "स्नातकोत्तर",
   "MEGHALAYA_ANM_REGISTRATION_TITLE": "एएनएम के लिए पंजीकरण, मेघालय",
+  "MEGHALAYA_NHM_LOGO_ALT": "राष्ट्रीय स्वास्थ्य मिशन, मेघालय सरकार",
   "FORM_ENGLISH_ONLY_NOTE": "नोट: कृपया यह फॉर्म केवल अंग्रेज़ी में भरें।",
   "FIELD_REQUIRED": "{{field}} आवश्यक है।",
   "ENGLISH_LETTERS_ONLY": "केवल अंग्रेज़ी अक्षरों का उपयोग करें (\".\" और \"'\" की अनुमति है) और अक्षर से शुरू करें।",

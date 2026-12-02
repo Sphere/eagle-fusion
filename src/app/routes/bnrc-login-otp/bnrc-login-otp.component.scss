@@ -26,7 +26,8 @@
 .login-card {
   margin: 0;
   //padding: 20px 20px 30px 20px;
-  color: #000;
+  // Theme colours (fallbacks = the old fixed light values): black text was unreadable in dark theme.
+  color: var(--theme-text, #000);
   font-size: 14px;
   line-height: 17px;
 }
@@ -66,7 +67,9 @@
   line-height: 19px;
   box-shadow: 0px 0px 2px rgb(0 0 0 / 8%);
   border-radius: 6px;
-  border: 1px solid #bbb;
+  border: 1px solid var(--theme-border, #bbb);
+  background: var(--theme-surface, #fff);
+  color: var(--theme-text, #000);
 }
 
 .login-button {
@@ -92,27 +95,25 @@
   cursor: pointer;
 }
 
-@media screen and (min-width:600px) {
-  .login-button {
-    width: 100%;
-  }
+.login-button {
+  width: 100%;
+}
 
+@media screen and (min-width:600px) {
   .img-box {
     width: 90%;
   }
 }
 
+// Phones: input and Submit span the card's full width (they were 88% wide and a 98px button pushed
+// right, so nothing lined up).
 @media screen and (max-width:600px) {
-  .input-box {
-    width: 88%;
-  }
-
   .input-content {
-    width: 85%;
+    display: block;
   }
 
-  .login-button {
-    right: 12px;
+  .input-box {
+    width: 100%;
   }
 }
 
@@ -126,7 +127,7 @@
   align-items: center;
   justify-content: center;
   z-index: 2000 !important;
-  background-color: #fff;
+  background-color: var(--theme-surface, #fff);
 }
 
 .relative-content {
@@ -153,7 +154,7 @@
 
 .loader-ripple div {
   position: absolute;
-  border: 4px solid #000;
+  border: 4px solid var(--theme-text, #000);
   opacity: 1;
   border-radius: 50%;
   animation: loader-ripple 1s cubic-bezier(0, 0.2, 0.8, 1) infinite;

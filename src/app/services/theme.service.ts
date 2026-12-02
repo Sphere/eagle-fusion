@@ -138,6 +138,18 @@ export class ThemeService {
     localStorage.setItem(this.STORAGE_KEY, isDark ? 'dark' : 'light')
   }
 
+  /**
+   * Light theme for one page (the state registration forms) without touching the saved choice:
+   * `true` shows light, `false` goes back to what the user saved.
+   */
+  forceLightTheme(force: boolean): void {
+    if (force) {
+      this.darkMode.set(false)
+    } else {
+      this.initTheme()
+    }
+  }
+
   // Apply class to DOM
   private applyTheme(isDark: boolean): void {
     const html = document.documentElement
