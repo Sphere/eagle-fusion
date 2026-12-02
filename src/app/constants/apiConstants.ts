@@ -217,6 +217,8 @@ export const S3_END_POINTS = {
   mpCHODistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_cho_District.json?cb=${Date.now()}`,
   mpTRAINERDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/mp_trainer_district.json?cb=${Date.now()}`,
   biharDistrictUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bihar-district.json?cb=${Date.now()}`,
+  // Meghalaya registration: district -> block -> [{ name, type, hfrId }], built from the state facility list + HFR export.
+  meghalayaFacilityListUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/meghalaya_facility_list.json?cb=${Date.now()}`,
   // Bihar Staff Nurse registration: district-level (SH/SDH) and block-level (RH/CHC/PHC/APHC)
   // facilities, built from the Bihar health institutions list -- see bnrc-register.component.ts.
   biharStaffNurseFacilityUrl: `https://aastar-app-assets.s3.ap-south-1.amazonaws.com/bihar-staff-nurse-facilities-v2.json?cb=${Date.now()}`,
