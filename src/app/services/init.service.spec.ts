@@ -90,6 +90,7 @@ jest.mock('../constants/apiConstants', () => ({
   API_END_POINTS: { FORM_READ: '/api/form/read' },
 }))
 
+import { of, throwError } from 'rxjs'
 import { InitService } from './init.service'
 import { ConfigurationsService, UserPreferenceService } from '@ws-widget/utils'
 import { BtnSettingsService } from '@ws-widget/collection'
@@ -98,8 +99,9 @@ import { UserDataCacheService } from './user-data-cache.service'
 import { ConfigCacheService } from './config-cache.service'
 import { AuthKeycloakService } from 'library/ws-widget/utils/src/lib/services/auth-keycloak.service'
 
-const obsOf = (value: any) => ({ toPromise: () => Promise.resolve(value) })
-const obsErr = (err: any) => ({ toPromise: () => Promise.reject(err) })
+// Real Observables, so both toPromise() and firstValueFrom() work on them
+const obsOf = (value: any) => of(value)
+const obsErr = (err: any) => throwError(() => err)
 
 function makeService(baseHref = 'en') {
   const mockConfigSvc = new ConfigurationsService() as any

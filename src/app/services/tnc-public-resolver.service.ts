@@ -5,7 +5,7 @@ import { map, catchError } from 'rxjs/operators'
 import { HttpClient } from '@angular/common/http'
 import { IResolveResponse, ConfigurationsService } from '@ws-widget/utils'
 import { NsTnc } from '../models/tnc.model'
-import { LanguageService } from './language.service'
+import { LanguageService, localizedAssetPath } from './language.service'
 import { API_END_POINTS } from '../constants/apiConstants'
 
 @Injectable()
@@ -30,8 +30,11 @@ export class TncPublicResolverService {
     // Check user preferences as fallback
     lang = this.configSvc.unMappedUser?.profileDetails?.preferences?.language || lang
 
-    const configUrl = lang === 'hi' ? '/fusion-assets/files/tnc.config.hi.json' : '/fusion-assets/files/tnc.config.json'
-    return this.http.get<NsTnc.ITnc>(configUrl)
+    const baseUrl = '/fusion-assets/files/tnc.config.json'
+    const configUrl = localizedAssetPath(baseUrl, lang)
+    return configUrl === baseUrl
+      ? this.http.get<NsTnc.ITnc>(baseUrl)
+      : this.http.get<NsTnc.ITnc>(configUrl).pipe(catchError(() => this.http.get<NsTnc.ITnc>(baseUrl)))
   }
 
   assignAdminToDepartment(data: any): Observable<any> {

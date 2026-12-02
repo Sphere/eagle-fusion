@@ -11,7 +11,7 @@ import { get } from 'lodash'
 import { NsUserProfileDetails } from '@ws/app/src/lib/routes/user-profile/models/NsUserProfile'
 import * as _ from 'lodash'
 import { HttpClient } from '@angular/common/http'
-import { LanguageService } from '../../../services/language.service'
+import { DEFAULT_LANGUAGE, LanguageService } from '../../../services/language.service'
 import { TranslateService } from '@ngx-translate/core'
 
 @Component({
@@ -535,7 +535,7 @@ export class WorkInfoListComponent implements OnInit, OnDestroy {
 
     const obj = {
       preferences: {
-        language: local === 'en' ? 'en' : 'hi',
+        language: local || DEFAULT_LANGUAGE,
       },
       userSource: this.configSvc.unMappedUser?.profileDetails?.userSource || null,
     }

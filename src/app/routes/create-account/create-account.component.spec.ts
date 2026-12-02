@@ -35,6 +35,7 @@ jest.mock('../create-account-modal/create-account-dialog.component', () => ({
 }))
 
 jest.mock('src/app/services/language.service', () => ({
+  ...jest.requireActual('src/app/services/language.service'),
   LanguageService: class { setLanguage = jest.fn(); getCurrentLanguage = jest.fn().mockReturnValue('en') },
 }))
 
@@ -212,6 +213,16 @@ describe('CreateAccountComponent', () => {
     it('should set preferedLanguage to English when "en"', () => {
       component.preferredLanguageChange('en')
       expect(component.preferedLanguage.id).toBe('en')
+    })
+
+    it('should offer and select a language added in the form data', () => {
+      (component as any).playlistSvc = {
+        languageOptions: () => [{ code: 'en', name: 'English' }, { code: 'kn', name: 'ಕನ್ನಡ' }],
+      }
+      expect(component.preferredLanguageList.map(l => l.id)).toEqual(['en', 'kn'])
+      component.preferredLanguageChange('kn')
+      expect(component.preferedLanguage).toEqual({ id: 'kn', lang: 'ಕನ್ನಡ' })
+      expect(mockLanguageService.setLanguage).toHaveBeenCalledWith('kn')
     })
   })
 

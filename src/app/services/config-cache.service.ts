@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http'
 import { BehaviorSubject, Observable, throwError } from 'rxjs'
 import { shareReplay, tap, catchError, retry, take } from 'rxjs/operators'
 import { LoggerService } from '@ws-widget/utils'
+import { localizedAssetPath } from './language.service'
 
 @Injectable({
   providedIn: 'root',
@@ -10,7 +11,7 @@ import { LoggerService } from '@ws-widget/utils'
 export class ConfigCacheService {
   private readonly baseUrl = 'assets/configurations'
 
-  // Cache for language-specific host configs (host.config.json for en, host.config.hi.json for hi)
+  // Cache for language-specific host configs (host.config.json for en, host.config.<lang>.json otherwise)
   private readonly hostConfigCache: Map<string, { subject: BehaviorSubject<any>, call$: Observable<any> | null }> = new Map()
 
   constructor(private readonly http: HttpClient, private readonly logger: LoggerService) {
@@ -18,7 +19,8 @@ export class ConfigCacheService {
   }
 
   /**
-   * Get host config for specified locale (host.config.json for en, host.config.hi.json for hi)
+   * Get host config for specified locale (host.config.json for en, host.config.<lang>.json otherwise,
+   * falling back to host.config.json when that language has no variant)
    * @param locale - Language locale (e.g., 'en', 'hi')
    */
   getHostConfig(locale = 'en'): Observable<any> {
@@ -39,14 +41,17 @@ export class ConfigCacheService {
       return cacheEntry.call$
     }
 
-    // Build filename based on locale
-    const filename = locale === 'hi' ? 'host.config.hi.json' : 'host.config.json'
-    const configUrl = `${this.baseUrl}/${filename}`
+    const baseConfigUrl = `${this.baseUrl}/host.config.json`
+    const configUrl = localizedAssetPath(baseConfigUrl, locale)
 
     this.logger.log('[ConfigCache] Fetching host config from', configUrl)
-    cacheEntry.call$ = this.http.get<any>(configUrl)
+    const request$ = configUrl === baseConfigUrl
+      ? this.http.get<any>(configUrl).pipe(retry(1))
+      : this.http.get<any>(configUrl).pipe(
+        catchError(() => this.http.get<any>(baseConfigUrl).pipe(retry(1))),
+      )
+    cacheEntry.call$ = request$
       .pipe(
-        retry(1),
         tap((data: any) => {
           this.logger.log(`[ConfigCache] Host config loaded successfully for locale: ${locale}`)
           cacheEntry.subject.next(data)
@@ -80,10 +85,13 @@ export class ConfigCacheService {
    */
   private restoreFromCache(): void {
     try {
-      // Restore both English and Hindi configs if they exist
-      const locales = ['en', 'hi']
+      // Restore every locale's config cached this session
+      const prefix = 'config_hostConfig_'
+      const locales = Object.keys(sessionStorage)
+        .filter(key => key.startsWith(prefix))
+        .map(key => key.slice(prefix.length))
       locales.forEach(locale => {
-        const cacheKey = `config_hostConfig_${locale}`
+        const cacheKey = `${prefix}${locale}`
         const hostConfigCached = sessionStorage.getItem(cacheKey)
         if (hostConfigCached) {
           const data = JSON.parse(hostConfigCached)

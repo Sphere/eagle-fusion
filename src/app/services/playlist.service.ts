@@ -4,6 +4,7 @@ import { ConfigurationsService, LoggerService } from '../../../library/ws-widget
 import { BehaviorSubject } from 'rxjs'
 import { API_END_POINTS } from '../constants/apiConstants'
 import { isEkshamataPortal } from '../constants/portal'
+import { DEFAULT_LANGUAGE_OPTIONS, LanguageOption } from './language.service'
 
 @Injectable({ providedIn: 'root' })
 export class PlaylistService {
@@ -22,6 +23,16 @@ export class PlaylistService {
     () => this.playlistData()?.LAYOUT_BODY?.sections ?? {}
   )
   programs = computed(() => this.playlistData()?.LAYOUT_BODY?.programConfig ?? '')
+  // Language choices from the form data: the accountTab "language" menu item's optionsList
+  // ({ code, name }). Every language picker reads this, so a language is added from the form.
+  languageOptions = computed<LanguageOption[]>(() => {
+    const menuItems = this.sections()?.accountTab?.menuItems
+    const languageItem = Array.isArray(menuItems) ? menuItems.find((item: any) => item?.name === 'language') : null
+    const options = (languageItem?.data?.optionsList || [])
+      .filter((option: any) => option?.code && option?.name)
+      .map((option: any) => ({ code: option.code, name: option.name }))
+    return options.length ? options : DEFAULT_LANGUAGE_OPTIONS
+  })
 
   selectedTabConfig = computed(() => {
     const sections = this.sections()

@@ -7,7 +7,7 @@ import { constructReq } from '../request-util'
 import { ActivatedRoute } from '@angular/router'
 import { UserAgentResolverService } from 'src/app/services/user-agent.service'
 import { WidgetContentService } from '../../../../../library/ws-widget/collection/src/public-api'
-import { LanguageService } from '../../../services/language.service'
+import { DEFAULT_LANGUAGE, LanguageService } from '../../../services/language.service'
 import { TranslateService } from '@ngx-translate/core'
 @Component({
   standalone: false,
@@ -160,7 +160,7 @@ export class EducationEditComponent implements OnInit {
 
     const obj = {
       preferences: {
-        language: local === 'en' ? 'en' : 'hi',
+        language: local || DEFAULT_LANGUAGE,
       },
       userSource: this.configSvc.unMappedUser?.profileDetails?.userSource || null,
       // personalDetails: profileRequest.profileReq.personalDetails

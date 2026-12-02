@@ -14,6 +14,7 @@ jest.mock('../constants/apiConstants', () => ({
 }))
 
 jest.mock('./language.service', () => ({
+  ...jest.requireActual('./language.service'),
   LanguageService: class { getCurrentLanguage = jest.fn().mockReturnValue('en') },
 }))
 

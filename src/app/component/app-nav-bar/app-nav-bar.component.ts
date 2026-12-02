@@ -78,7 +78,7 @@ export class AppNavBarComponent implements OnInit, OnChanges {
       this.showNavLinkPage = false
     }
     this.logger.log(location.href)
-    this.langPresent = this.languageSvc.isHindi()
+    this.langPresent = !this.languageSvc.isDefaultLanguage()
     if (location.href.includes('/app/new-tnc')) {
       this.showNavLinkPage = false
     } else {
