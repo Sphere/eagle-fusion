@@ -186,11 +186,13 @@ describe('WebDashboardComponent', () => {
     expect(spy).toHaveBeenCalled()
   })
 
-  it('ngOnInit should start carousel and set preferedLanguage', async () => {
+  it('ngOnInit should fall back to the current language when the profile has none', async () => {
     jest.useFakeTimers()
+    const langSvc = TestBed.inject(LanguageService) as any
+    langSvc.getCurrentLanguage = jest.fn().mockReturnValue('kn')
     component.configData = null
     await runNgOnInit(component)
-    expect(component.preferedLanguage.id).toBe('en')
+    expect(component.lang).toBe('kn')
     jest.useRealTimers()
   })
 
@@ -290,16 +292,6 @@ describe('WebDashboardComponent', () => {
     await runNgOnInit(component)
     expect(component.bannerFirstImage).toBe('/fusion-assets/images/ekshamata-logo.svg')
     Object.defineProperty(window, 'location', { value: originalLocation, configurable: true })
-  })
-
-  it('ngOnInit should set Hindi preferred language when current language is hi', async () => {
-    jest.useFakeTimers()
-    const langSvc = TestBed.inject(LanguageService) as any
-    langSvc.getCurrentLanguage = jest.fn().mockReturnValue('hi')
-    component.configData = null
-    await runNgOnInit(component)
-    expect(component.preferedLanguage.lang).toBe('हिंदी')
-    jest.useRealTimers()
   })
 
   it('calculateBadges should default playListIds to [] when no language match and fall back to en', async () => {

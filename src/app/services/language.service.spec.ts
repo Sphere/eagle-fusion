@@ -73,6 +73,67 @@ describe('LanguageService', () => {
     expect(localStorage.getItem('language')).toBe('en')
   })
 
+  it('does not mark the start-up default as the user\'s choice', () => {
+    expect(localStorage.getItem('language')).toBe('en')
+    expect(service.hasChosenLanguage()).toBe(false)
+  })
+
+  it('setLanguage marks the language as chosen', () => {
+    service.setLanguage('kn')
+    expect(service.hasChosenLanguage()).toBe(true)
+    expect(localStorage.getItem('languageChosen')).toBe('true')
+  })
+
+  it('setLanguage with chosen=false still stores the language for other readers', () => {
+    service.setLanguage('kn', false)
+    expect(service.getCurrentLanguage()).toBe('kn')
+    expect(localStorage.getItem('language')).toBe('kn')
+    expect(service.hasChosenLanguage()).toBe(false)
+  })
+
+  it('restores a chosen language as chosen after reload', () => {
+    service.setLanguage('kn')
+    const svc2 = new LanguageService(mockTranslate)
+    expect(svc2.getCurrentLanguage()).toBe('kn')
+    expect(svc2.hasChosenLanguage()).toBe(true)
+  })
+
+  describe('applyDefaultLanguage', () => {
+    it('applies the org default when the user has not chosen a language', () => {
+      service.applyDefaultLanguage('hi')
+      expect(service.getCurrentLanguage()).toBe('hi')
+      expect(mockTranslate.use).toHaveBeenLastCalledWith('hi')
+      expect(localStorage.getItem('language')).toBe('hi')
+      expect(service.hasChosenLanguage()).toBe(false)
+    })
+
+    it('lets a changed org default replace an earlier org default', () => {
+      service.applyDefaultLanguage('hi')
+      service.applyDefaultLanguage('kn')
+      expect(service.getCurrentLanguage()).toBe('kn')
+    })
+
+    it('falls back to en when no org default is given', () => {
+      service.setLanguage('kn', false)
+      service.applyDefaultLanguage(undefined)
+      expect(service.getCurrentLanguage()).toBe('en')
+    })
+
+    it('keeps the user\'s chosen language over the org default', () => {
+      service.setLanguage('kn')
+      service.applyDefaultLanguage('hi')
+      expect(service.getCurrentLanguage()).toBe('kn')
+      expect(localStorage.getItem('language')).toBe('kn')
+    })
+
+    it('does not mark the fallback as chosen when an org default fails to load', () => {
+      mockTranslate.use.mockReturnValueOnce(throwError(() => new Error('404')))
+      service.applyDefaultLanguage('zz')
+      expect(service.getCurrentLanguage()).toBe('en')
+      expect(service.hasChosenLanguage()).toBe(false)
+    })
+  })
+
   it('setLanguage persists to localStorage', () => {
     service.setLanguage('hi')
     expect(localStorage.getItem('language')).toBe('hi')

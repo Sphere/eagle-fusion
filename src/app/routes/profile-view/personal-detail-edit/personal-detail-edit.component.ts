@@ -272,19 +272,10 @@ export class PersonalDetailEditComponent implements OnInit, AfterViewInit, After
               this.userlang = data
               this.logger.log(data.profileDetails.profileReq.personalDetails.dob, ';')
               this.updateForm()
-              if (data?.profileDetails?.preferences?.language === 'hi') {
-                this.personalDetailForm.patchValue({
-                  knownLanguage: 'हिंदी',
-                })
-                this.userProfileData = data.profileDetails.profileReq
-                this.userlang = data
-                this.updateForm()
-                const lang = data.profileDetails?.preferences?.language === 'hi' ? 'हिंदी' : 'English'
-                this.personalDetailForm.patchValue({
-                  knownLanguage: lang,
-                })
-                this.populateChips(this.userProfileData)
-              }
+              // Load the saved known languages for every user: onSubmit sends selectedKnowLangs,
+              // so leaving it empty would wipe them on save.
+              this.selectedKnowLangs = []
+              this.populateChips(this.userProfileData)
             }
           })()
         },

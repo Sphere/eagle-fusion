@@ -90,25 +90,23 @@ describe('ConfigService', () => {
     expect(stored.userName).toBe('')
   })
 
-  it('setConfig falls back to "en" when preferences language is undefined and url has no /hi/', () => {
+  it('setConfig falls back to "en" when preferences language is undefined and no language is chosen', () => {
     mockConfigSvc.unMappedUser = { id: 'user-id-1', profileDetails: { preferences: {} } }
     service.setConfig({ professionalDetails: [] }, {})
     const stored = JSON.parse(localStorage.getItem('competency') || '{}')
     expect(stored.language).toBe('en')
   })
 
-  it('setConfig falls back to "hi" when preferences language is undefined and url contains /hi/', () => {
+  it('setConfig falls back to the language chosen in the app (any language) when preferences have none', () => {
     mockConfigSvc.unMappedUser = { id: 'user-id-1', profileDetails: { preferences: {} } }
-    const originalLocation = window.location
-    delete (window as any).location
-    ;(window as any).location = { href: 'http://localhost/hi/home' }
+    localStorage.setItem('language', 'kn')
     service.setConfig({ professionalDetails: [] }, {})
     const stored = JSON.parse(localStorage.getItem('competency') || '{}')
-    expect(stored.language).toBe('hi')
-    ;(window as any).location = originalLocation
+    expect(stored.language).toBe('kn')
+    localStorage.removeItem('language')
   })
 
-  it('setConfig falls back to url language when unMappedUser has no profileDetails', () => {
+  it('setConfig falls back to the default language when unMappedUser has no profileDetails', () => {
     mockConfigSvc.unMappedUser = { id: 'user-id-1' }
     service.setConfig({ professionalDetails: [] }, {})
     const stored = JSON.parse(localStorage.getItem('competency') || '{}')

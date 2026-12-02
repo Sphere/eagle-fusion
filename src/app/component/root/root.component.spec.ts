@@ -239,7 +239,7 @@ function buildMocks(overrides: any = {}) {
     hasStoredPreference: jest.fn().mockReturnValue(false), applyOrgTheme: jest.fn(),
   }
   const mockSeoSvc = { update: jest.fn() }
-  const mockLangSvc = { setLanguage: jest.fn() }
+  const mockLangSvc = { setLanguage: jest.fn(), applyDefaultLanguage: jest.fn() }
 
   const comp = new RootComponent(
     mockRouter as any,
@@ -1275,6 +1275,48 @@ describe('RootComponent', () => {
       await m.comp.setUpFormData()
       expect(m.comp.showNavbar).toBe(true)
       expect(m.comp.orgDetails).toBeDefined()
+    })
+
+    it('uses the profile language when the user has one', async () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.mockConfigSvc.userProfile = { userId: 'u1', language: 'kn' }
+      m.mockPlaylistSvc.orgDetails = jest.fn().mockReturnValue({ defaultLang: 'hi' })
+      Object.assign(m.comp as any, {
+        playlistSvc: m.mockPlaylistSvc,
+        themeSvc: m.mockThemeSvc,
+        downtimeService: { themeConfig: jest.fn().mockReturnValue({}) },
+      })
+      await m.comp.setUpFormData()
+      expect(m.mockLangSvc.setLanguage).toHaveBeenCalledWith('kn')
+      expect(m.mockLangSvc.applyDefaultLanguage).not.toHaveBeenCalled()
+    })
+
+    it('falls back to orgData.defaultLang from the form when the profile has no language', async () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.mockConfigSvc.userProfile = { userId: 'u1' }
+      // a defaultLang in LAYOUT_HEADER must not override orgData's
+      m.mockPlaylistSvc.orgDetails = jest.fn().mockReturnValue({ defaultLang: 'hi' })
+      m.mockPlaylistSvc.headerConfig = jest.fn().mockReturnValue({ defaultLang: 'en' })
+      Object.assign(m.comp as any, {
+        playlistSvc: m.mockPlaylistSvc,
+        themeSvc: m.mockThemeSvc,
+        downtimeService: { themeConfig: jest.fn().mockReturnValue({}) },
+      })
+      await m.comp.setUpFormData()
+      expect(m.mockLangSvc.applyDefaultLanguage).toHaveBeenCalledWith('hi')
+      expect(m.mockLangSvc.setLanguage).not.toHaveBeenCalled()
+    })
+
+    it('passes no default when orgData has no defaultLang', async () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.mockPlaylistSvc.orgDetails = jest.fn().mockReturnValue('')
+      Object.assign(m.comp as any, {
+        playlistSvc: m.mockPlaylistSvc,
+        themeSvc: m.mockThemeSvc,
+        downtimeService: { themeConfig: jest.fn().mockReturnValue({}) },
+      })
+      await m.comp.setUpFormData()
+      expect(m.mockLangSvc.applyDefaultLanguage).toHaveBeenCalledWith(undefined)
     })
 
     it('sets hasProgramConfig and resets showDetails when program config exists', async () => {
