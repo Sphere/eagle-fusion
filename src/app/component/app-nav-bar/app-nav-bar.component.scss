@@ -57,6 +57,48 @@
   margin-inline: 2rem;
 }
 
+// Desktop header: the group after the logo(s) takes the remaining width and stays right-aligned;
+// when space runs short the search field gives way first. Its 450px fixed width (and Material's
+// 180px input minimum) otherwise pushed the nav links onto a second line around 1024px, and with
+// Ekshamata's two logos already at 1280px.
+@media only screen and (min-width: 761px) {
+  .top-right-profile {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    align-items: center;
+
+    // Down to the magnifier on narrow screens, so it never slides under the logos.
+    .my-search {
+      min-width: 48px;
+    }
+
+    ::ng-deep .search-border {
+      width: auto;
+      min-width: 0;
+
+      .mat-mdc-form-field,
+      .mat-mdc-form-field-infix {
+        width: auto;
+        min-width: 0;
+      }
+    }
+
+    ws-web-nav-link-page {
+      flex: 0 0 auto;
+    }
+  }
+
+  .logo-dim.has-org-logo ~ .top-right-profile {
+    margin-inline: 1.5rem 0;
+  }
+
+  // The logos keep their size; the search field shrinks instead of sliding over them.
+  .logo-dim {
+    flex-shrink: 0;
+  }
+}
+
 @media (min-width:320px) and (max-width: 374px) {
   .navbar-gap {
     gap: 0px 3px;
@@ -98,6 +140,14 @@
   /*  padding-top: 10px;
   padding-right: 16px;*/
   cursor: pointer;
+
+  // With a second (org) logo, the 150px cap only fits the first one: the org logo spilled out of
+  // the box and the search field, laid out after 150px, sat underneath it (Ekshamata, < ~1400px).
+  &.has-org-logo {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+  }
 }
 
 .header-btn {

@@ -63,6 +63,23 @@
     margin: 0px 10px;
 }
 }
+
+// Narrow desktops/tablets (header still on one row): tighter spacing so the search field keeps a
+// usable width next to the logos instead of being squeezed to its icon.
+@media only screen and (min-width: 761px) and (max-width: 959px) {
+  .link-container {
+    margin: 10px 4px 10px 8px;
+
+    > button {
+      min-width: 40px;
+      padding: 0 8px;
+    }
+  }
+
+  .link-block {
+    margin: 0 6px;
+  }
+}
 .save-btn {
   width: 88px;
   height: 38px;
