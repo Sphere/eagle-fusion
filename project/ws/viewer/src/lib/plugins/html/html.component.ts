@@ -668,11 +668,13 @@ export class HtmlComponent implements OnChanges, OnDestroy, AfterViewInit {
     if (this.htmlContent) {
       /* tslint:disable-next-line */
       this.logger.log(this.htmlContent.identifier)
+      // Build the object from known fields only. This listener receives every window postMessage, and
+      // spreading the raw payload leaked the SCORM package's own fields (e.g. type 'preview:lessonChange'
+      // and its lesson id as data) into the telemetry object.
       this.events.raiseInteractTelemetry(data.event, 'scrom', 'scrom-content', {
         id: this.htmlContent.identifier,
-        verison: "",
+        version: '',
         rollup: {},
-        ...data,
       }, { values: [{ contentId: this.htmlContent.identifier }] })
     }
   }
