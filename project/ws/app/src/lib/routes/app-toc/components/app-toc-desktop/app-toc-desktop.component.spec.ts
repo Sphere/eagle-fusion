@@ -481,6 +481,67 @@ describe('AppTocDesktopComponent', () => {
     expect(mockSnackBar.open).toHaveBeenCalled()
   })
 
+  describe('enroll telemetry', () => {
+    const batch = [{ courseId: 'c1', batchId: 'b1' }]
+    const enrollCalls = () => (mockTelemetrySvc.interact as jest.Mock).mock.calls
+      .filter(call => String(call[1]).startsWith('enroll-'))
+    const flush = async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    }
+
+    beforeEach(() => {
+      component.content = { identifier: 'c1', contentType: 'Course' } as any
+    })
+
+    it('raises enroll-clicked then enroll-success in the web interact shape', async () => {
+      jest.useFakeTimers()
+      ; (mockContentSvc.enrollUserToBatch as jest.Mock).mockResolvedValue({ result: { response: 'SUCCESS' } })
+      component.enrollUser(batch)
+      expect(enrollCalls().map(c => [c[0], c[1]])).toEqual([['clicked', 'enroll-clicked']])
+      await flush()
+      jest.runAllTimers()
+      jest.useRealTimers()
+
+      expect(enrollCalls().map(c => [c[0], c[1]])).toEqual([['clicked', 'enroll-clicked'], ['enroll', 'enroll-success']])
+      expect(enrollCalls()[1]).toEqual([
+        'enroll',
+        'enroll-success',
+        'course-toc',
+        { id: 'c1', type: 'course', version: '', rollup: { l1: 'c1' } },
+        undefined,
+        { values: [{ identifier: 'c1', batchId: 'b1' }] },
+      ])
+    })
+
+    it('raises enroll-failed when the enroll response is not SUCCESS', async () => {
+      ; (mockContentSvc.enrollUserToBatch as jest.Mock).mockResolvedValue({ result: { response: 'FAILURE' } })
+      component.enrollUser(batch)
+      await flush()
+      expect(enrollCalls().map(c => [c[0], c[1]])).toEqual([['clicked', 'enroll-clicked'], ['enroll', 'enroll-failed']])
+    })
+
+    it('raises enroll-failed when the enroll call rejects', async () => {
+      ; (mockContentSvc.enrollUserToBatch as jest.Mock).mockRejectedValue({ error: { params: { errmsg: 'boom' } } })
+      component.enrollUser(batch)
+      await flush()
+      await flush()
+      expect(enrollCalls().map(c => [c[0], c[1]])).toEqual([['clicked', 'enroll-clicked'], ['enroll', 'enroll-failed']])
+    })
+
+    it('falls back to the request courseId when content is not loaded', () => {
+      component.content = null
+      component.generateEnrollTelemetry('clicked', 'enroll-clicked', { userId: 'u1', courseId: 'c9', batchId: 'b9' })
+      expect(enrollCalls()[0][3]).toEqual({ id: 'c9', type: 'course', version: '', rollup: { l1: 'c9' } })
+      expect(enrollCalls()[0][5]).toEqual({ values: [{ identifier: 'c9', batchId: 'b9' }] })
+    })
+
+    it('raises nothing when there is no batch to enroll into', () => {
+      component.enrollUser(undefined)
+      expect(enrollCalls()).toEqual([])
+    })
+  })
+
   it('openPopup should open certificate modal', () => {
     component.openPopup('cert-1', 'Course Name')
     expect(mockDialog.open).toHaveBeenCalledWith(AppTocCertificateModalComponent, expect.any(Object))
