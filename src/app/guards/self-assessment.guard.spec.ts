@@ -184,12 +184,12 @@ describe('SelfAssessmentGuard', () => {
   })
 
   describe('selfAssessment levels', () => {
-    const run = (levels: any) => {
+    const run = (levels: any, eventOverrides: any = {}) => {
       mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [], competencies_v1: null } } }))
       mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
-      mockConfigSvc.userProfile = { userId: 'user-1' }
+      mockConfigSvc.userProfile = mockConfigSvc.userProfile || { userId: 'user-1' }
       jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
-      guard.selfAssessment({ contentId: 'do_1', levels })
+      guard.selfAssessment({ contentId: 'do_1', levels, ...eventOverrides })
     }
     const levels = [1, 2].map(level => ({ competencyId: 7, level, course: `do_${level}` }))
 
