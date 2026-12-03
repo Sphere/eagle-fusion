@@ -54,6 +54,29 @@ describe('ThemeService', () => {
     expect(service.isDark()).toBe(false)
   })
 
+  describe('forceLightTheme', () => {
+    it('shows light without changing a saved dark choice', () => {
+      service.setTheme(true)
+      service.forceLightTheme(true)
+      expect(service.isDark()).toBe(false)
+      expect(localStorage.getItem('theme')).toBe('dark')
+    })
+
+    it('goes back to the saved dark choice when released', () => {
+      service.setTheme(true)
+      service.forceLightTheme(true)
+      service.forceLightTheme(false)
+      expect(service.isDark()).toBe(true)
+    })
+
+    it('stays light on release when nothing was saved', () => {
+      service.forceLightTheme(true)
+      service.forceLightTheme(false)
+      expect(service.isDark()).toBe(false)
+      expect(localStorage.getItem('theme')).toBeNull()
+    })
+  })
+
   it('hasStoredPreference returns false when nothing in localStorage', () => {
     localStorage.removeItem('theme')
     expect(service.hasStoredPreference()).toBe(false)

@@ -1,5 +1,6 @@
 <nav class="mr-nav">
   <img alt="Aastrika Foundation" width="125" height="65" src="./../../../fusion-assets/icons/aastrika-foundation-logo.svg">
+  <img class="mr-state-logo" [alt]="'MEGHALAYA_NHM_LOGO_ALT' | translate" width="152" height="42" [src]="meghalayaLogo">
 </nav>
 
 <ng-template #required><span class="mr-required" aria-hidden="true">*</span></ng-template>
@@ -218,8 +219,9 @@
   </main>
 } @else {
   <div class="mr-otp">
-    <p class="mr-note mr-otp-sent">{{ 'OTP_SENT_TO' | translate: { phone: formattedPhone } }}</p>
-    <ws-bnrc-login-otp [loginData]="form" (redirectToParent)="createUser()"></ws-bnrc-login-otp>
-    <button type="button" class="mr-link" (click)="editDetails()">{{ 'EDIT_DETAILS' | translate }}</button>
+    <ws-bnrc-login-otp [loginData]="form" (redirectToParent)="createUser()">
+      <p otpHeader class="mr-note mr-otp-sent">{{ 'OTP_SENT_TO' | translate: { phone: formattedPhone } }}</p>
+      <button otpFooter type="button" class="mr-link mr-otp-edit" (click)="editDetails()">{{ 'EDIT_DETAILS' | translate }}</button>
+    </ws-bnrc-login-otp>
   </div>
 }

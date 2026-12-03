@@ -8,9 +8,25 @@
 .mr-nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-4, 16px);
   padding: var(--ds-space-2, 8px) var(--ds-space-4, 16px);
   background: var(--theme-surface, #fff);
   box-shadow: var(--ds-elevation-1);
+}
+
+// Sized by height, width follows the logo's aspect ratio. Three logos share this one image, so it
+// matches the Aastrika logo's 65px height on desktop; on phones max-width keeps both logos on one row.
+.mr-state-logo {
+  display: block;
+  height: 64px;
+  width: auto;
+  max-width: 50%;
+  object-fit: contain;
+
+  @media only screen and (max-width: 599px) {
+    height: 44px;
+  }
 }
 
 .mr-page {
@@ -186,17 +202,83 @@ input[type='date'].mr-input {
   }
 }
 
+// The OTP step sits in the form's own column and card, and uses the form's input and button sizes.
+// The shared OTP card (also used by BNRC/UP/MP) sizes itself as 30%/50%/90% of the page with a
+// 295px input; those rules are overridden here only, so the other states keep their layout.
 .mr-otp {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: var(--ds-space-8, 32px);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px) var(--ds-space-16, 64px);
+  box-sizing: border-box;
 
-  // Full width like on the BNRC page: the shared OTP card sizes itself as a share of its host,
-  // and a centred flex item would shrink the host to the card's content.
   ws-bnrc-login-otp {
     display: block;
-    align-self: stretch;
+  }
+
+  ::ng-deep {
+    .login-page-content {
+      max-width: none;
+      height: auto;
+      margin: 0;
+      padding: 0;
+    }
+
+    .login-card {
+      padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px);
+      border: 1px solid var(--theme-border, #d0d5dd);
+      border-radius: var(--ds-radius-lg, 12px);
+      background: var(--theme-surface, #fff);
+      color: var(--theme-text, #101828);
+    }
+
+    .check-email-text {
+      margin-top: 0;
+      font-size: var(--ds-text-2xl, 24px);
+      line-height: var(--ds-leading-tight, 1.25);
+    }
+
+    .enter-code-text {
+      margin: var(--ds-space-1, 4px) 0 var(--ds-space-4, 16px);
+      font-size: var(--ds-text-md, 16px);
+      line-height: 1.4;
+      color: var(--theme-text-soft, #5f6b7a);
+    }
+
+    .input-content {
+      display: block;
+    }
+
+    .input-box {
+      width: 100%;
+      height: auto;
+      min-height: var(--ds-touch-target, 44px);
+      padding: 10px 12px;
+      border: 1px solid var(--theme-border, #d0d5dd);
+      border-radius: var(--ds-radius-md, 8px);
+      box-shadow: none;
+      font-size: var(--ds-text-md, 16px);
+
+      &:focus {
+        outline: none;
+        border-color: var(--theme-primary, #1c5d95);
+        box-shadow: var(--ds-focus-ring);
+      }
+    }
+
+    .activeLink {
+      font-size: var(--ds-text-sm, 14px);
+      line-height: 1.4;
+    }
+
+    .login-button {
+      width: 100%;
+      height: auto;
+      min-height: var(--ds-touch-target, 44px);
+      margin-top: var(--ds-space-2, 8px);
+      background: var(--theme-primary, #1c5d95);
+      color: var(--theme-surface, #fff);
+      font-weight: var(--ds-weight-medium, 500);
+    }
   }
 }
 
@@ -240,7 +322,14 @@ input[type='date'].mr-input {
   color: var(--theme-text-soft, #5f6b7a);
 }
 
+// Projected into the OTP card, so both line up with its column instead of the page centre.
 .mr-otp-sent {
-  margin: var(--ds-space-6, 24px) var(--ds-space-4, 16px) 0;
+  margin: 0 0 var(--ds-space-2, 8px);
+}
+
+.mr-otp-edit {
+  display: block;
+  width: 100%;
+  margin-top: var(--ds-space-2, 8px);
   text-align: center;
 }

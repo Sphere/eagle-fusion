@@ -71,6 +71,7 @@ import { DowntimeConfigService } from '../../services/downtime-config.service'
 import { ThemeService } from '../../services/theme.service'
 import { LanguageService } from '../../services/language.service'
 import { getPortalHost } from '../../constants/portal'
+import { isStateRegistrationUrl } from '../../constants/state-registration'
 
 @Component({
   standalone: false,
@@ -683,12 +684,7 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       this.hideHeaderFooter = true
       this.showmobileFooter = false
     }
-    if (
-      event.url.includes('/bnrc/register') ||
-      event.url.includes('/uttarpradesh/register') ||
-      event.url.includes('/madhyapradesh/register') ||
-      event.url.includes('/meghalaya/register')
-    ) {
+    if (isStateRegistrationUrl(event.url)) {
       this.showmobileFooter = false
       this.disableChatForBnrc = true
     }
@@ -700,7 +696,8 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       event.url.includes('preview') ||
       event.url.includes('embed') ||
       event.url.includes('/certs') ||
-      event.url.includes('/public/register')
+      event.url.includes('/public/register') ||
+      isStateRegistrationUrl(event.url)
     ) {
       this.isNavBarRequired = false
       this.hideHeaderFooter = true

@@ -13,6 +13,7 @@ import { UserProfileService } from '../../../../project/ws/app/src/lib/routes/us
 // Direct file import: the author library's barrel pulls its whole module graph into this page.
 import { LoaderService } from '../../../../project/ws/author/src/lib/services/loader.service'
 import { S3_END_POINTS } from '../../constants/apiConstants'
+import { ThemeService } from '../../services/theme.service'
 import { BnrcmodalComponent } from '../bnrc-popup/bnrc-modal-component'
 
 // The same rules as the ui-proxies meghalayaUser schema, so the API never refuses what the form accepted.
@@ -191,6 +192,10 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService)
   private readonly logger = inject(LoggerService)
   private readonly route = inject(ActivatedRoute)
+  private readonly theme = inject(ThemeService)
+
+  /** NHM Meghalaya logo beside the Aastrika one (the form is always light, so the dark-text file). */
+  readonly meghalayaLogo = S3_END_POINTS.MEGHALAYA_LOGO_LIGHT
 
   /** The form for the :role in the URL (the route guard only lets known roles through). */
   readonly formConfig: IMeghalayaFormConfig =
@@ -240,6 +245,8 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   })
 
   ngOnInit(): void {
+    // The form is always light; the user's saved theme comes back when they leave the page.
+    this.theme.forceLightTheme(true)
     const watch = (field: string, handler: (value: string) => void) =>
       this.form.get(field)?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(handler)
     watch('district', district => this.onDistrictChange(district))
@@ -252,6 +259,7 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.theme.forceLightTheme(false)
     this.destroy$.next()
     this.destroy$.complete()
   }
