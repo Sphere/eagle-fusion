@@ -55,7 +55,10 @@ export class SelfAssessmentGuard {
       this.batchId = this.eventData.batchId || undefined
       this.competencyId = this.eventData.competencyID
       this.language = this.eventData.lang || this.translate.getCurrentLang()
-      this.levelsDetaisl = JSON.stringify(this.eventData.levels)
+      // The caller already sends `levels` as a JSON string (a raw array cannot survive the URL), so
+      // keep it as-is — stringifying again would double-encode it and break every later JSON.parse().
+      const levels = this.eventData.levels
+      this.levelsDetaisl = typeof levels === 'string' ? levels : JSON.stringify(levels)
       this.logger.log('query paramas levels details', this.levelsDetaisl)
       this.isAshaCourses = this.eventData.isAsha ? true : false
       this.eventData['mimeType'] = 'application/json'
