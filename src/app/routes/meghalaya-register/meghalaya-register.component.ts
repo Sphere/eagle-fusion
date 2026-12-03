@@ -31,8 +31,13 @@ export const MAX_AGE = 70
 // asked: every Meghalaya ANM is female and ANM-qualified, and ui-proxies stores those values.
 export const SERVICE_TYPES = ['Regular', 'Contractual']
 export const APPOINTING_BODIES = ['NHM', 'MHIS', 'MHSSP']
-/** Select value that switches to a typed entry (facility, appointing body). */
+/** Select value that switches to a typed entry (block, facility type, facility, appointing body). */
 export const OTHER_OPTION = '__other__'
+/**
+ * Sent as blockOthers / facilityTypeOthers / facilityNameOthers when the value was typed rather than picked
+ * from the state list (same flag the MP and BNRC forms send), so typed entries can be found and reconciled.
+ */
+export const OTHERS_FLAG = 'Others'
 /** Facility types in the state facility list; offered when a block has no list of its own. */
 export const FACILITY_TYPES = [
   'Sub Centre', 'Health and Wellness Centre', 'Primary Health Centre', 'Community Health Centre', 'Hospital',
@@ -235,7 +240,9 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     // Current posting
     district: ['', Validators.required],
     block: ['', Validators.required],
+    blockOther: [''],
     facilityType: ['', Validators.required],
+    facilityTypeOther: [''],
     facilityChoice: [''],
     facilityName: ['', placeValidators(true)],
     // Employment
@@ -293,6 +300,16 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     this.onBlockChange()
   }
 
+  /** "Others" picked in the block list: the block is typed in blockOther. */
+  get blockOtherPicked(): boolean {
+    return !this.blockTyped && this.value('block') === OTHER_OPTION
+  }
+
+  /** "Others" picked in the facility type list: the type is typed in facilityTypeOther. */
+  get facilityTypeOtherPicked(): boolean {
+    return this.value('facilityType') === OTHER_OPTION
+  }
+
   /** Facilities listed for the chosen district and block. */
   private blockFacilities(): IFacility[] {
     const district = this.value('district')
@@ -303,26 +320,33 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   onBlockChange(): void {
     const listed = this.blockFacilities()
     const levels = [...new Set(listed.map(f => f.type).filter(Boolean))].sort(byName)
-    // Only the levels that exist in this block; every level when the block has no list.
+    // Only the levels that exist in this block; every level when the block has no list (or is typed).
     this.facilityTypes = levels.length ? levels : FACILITY_TYPES
-    this.form.controls.facilityType.setValue('', { emitEvent: false })
+    this.form.patchValue({ facilityType: '', blockOther: this.blockOtherPicked ? this.value('blockOther') : '' }, { emitEvent: false })
+    this.setValidators('blockOther', this.blockOtherPicked ? placeValidators(true) : [])
     this.onFacilityTypeChange()
   }
 
   onFacilityTypeChange(): void {
     const level = this.value('facilityType')
-    this.facilities = level ? this.blockFacilities().filter(f => f.type === level).sort((a, b) => byName(a.name, b.name)) : []
-    this.form.patchValue({ facilityChoice: '', facilityName: '' }, { emitEvent: false })
+    const typedLevel = this.facilityTypeOtherPicked
+    this.facilities = level && !typedLevel
+      ? this.blockFacilities().filter(f => f.type === level).sort((a, b) => byName(a.name, b.name))
+      : []
+    this.form.patchValue({ facilityChoice: '', facilityName: '', facilityTypeOther: typedLevel ? this.value('facilityTypeOther') : '' },
+      { emitEvent: false })
+    this.setValidators('facilityTypeOther', typedLevel ? placeValidators(true) : [])
     this.applyFacilityValidators()
   }
 
   /**
    * The facility is picked from the list unless there is none for this posting: district or block
-   * typed, or a chosen block with no facilities in the file. Before a block and type are chosen the
-   * (still empty) dropdown shows, so people pick rather than type.
+   * typed (or "Others"), a chosen block with no facilities in the file, or a typed facility type.
+   * Before a block and type are chosen the (still empty) dropdown shows, so people pick rather than type.
    */
   get facilityListed(): boolean {
-    const noList = this.districtTyped || this.blockTyped || (!!this.value('block') && this.blockFacilities().length === 0)
+    const noList = this.districtTyped || this.blockTyped || this.facilityTypeOtherPicked
+      || (!!this.value('block') && this.blockFacilities().length === 0)
     return !noList
   }
 
@@ -390,15 +414,20 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     const value = this.form.getRawValue()
     const picked = this.facilityTyped ? null : this.facilities.find(f => f.name === value.facilityChoice)
     const appointedBy = !this.isContractual ? '' : this.appointedByTyped ? value.appointedByOther : value.appointedBy
+    const flag = (typed: boolean) => (typed ? OTHERS_FLAG : '')
     return {
       firstName: tidy(value.firstName),
       lastName: tidy(value.lastName),
       phone: +value.phone,
       dob: toProfileDate(value.dob),
       district: tidy(value.district),
-      block: tidy(value.block),
-      facilityType: value.facilityType,
+      // The typed name goes in the field itself; the *Others flag says it is not from the state list.
+      block: tidy(this.blockOtherPicked ? value.blockOther : value.block),
+      blockOthers: flag(this.blockTyped || this.blockOtherPicked),
+      facilityType: tidy(this.facilityTypeOtherPicked ? value.facilityTypeOther : value.facilityType),
+      facilityTypeOthers: flag(this.facilityTypeOtherPicked),
       facilityName: tidy(picked ? picked.name : value.facilityName),
+      facilityNameOthers: flag(this.facilityTyped),
       facilityCode: picked?.hfrId ?? '',
       serviceType: value.serviceType,
       appointedBy: tidy(appointedBy),

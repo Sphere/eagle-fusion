@@ -109,6 +109,9 @@
               @for (block of blocks; track block) {
                 <option [value]="block">{{ block }}</option>
               }
+              @if (form.controls.district.value) {
+                <option [value]="otherOption">{{ 'Others' | translate }}</option>
+              }
             </select>
           }
           @if (hasError('block', 'required')) {
@@ -116,6 +119,17 @@
           }
           @if (hasError('block', 'pattern')) {
             <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+          }
+          @if (blockOtherPicked) {
+            <input id="mr-blockOther" type="text" formControlName="blockOther" class="mr-input" autocomplete="off"
+              [attr.aria-label]="'BLOCK_WORKING_IN' | translate" [placeholder]="'ENTER_BLOCK' | translate"
+              [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('blockOther')">
+            @if (hasError('blockOther', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Block' | translate) } }}</p>
+            }
+            @if (hasError('blockOther', 'pattern')) {
+              <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+            }
           }
         </div>
 
@@ -126,9 +140,23 @@
             @for (level of facilityTypes; track level) {
               <option [value]="level">{{ level }}</option>
             }
+            @if (form.controls.block.value) {
+              <option [value]="otherOption">{{ 'Others' | translate }}</option>
+            }
           </select>
           @if (hasError('facilityType', 'required')) {
             <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Facility Type' | translate) } }}</p>
+          }
+          @if (facilityTypeOtherPicked) {
+            <input id="mr-facilityTypeOther" type="text" formControlName="facilityTypeOther" class="mr-input" autocomplete="off"
+              [attr.aria-label]="'Facility Type' | translate" [placeholder]="'ENTER_FACILITY_TYPE' | translate"
+              [maxlength]="placeMaxLength" [attr.aria-invalid]="isInvalid('facilityTypeOther')">
+            @if (hasError('facilityTypeOther', 'required')) {
+              <p class="mr-error">{{ 'FIELD_REQUIRED' | translate: { field: ('Facility Type' | translate) } }}</p>
+            }
+            @if (hasError('facilityTypeOther', 'pattern')) {
+              <p class="mr-error">{{ 'PLACE_NAME_INVALID' | translate }}</p>
+            }
           }
         </div>
 
