@@ -1,14 +1,15 @@
 import { Injectable } from '@angular/core'
 import { ActivatedRouteSnapshot, Router } from '@angular/router'
 import * as _ from 'lodash'
-import { forkJoin, of } from 'rxjs'
-import { mergeMap } from 'rxjs/operators'
+import { forkJoin, from, of, Observable } from 'rxjs'
+import { catchError, map, mergeMap } from 'rxjs/operators'
 import { WidgetContentService } from '../../../library/ws-widget/collection/src/lib/_services/widget-content.service'
 import { ConfigurationsService } from '../../../library/ws-widget/utils/src/lib/services/configurations.service'
 import { viewerRouteGenerator } from '../../../library/ws-widget/collection/src/lib/_services/viewer-route-util'
 import { LoggerService } from '../../../library/ws-widget/utils/src/lib/services/logger.service'
 import { TranslateService } from '@ngx-translate/core'
 import { parseCompetencies } from '@ws/app/src/lib/routes/app-toc/utils/competency.util'
+import { PlaylistService } from '../services/playlist.service'
 
 @Injectable({
   providedIn: 'root',
@@ -29,7 +30,8 @@ export class SelfAssessmentGuard {
     private readonly configSvc: ConfigurationsService,
     private readonly router: Router,
     private readonly translate: TranslateService,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    private readonly playlistService: PlaylistService
   ) { }
 
   canActivate(next: ActivatedRouteSnapshot) {
@@ -55,19 +57,30 @@ export class SelfAssessmentGuard {
       this.batchId = this.eventData.batchId || undefined
       this.competencyId = this.eventData.competencyID
       this.language = this.eventData.lang || this.translate.getCurrentLang()
-      // The caller already sends `levels` as a JSON string (a raw array cannot survive the URL), so
-      // keep it as-is — stringifying again would double-encode it and break every later JSON.parse().
-      const levels = this.eventData.levels
-      this.levelsDetaisl = typeof levels === 'string' ? levels : JSON.stringify(levels)
-      this.logger.log('query paramas levels details', this.levelsDetaisl)
       this.isAshaCourses = this.eventData.isAsha ? true : false
       this.eventData['mimeType'] = 'application/json'
       const content$ = this.getContent()
       const enrolledCourseBatch$ = this.getEnrolledCourseList()
-      forkJoin([content$, enrolledCourseBatch$])
+      // The caller already sends `levels` as a JSON string (a raw array cannot survive the URL), so
+      // keep it as-is — stringifying again would double-encode it and break every later JSON.parse().
+      // The Competency Dashboard entry point (lib-competency-accordion, @aastrika_npmjs/comptency)
+      // never sends `levels` at all, so look it up ourselves from the cached competency playlist
+      // instead of defaulting to "course mapped" (see computeHasMappedCourse() in
+      // assesment-modal.component.ts).
+      const levels = this.eventData.levels
+      const levels$ = typeof levels === 'string'
+        ? of(levels)
+        : Array.isArray(levels)
+          ? of(JSON.stringify(levels))
+          : this.getCompetencyLevels(this.competencyId).pipe(
+              map((resolvedLevels) => JSON.stringify(resolvedLevels))
+            )
+      forkJoin([content$, enrolledCourseBatch$, levels$])
         .pipe(
           mergeMap((res: any) => {
             this.content = _.get(res[0], 'result.content')
+            this.levelsDetaisl = res[2]
+            this.logger.log('query paramas levels details', this.levelsDetaisl)
             let competency_meta_data = []
             if (this.content) {
               // competencies_v1 arrives as a JSON string from some content-service builds and
@@ -124,6 +137,44 @@ export class SelfAssessmentGuard {
         })
     }
     return false
+  }
+
+  /**
+   * Looks up this competency's `levels` (course-mapping per level) directly from the cached
+   * competency playlist, for callers (the Competency Dashboard) whose event never carried
+   * `levels` to begin with. Matches by competency `id`, handling both the legacy V1 (wrapped,
+   * e.g. `{ c1: {...} }`) and flat V2 playlist shapes. Resolves to `[]` (not an error) on any
+   * lookup failure, so a bad org/role or network issue degrades to "no mapped course" rather
+   * than throwing.
+   */
+  private getCompetencyLevels(competencyId: any): Observable<any[]> {
+    if (!competencyId) {
+      return of([])
+    }
+    const role = Array.from(this.configSvc.userRoles || [])
+    return from(this.playlistService.getPlaylistConfig()).pipe(
+      map((playlists: any[]) => {
+        const candidates = (playlists || []).filter(
+          (p: any) => _.get(p, 'dataSource.type') === 'competency'
+            && _.get(p, 'language') === this.language
+            && (!role.length || _.some(_.get(p, 'role', []), (r: string) => role.includes(String(r).toLowerCase())))
+        )
+        const payload = _.get(candidates[0], 'dataSource.payload', [])
+        const match = _.find(payload, (comp: any) => {
+          const isLegacy = !Array.isArray(comp?.levels)
+          const id = isLegacy ? comp?.[Object.keys(comp)[0]]?.id : comp?.id
+          return String(id) === String(competencyId)
+        })
+        if (!match) {
+          return []
+        }
+        const isLegacy = !Array.isArray(match?.levels)
+        return isLegacy
+          ? (match[Object.keys(match)[0]]?.additionalProperties?.competencyLevelDescription || [])
+          : (match.levels || [])
+      }),
+      catchError(() => of([]))
+    )
   }
 
   enrollUser(batchData: any, contentId: any) {
@@ -242,6 +293,9 @@ export class SelfAssessmentGuard {
         batchId: batchId,
         viewMode: viewMode,
         competency: 'true',
+        competencyId: this.competencyId,
+        lang: this.language,
+        levels: this.levelsDetaisl,
       }
       this.logger.log('router url', this.resumeDataLink, qParams)
       this.router.navigate([this.resumeDataLink.url], {
