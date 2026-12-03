@@ -19,6 +19,8 @@ jest.mock('@ws-widget/collection', () => ({
 import { of } from 'rxjs'
 import { SelfAssessmentGuard } from './self-assessment.guard'
 
+const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
 describe('SelfAssessmentGuard', () => {
   let guard: SelfAssessmentGuard
   let mockContentSvc: any
@@ -26,6 +28,7 @@ describe('SelfAssessmentGuard', () => {
   let mockRouter: any
   let mockTranslate: any
   let mockLogger: any
+  let mockPlaylistService: any
 
   beforeEach(() => {
     localStorage.clear()
@@ -43,8 +46,9 @@ describe('SelfAssessmentGuard', () => {
     mockRouter = { navigate: jest.fn() }
     mockTranslate = { getCurrentLang: jest.fn().mockReturnValue('en') }
     mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn(), info: jest.fn() }
+    mockPlaylistService = { getPlaylistConfig: jest.fn().mockResolvedValue([]) }
     guard = new SelfAssessmentGuard(
-      mockContentSvc, mockConfigSvc as any, mockRouter, mockTranslate, mockLogger
+      mockContentSvc, mockConfigSvc as any, mockRouter, mockTranslate, mockLogger, mockPlaylistService
     )
   })
 
@@ -197,6 +201,50 @@ describe('SelfAssessmentGuard', () => {
     it('still stringifies a real array from any other caller', () => {
       run(levels)
       expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
+    })
+
+    it('REGRESSION: Competency Dashboard flow (no event.levels at all) looks up levels from the cached competency playlist by competencyID, matching language and role, and forwards them through routeNavigation', async () => {
+      mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
+      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      mockTranslate.getCurrentLang.mockReturnValue('en')
+      const matchingLevels = [{ level: '1', course: 'do_course_1' }]
+      mockPlaylistService.getPlaylistConfig.mockResolvedValue([
+        {
+          playlistId: 'COMPETENCY_PLAYLIST_V2',
+          language: 'en',
+          role: ['ANM_MEGHALAYA'],
+          dataSource: {
+            type: 'competency',
+            payload: [
+              { id: '100', levels: matchingLevels },
+              { id: '101', levels: [] },
+            ],
+          },
+        },
+      ])
+      run(undefined, { competencyID: '100' })
+
+      await flushPromises()
+
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(matchingLevels)
+    })
+
+    it('REGRESSION: Competency Dashboard flow resolves to an empty levels array (not the old "assume mapped" default) when this competency has no mapped courses at all', async () => {
+      mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
+      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      mockPlaylistService.getPlaylistConfig.mockResolvedValue([
+        {
+          playlistId: 'COMPETENCY_PLAYLIST_V2',
+          language: 'en',
+          role: ['ANM_MEGHALAYA'],
+          dataSource: { type: 'competency', payload: [{ id: '100', levels: [] }] },
+        },
+      ])
+      run(undefined, { competencyID: '100' })
+
+      await flushPromises()
+
+      expect(guard.levelsDetaisl).toBe('[]')
     })
   })
 

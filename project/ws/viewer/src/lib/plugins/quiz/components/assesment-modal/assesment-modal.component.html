@@ -95,8 +95,10 @@
               <button *ngIf="isCompetencyComplted" class="btn next-btn btn-active width-auto"
                 [disabled]='!isCompetencyComplted' mat-raised-button (click)="nextCompetency()">{{'NEXT' |
                 translate}}</button>
-              <button class="btn btn-active btn-xll width-auto" *ngIf="!isCompetencyComplted" mat-raised-button
+              <button class="btn btn-active btn-xll width-auto" *ngIf="!isCompetencyComplted && hasMappedCourse" mat-raised-button
                 (click)="viewCourses()">{{'RELEVANT_COURSES' | translate}}</button>
+              <button class="btn btn-active btn-xll width-auto" *ngIf="!isCompetencyComplted && !hasMappedCourse" mat-raised-button
+                (click)="retakeQuiz()">{{'RE_ASSESS' | translate}}</button>
               <button class="btn btn-active btn-xll width-auto" *ngIf="!isCompetencyComplted" mat-raised-button
                 (click)="CompetencyDashboard()">{{'GO_TO_COMPETENCY' | translate}}</button>
             </div>
