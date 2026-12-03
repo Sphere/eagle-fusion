@@ -68,6 +68,7 @@ module.exports = {
   ],
   moduleDirectories: ['node_modules', 'src'],
   moduleNameMapper: {
+    '^@digitalbazaar/http-client$': '<rootDir>/test-stubs/digitalbazaar-http-client.js',
     '^@ws-widget/utils$': '<rootDir>/library/ws-widget/utils/src/lib/services/configurations.service.ts',
     '^@ws-widget/collection$': '<rootDir>/library/ws-widget/collection/src/public-api.ts',
     '^@ws-widget/resolver$': '<rootDir>/library/ws-widget/resolver/src/public-api.ts',

@@ -179,6 +179,27 @@ describe('SelfAssessmentGuard', () => {
     })
   })
 
+  describe('selfAssessment levels', () => {
+    const run = (levels: any) => {
+      mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [], competencies_v1: null } } }))
+      mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
+      mockConfigSvc.userProfile = { userId: 'user-1' }
+      jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
+      guard.selfAssessment({ contentId: 'do_1', levels })
+    }
+    const levels = [1, 2].map(level => ({ competencyId: 7, level, course: `do_${level}` }))
+
+    it('uses a levels JSON string from the query params as-is (no double encoding)', () => {
+      run(JSON.stringify(levels))
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
+    })
+
+    it('still stringifies a real array from any other caller', () => {
+      run(levels)
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
+    })
+  })
+
   describe('selfAssessment', () => {
     it('stores competency metadata and resolves the batch from the enrolled list', () => {
       mockContentSvc.fetchContent.mockReturnValue(of({

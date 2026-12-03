@@ -26,14 +26,12 @@ export const INDIAN_MOBILE_PATTERN = /^[6-9]\d{9}$/
 export const MIN_AGE = 18
 export const MAX_AGE = 70
 
-// Options from the client's registration sheet (Registration.xlsx).
-export const GENDERS = ['Male', 'Female', 'Others']
+// Options from the client's registration sheet (Registration.xlsx). Gender and qualification are not
+// asked: every Meghalaya ANM is female and ANM-qualified, and ui-proxies stores those values.
 export const SERVICE_TYPES = ['Regular', 'Contractual']
 export const APPOINTING_BODIES = ['NHM', 'MHIS', 'MHSSP']
-/** Select value that switches to a typed entry (qualification, facility, appointing body). */
+/** Select value that switches to a typed entry (facility, appointing body). */
 export const OTHER_OPTION = '__other__'
-/** Dropdown options; anything else is typed after picking "Other". Replace with the client's lists when shared. */
-export const QUALIFICATIONS = ['ANM', 'GNM', 'B.Sc. Nursing', 'Post Basic B.Sc. Nursing', 'M.Sc. Nursing', 'MBBS']
 /** Facility types in the state facility list; offered when a block has no list of its own. */
 export const FACILITY_TYPES = [
   'Sub Centre', 'Health and Wellness Centre', 'Primary Health Centre', 'Community Health Centre', 'Hospital',
@@ -198,10 +196,8 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   readonly formConfig: IMeghalayaFormConfig =
     MEGHALAYA_FORMS[this.route.snapshot?.paramMap?.get('role') ?? ''] ?? MEGHALAYA_FORMS[DEFAULT_MEGHALAYA_ROLE]
 
-  readonly genders = GENDERS
   readonly serviceTypes = SERVICE_TYPES
   readonly appointingBodies = APPOINTING_BODIES
-  readonly qualifications = QUALIFICATIONS
   readonly otherOption = OTHER_OPTION
   readonly nameMaxLength = NAME_MAX_LENGTH
   readonly placeMaxLength = PLACE_MAX_LENGTH
@@ -229,18 +225,14 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     // Personal details
     firstName: ['', [Validators.required, Validators.pattern(ENGLISH_NAME_PATTERN), Validators.maxLength(NAME_MAX_LENGTH)]],
     lastName: ['', [Validators.required, Validators.pattern(ENGLISH_NAME_PATTERN), Validators.maxLength(NAME_MAX_LENGTH)]],
-    gender: ['', Validators.required],
     phone: ['', [Validators.required, Validators.pattern(INDIAN_MOBILE_PATTERN)]],
     dob: ['', [Validators.required, dobValidator]],
-    qualification: ['', Validators.required],
-    qualificationOther: [''],
     // Current posting
     district: ['', Validators.required],
     block: ['', Validators.required],
     facilityType: ['', Validators.required],
     facilityChoice: [''],
     facilityName: ['', placeValidators(true)],
-    deployedFrom: ['', placeValidators(false)],
     // Employment
     serviceType: ['', Validators.required],
     appointedBy: [''],
@@ -256,7 +248,6 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     watch('facilityChoice', () => this.applyFacilityValidators())
     watch('serviceType', () => this.applyAppointedByValidators())
     watch('appointedBy', () => this.applyAppointedByValidators())
-    watch('qualification', () => this.applyOtherValidators('qualification'))
     this.loadDistricts()
   }
 
@@ -357,19 +348,6 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     this.setValidators('appointedByOther', this.appointedByTyped ? placeValidators(true) : [])
   }
 
-  /** "Other" picked in the qualification dropdown: the value is typed instead. */
-  otherTyped(field: 'qualification'): boolean {
-    return this.value(field) === OTHER_OPTION
-  }
-
-  applyOtherValidators(field: 'qualification'): void {
-    const other = `${field}Other`
-    if (!this.otherTyped(field)) {
-      this.form.get(other)?.setValue('', { emitEvent: false })
-    }
-    this.setValidators(other, this.otherTyped(field) ? placeValidators(true) : [])
-  }
-
   /** Keeps only digits in the phone field (people paste "+91 98765-43210"). */
   onPhoneInput(): void {
     const control = this.form.controls.phone
@@ -407,16 +385,13 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
     return {
       firstName: tidy(value.firstName),
       lastName: tidy(value.lastName),
-      gender: value.gender,
       phone: +value.phone,
       dob: toProfileDate(value.dob),
-      qualification: tidy(this.otherTyped('qualification') ? value.qualificationOther : value.qualification),
       district: tidy(value.district),
       block: tidy(value.block),
       facilityType: value.facilityType,
       facilityName: tidy(picked ? picked.name : value.facilityName),
       facilityCode: picked?.hfrId ?? '',
-      deployedFrom: tidy(value.deployedFrom),
       serviceType: value.serviceType,
       appointedBy: tidy(appointedBy),
       ...this.formConfig.fixedValues,
