@@ -35,3 +35,37 @@ th.mat-header-cell{
     }
 }
 
+// Submission-history rows while they load.
+.submission-skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.submission-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 52px;
+  border-bottom: 1px solid var(--theme-border, rgba(0, 0, 0, 0.12));
+}
+
+.submission-skel-index {
+  flex: 0 0 16px;
+  height: 14px;
+}
+
+.submission-skel-date {
+  flex: 0 1 220px;
+  height: 14px;
+}
+
+.submission-skel-button {
+  flex: 0 0 140px;
+  height: 36px;
+  border-radius: 4px;
+}
+
+.submission-skel-feedback {
+  flex: 0 1 120px;
+  height: 14px;
+}

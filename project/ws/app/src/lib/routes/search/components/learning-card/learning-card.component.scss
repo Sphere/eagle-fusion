@@ -34,20 +34,16 @@
   width: 100%;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, #ececec 0px, #d8d8d8 80px, #ececec 160px);
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
   background-size: 200% 100%;
-  animation: shimmerSlide 1.2s infinite linear;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   z-index: 1;
 }
 
 .dark-theme .img-shimmer {
-  background: linear-gradient(90deg, var(--theme-bg) 0px, var(--theme-app-background) 80px, var(--theme-bg) 160px);
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
 }
 
-@keyframes shimmerSlide {
-  0% { background-position: -200px 0; }
-  100% { background-position: 200px 0; }
-}
 
 .image-section {
   position: relative;

@@ -67,6 +67,17 @@
 <div class="container-xxl py-5 category org-grid-wrap">
   <div class="container">
     <div class="row g-3 org-grid">
+      <!-- Until the course search answers: placeholder tiles in the grid's own cells -->
+      @if (!coursesSettled) {
+      @for (tile of [1, 2, 3, 4, 5, 6]; track tile) {
+      <div class="col-lg-7 col-md-6" aria-hidden="true">
+        <div class="org-tile-skeleton">
+          <div class="ds-skeleton org-tile-skeleton-img"></div>
+          <div class="ds-skeleton org-tile-skeleton-title"></div>
+        </div>
+      </div>
+      }
+      }
       <div class="col-lg-7 col-md-6" *ngFor="let content of resultResponse">
         <div class="row g-3">
           <a class="position-relative d-block overflow-hidden" (click)="navigateToToc(content.identifier)"

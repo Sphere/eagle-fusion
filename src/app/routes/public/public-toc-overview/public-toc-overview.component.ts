@@ -19,6 +19,8 @@ export class PublicTocOverviewComponent implements OnInit, OnDestroy {
 * to unsubscribe the observable
 */
   @Input() tocData: any
+  /** The course is still loading: summary and description skeletons in the same sections. */
+  @Input() loading = false
   public unsubscribe = new Subject<void>()
   content: any
   tocConfig: any = null

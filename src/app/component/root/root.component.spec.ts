@@ -1296,7 +1296,7 @@ describe('RootComponent', () => {
     })
   })
 
-  describe('route boot placeholder', () => {
+  describe('startup skeleton', () => {
     const withPath = (path: string, fn: () => void) => {
       const previous = (window as any).location.pathname
       ;(window as any).location.pathname = path
@@ -1306,33 +1306,49 @@ describe('RootComponent', () => {
         ;(window as any).location.pathname = previous
       }
     }
+    const bootSkeleton = require('../../services/boot-skeleton')
+    const { isPlatformBrowser } = require('@angular/common')
+    let dismissSpy: jest.SpyInstance
 
-    it('shows on a directly opened page until the first navigation settles', () => {
-      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
-      withPath('/app/toc/do_1/overview', () => {
-        m.comp.firstNavigationSettled = false
-        expect(m.comp.showRouteBootSkeleton).toBe(true)
-        expect(m.comp.bootSkeletonIsPlayer).toBe(false)
-        m.comp.firstNavigationSettled = true
-        expect(m.comp.showRouteBootSkeleton).toBe(false)
-      })
+    beforeEach(() => {
+      dismissSpy = jest.spyOn(bootSkeleton, 'dismissBootSkeleton').mockImplementation(() => undefined)
     })
 
-    it('uses the player shape on lesson pages', () => {
-      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
-      withPath('/viewer/video/do_1', () => {
-        m.comp.firstNavigationSettled = false
-        expect(m.comp.showRouteBootSkeleton).toBe(true)
-        expect(m.comp.bootSkeletonIsPlayer).toBe(true)
-      })
+    afterEach(() => {
+      dismissSpy.mockRestore()
+      isPlatformBrowser.mockReturnValue(false)
     })
 
-    it('stays off on the home pages, which have their own loading states', () => {
+    it('recognises lesson pages, where the header waits for the player', () => {
       const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
-      m.comp.firstNavigationSettled = false
-      for (const path of ['/', '/page/home', '/public/home', '/public/home/']) {
-        withPath(path, () => expect(m.comp.showRouteBootSkeleton).toBe(false))
-      }
+      withPath('/viewer/video/do_1', () => expect(m.comp.bootSkeletonIsPlayer).toBe(true))
+      withPath('/app/toc/do_1/overview', () => expect(m.comp.bootSkeletonIsPlayer).toBe(false))
+    })
+
+    it('fades the startup skeleton out once, when the first navigation ends', () => {
+      isPlatformBrowser.mockReturnValue(true)
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationEnd(1, '/app/toc/do_1/overview', '/app/toc/do_1/overview'))
+      routerEvents$.next(new NavigationEnd(2, '/page/home', '/page/home'))
+      expect(dismissSpy).toHaveBeenCalledTimes(1)
+      expect(m.comp.firstNavigationSettled).toBe(true)
+    })
+
+    it('also fades it out when the first navigation is cancelled (e.g. a guard redirects)', () => {
+      isPlatformBrowser.mockReturnValue(true)
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationCancel(1, '/app/profile-view', 'guard'))
+      expect(dismissSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('does nothing on the server (prerender)', () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationEnd(1, '/public/home', '/public/home'))
+      expect(dismissSpy).not.toHaveBeenCalled()
+      expect(m.comp.firstNavigationSettled).toBe(true)
     })
   })
 

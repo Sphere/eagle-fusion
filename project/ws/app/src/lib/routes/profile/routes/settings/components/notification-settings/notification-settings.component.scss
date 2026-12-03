@@ -22,3 +22,16 @@
 .event-name {
   font-weight: 500;
 }
+
+// Group-row placeholder: group name line and the arrow button.
+.settings-skel-name {
+  width: 45%;
+  height: 20px;
+}
+
+.settings-skel-toggle {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border-radius: 50%;
+}

@@ -4,7 +4,7 @@
   </a>
 </nav>
 
-<div *ngIf="!otpPage" class="content bnrc-page-content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
+<div *ngIf="!otpPage" class="content bnrc-page-content">
 
   <!-- In-Service ANM Registration Form -->
   <div *ngIf="isInService">
@@ -501,7 +501,7 @@
 </div>
 
 <!-- OTP Page -->
-<div *ngIf="otpPage">
+<div *ngIf="otpPage" class="state-otp">
   <ws-bnrc-login-otp
     [loginData]="isMedicalOfficerUP ? medicalOfficerForm : (isInService ? anmRegistrationForm : preServiceForm)"
     (redirectToParent)="createUser($event)"></ws-bnrc-login-otp>

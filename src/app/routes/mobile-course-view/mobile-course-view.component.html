@@ -11,11 +11,11 @@
       (keydown.space)="redirectPage(courseData); $event.preventDefault()" role="button" tabindex="0">
       <div class="box">
         <div class="text-over">
-          <div class="img-shimmer-wrapper">
+          <div class="img-shimmer-wrapper" [class.img-failed]="imgFailed">
             <div class="img-shimmer" [class.img-shimmer-hide]="imgLoaded"></div>
-            <img alt="" class="appIcon fitsize"
+            <img alt="" loading="lazy" decoding="async" class="appIcon fitsize"
               src="{{courseData.posterImage ? courseData.posterImage : (courseData.thumbnail ? courseData.thumbnail : courseData.appIcon)}}"
-              (load)="imgLoaded = true" (error)="imgLoaded = true">
+              (load)="imgLoaded = true" (error)="imgLoaded = true; imgFailed = true">
           </div>
           <ng-container>
             <div *ngIf="displayConfig?.badges?.cneName === true&& courseData.cneName" class="topStyle">
@@ -76,11 +76,11 @@
       (keydown.space)="redirectPage(courseData); $event.preventDefault()" tabindex="0" class="card-block">
       <div class="card-long">
         <div class="img-block">
-          <div class="img-shimmer-wrapper">
+          <div class="img-shimmer-wrapper" [class.img-failed]="imgFailed">
             <div class="img-shimmer" [class.img-shimmer-hide]="imgLoaded"></div>
-            <img alt="" class="appIcon fitsizeMini"
+            <img alt="" loading="lazy" decoding="async" class="appIcon fitsizeMini"
               src="{{courseData.posterImage ? courseData.posterImage : (courseData.thumbnail ? courseData.thumbnail : courseData.appIcon)}}"
-              (load)="imgLoaded = true" (error)="imgLoaded = true">
+              (load)="imgLoaded = true" (error)="imgLoaded = true; imgFailed = true">
           </div>
           <ng-container>
             <div *ngIf="displayConfig?.badges?.certification === true && courseData.issueCertification"

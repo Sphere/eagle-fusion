@@ -11,6 +11,8 @@ import { Router } from '@angular/router'
 })
 export class PublicTocBannerComponent implements OnInit {
   @Input() content: any
+  /** The course is still loading: skeleton bars in place of the text, in the same boxes. */
+  @Input() loading = false
   tocConfig: any = null
   routelinK = 'license'
   displayStyle = 'none'

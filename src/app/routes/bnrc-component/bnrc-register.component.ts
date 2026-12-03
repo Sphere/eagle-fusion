@@ -163,7 +163,9 @@ export class BnrcRegisterComponent implements OnInit {
       role: new UntypedFormControl('', [Validators.required, Validators.pattern(/^[a-zA-Z][^\s]/)]),
       district: new UntypedFormControl('', [Validators.required]),
       block: new UntypedFormControl('', []),
-      nin: new UntypedFormControl({ disabled: true }),
+      // Read-only in the template; filled from the chosen sub-centre. { disabled: true } here was taken as
+      // the control's VALUE (a boxed value needs both keys), so the field could show [object Object].
+      nin: new UntypedFormControl(''),
       instituteName: new UntypedFormControl('', []),
       courseSelection: new UntypedFormControl('', []),
       instituteType: new UntypedFormControl('', []),

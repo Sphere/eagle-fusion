@@ -30,6 +30,8 @@ export class EducationEditComponent implements OnInit {
   @ViewChild('toastSuccess', { static: true }) toastSuccess!: ElementRef<any>
   yearPattern = /^(19[5-9]\d|20[0-2]\d|2030)$/
   isEditableForSphere = false
+  /** False until the profile has loaded: the fields show as shimmer and take no input until then. */
+  profileLoaded = false
   @Input() data: any
   constructor(
     private readonly configSvc: ConfigurationsService,
@@ -141,8 +143,14 @@ export class EducationEditComponent implements OnInit {
               this.userProfileData = data.profileDetails.profileReq
               this.userlang = data
             }
+            this.profileLoaded = true
           })()
+        },
+        () => {
+          this.profileLoaded = true
         })
+    } else {
+      this.profileLoaded = true
     }
   }
 

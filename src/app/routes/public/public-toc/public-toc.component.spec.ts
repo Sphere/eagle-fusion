@@ -30,7 +30,19 @@ jest.mock('../../../services/user-agent.service', () => ({
 }))
 
 import { of } from 'rxjs'
+import { Injector, PLATFORM_ID, TransferState, makeStateKey, runInInjectionContext } from '@angular/core'
 import { PublicTocComponent } from './public-toc.component'
+
+// The component injects TransferState and PLATFORM_ID with inject(), so build it in an injection context.
+let transferState: TransferState
+const build = (platform: 'browser' | 'server', ...deps: any[]): PublicTocComponent => {
+  transferState = new TransferState()
+  const injector = Injector.create({ providers: [
+    { provide: TransferState, useValue: transferState },
+    { provide: PLATFORM_ID, useValue: platform },
+  ] })
+  return runInInjectionContext(injector, () => new (PublicTocComponent as any)(...deps))
+}
 
 describe('PublicTocComponent', () => {
   let component: PublicTocComponent
@@ -63,7 +75,7 @@ describe('PublicTocComponent', () => {
 
     localStorage.clear()
 
-    component = new PublicTocComponent(
+    component = build('browser',
       mockRouter,
       mockOrgService,
       mockActiveRoute,
@@ -90,6 +102,48 @@ describe('PublicTocComponent', () => {
 
   it('should default isLoading to false', () => {
     expect(component.isLoading).toBe(false)
+  })
+
+  describe('loading skeleton and prerendered course', () => {
+    const course = { identifier: 'do_123', name: 'Care of Newborn', sourceName: 'INC' }
+    const deps = () => [mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc]
+
+    it('shows the skeleton until the course search answers', async () => {
+      expect(component.tocLoading).toBe(true)
+      mockOrgService.getSearchResultsV7ById.mockReturnValue(of({ result: { content: [course] } }))
+      await component.seachAPI('do_123')
+      expect(component.tocLoading).toBe(false)
+      expect(component.tocData).toEqual(expect.objectContaining({ identifier: 'do_123' }))
+    })
+
+    it('ends the skeleton when the course is not found or the search fails', async () => {
+      mockOrgService.getSearchResultsV7ById.mockReturnValue(of({ result: { content: [] } }))
+      await component.seachAPI('do_missing')
+      expect(component.tocLoading).toBe(false)
+
+      component = build('browser', ...deps())
+      mockOrgService.getSearchResultsV7ById.mockImplementation(() => { throw new Error('down') })
+      await component.seachAPI('do_123')
+      expect(component.tocLoading).toBe(false)
+      expect(mockLogger.error).toHaveBeenCalled()
+    })
+
+    it('on the server, stores the course in the page for the browser', async () => {
+      component = build('server', ...deps())
+      mockOrgService.getSearchResultsV7ById.mockReturnValue(of({ result: { content: [course] } }))
+      await component.seachAPI('do_123')
+      expect(transferState.get(makeStateKey<any>('public-toc:do_123'), null)).toEqual(expect.objectContaining({ name: 'Care of Newborn' }))
+    })
+
+    it('in the browser, uses the prerendered course instead of searching again', async () => {
+      transferState.set(makeStateKey<any>('public-toc:do_123'), course)
+      await component.seachAPI('do_123')
+      expect(mockOrgService.getSearchResultsV7ById).not.toHaveBeenCalled()
+      expect(component.tocData).toEqual(expect.objectContaining({ name: 'Care of Newborn' }))
+      expect(component.tocLoading).toBe(false)
+      // used once: a later visit to the same course searches normally
+      expect(transferState.hasKey(makeStateKey<any>('public-toc:do_123'))).toBe(false)
+    })
   })
 
   describe('toggleComponent', () => {
@@ -173,7 +227,7 @@ describe('PublicTocComponent', () => {
       mockActiveRoute.params = of({ courseId: 'do_123' })
       mockActiveRoute.queryParams = of({})
       mockOrgService.getSearchResultsV7ById = jest.fn().mockReturnValue(of({ result: { content: [] } }))
-      component = new PublicTocComponent(mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
+      component = build('browser', mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
       await component.ngOnInit()
       expect(mockUserAgentSvc.requestGeolocation).toHaveBeenCalled()
     })
@@ -184,7 +238,7 @@ describe('PublicTocComponent', () => {
       mockActiveRoute.queryParams = of({})
       mockUserProfileSvc.getUserdetailsFromRegistry = jest.fn().mockReturnValue({ subscribe: jest.fn() })
       mockOrgService.getSearchResultsV7ById = jest.fn().mockReturnValue(of({ result: { content: [] } }))
-      component = new PublicTocComponent(mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
+      component = build('browser', mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
       await component.ngOnInit()
       expect(mockUserProfileSvc.getUserdetailsFromRegistry).toHaveBeenCalledWith('uuid-test')
     })
@@ -196,7 +250,7 @@ describe('PublicTocComponent', () => {
       mockRouter.url = '/some-other-path'
       mockUserProfileSvc.getUserdetailsFromRegistry = jest.fn().mockReturnValue(of({}))
       mockOrgService.getSearchResultsV7ById = jest.fn().mockReturnValue(of({ result: { content: [] } }))
-      component = new PublicTocComponent(mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
+      component = build('browser', mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
       await component.ngOnInit()
       await Promise.resolve()
       expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/public/toc/overview/do_999/my-course')
@@ -209,7 +263,7 @@ describe('PublicTocComponent', () => {
       const { throwError: thrw } = require('rxjs')
       mockUserProfileSvc.getUserdetailsFromRegistry = jest.fn().mockReturnValue(thrw(() => new Error('profile error')))
       mockOrgService.getSearchResultsV7ById = jest.fn().mockReturnValue(of({ result: { content: [] } }))
-      component = new PublicTocComponent(mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
+      component = build('browser', mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
       await component.ngOnInit()
       await Promise.resolve()
       expect(mockLogger.error).toHaveBeenCalled()
@@ -220,7 +274,7 @@ describe('PublicTocComponent', () => {
       mockActiveRoute.params = of({ courseId: 'do_123' })
       mockActiveRoute.queryParams = of({})
       mockOrgService.getSearchResultsV7ById = jest.fn().mockReturnValue(of({ result: { content: [] } }))
-      component = new PublicTocComponent(mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
+      component = build('browser', mockRouter, mockOrgService, mockActiveRoute, mockUserProfileSvc, mockSeoSvc, mockLogger, mockCdr, mockUserAgentSvc)
       await component.ngOnInit()
       expect(localStorage.getItem('tocData')).toBeNull()
     })

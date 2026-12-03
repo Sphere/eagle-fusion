@@ -3,7 +3,7 @@
     <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/icons/aastrika-foundation-logo.svg">
   </a>
 </nav>
-<div *ngIf="!otpPage" class="content bnrc-page-content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
+<div *ngIf="!otpPage" class="content bnrc-page-content">
   <p class="text-2xl mt-2 header-title" i18n>E-kshamata Registration<span *ngIf=isANM> for ANM</span><span
       *ngIf=inServiceGNM> for GNM </span><span *ngIf="isCHO"> for CHO</span><span *ngIf="isStaffNurse"> for Staff Nurses</span> </p>
   <p>Note - Please fill up this form in English only/ कृपया यह फॉर्म केवल अंग्रेजी में भरें</p>
@@ -434,7 +434,7 @@
       <ng-container *ngIf="!isStaffNurse && !isFacilityOthers">
         <label i18n for="nin-cho">NIN Number</label>
         <mat-form-field appearance="outline" class="field-fullwidth themed-mat-field" style="width: 100%;">
-          <input id="nin-cho" matInput placeholder="NIN" formControlName="nin" readonly disabled>
+          <input id="nin-cho" matInput placeholder="NIN" formControlName="nin" readonly>
         </mat-form-field>
       </ng-container>
       <label i18n for="serviceType-cho">Type of service&nbsp;<span class="red-icon">*</span></label>
@@ -463,6 +463,6 @@
 
   <input type="hidden" #toastSuccess />
 </div>
-<div *ngIf="otpPage">
+<div *ngIf="otpPage" class="state-otp">
   <ws-bnrc-login-otp [loginData]="bnrcDetailForm" (redirectToParent)="createUser($event)"></ws-bnrc-login-otp>
 </div>

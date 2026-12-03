@@ -258,3 +258,13 @@ select option {
   height: 44px;
   border-radius: var(--ds-radius-sm, 4px);
 }
+
+// Phones: inside the profile page (.main-block) that page supplies the spacing. Opened on its own
+// route the form has to clear the fixed 54px header, which it used to sit under.
+.content.content--compact {
+  padding: 54px 16px 24px;
+}
+
+:host-context(.main-block) .content.content--compact {
+  padding: 0;
+}

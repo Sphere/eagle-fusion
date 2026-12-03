@@ -1,4 +1,4 @@
-<ws-public-toc-banner [content]="tocData"></ws-public-toc-banner>
+<ws-public-toc-banner [content]="tocData" [loading]="tocLoading"></ws-public-toc-banner>
 
 <ng-container>
   <div role="main" class="toc-body">
@@ -15,7 +15,7 @@
 
     <mat-tab-group mat-align-tabs="start" [mat-stretch-tabs]="false">
       <mat-tab label="Overview">
-        <ws-public-toc-overview [tocData]="tocData"></ws-public-toc-overview>
+        <ws-public-toc-overview [tocData]="tocData" [loading]="tocLoading"></ws-public-toc-overview>
       </mat-tab>
     </mat-tab-group>
 
@@ -23,11 +23,5 @@
   </div>
 </ng-container>
 
-<div class="overlay" *ngIf="isLoading">
-  <div class="loader-container">
-    <div class="loader-ripple">
-      <div></div>
-      <div></div>
-    </div>
-  </div>
-</div>
+<!-- The logged-in check (isLoading) used to cover the page with a full-screen ripple; the page keeps its
+     skeleton or content instead, so it no longer flashes white. -->

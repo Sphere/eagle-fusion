@@ -14,6 +14,13 @@
     min-height: 60px;
   }
 }
+// Same on phones: the logo (height: auto) has no height until its image arrives, so the logo row
+// grew from 25px to the logo's ~56px and the logo dropped in.
+@media only screen and (max-width: 760px) {
+  .logo-container {
+    min-height: 56px;
+  }
+}
 .tourGuideBtn {
   padding: 10px 16px;
   display: flex;

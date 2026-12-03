@@ -31,6 +31,8 @@ export class CertificateDetailsComponent implements OnInit, OnDestroy {
   appIcon: SafeUrl | null = null
   stage: CertificatePageStage = 'checking'
   certificateImage: SafeUrl | null = null
+  /** Set by the image's load/error event; until then the image box shows a shimmer at A4 shape. */
+  certificateImageLoaded = false
   /** blob: URLs created for the rendered certificate; revoked on destroy. */
   private readonly objectUrls: string[] = []
   loader!: boolean

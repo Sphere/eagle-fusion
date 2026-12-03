@@ -739,14 +739,6 @@ font-weight: 500;
   font-size: 16px;
 }
 
-@keyframes shimmerSlide {
-  0% {
-    background-position: -200px 0;
-  }
-  100% {
-    background-position: 200px 0;
-  }
-}
 
 .shimmer-container {
   display: flex;
@@ -755,9 +747,9 @@ font-weight: 500;
 }
 
 .shimmer {
-  background: linear-gradient(90deg, #ececec 0px, #d8d8d8 150px, #ececec 300px);
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
   background-size: 200% 100%;
-  animation: shimmerSlide 1.5s infinite linear;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   border-radius: 4px;
 }
 
@@ -783,7 +775,7 @@ font-weight: 500;
 // }
 
 :host-context(.dark-theme) .shimmer {
-  background: linear-gradient(90deg, #223340 0px, #304756 150px, #223340 300px);
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
   background-size: 200% 100%;
 }
 
@@ -859,4 +851,72 @@ font-weight: 500;
 ::ng-deep .mdc-switch__ripple {
     width: var(--mat-slide-toggle-state-layer-size, 32px) !important;
     height: var(--mat-slide-toggle-state-layer-size, 32px) !important;
+}
+
+// ── Loading skeleton (replaces the spinner) ───────────────────────────────────
+// Desktop: 16px gutter + 333px profile column + the details form, as on the loaded page.
+// Phone (< 768px): 101px name banner, then 342px-wide rows (help block, 59px menu rows).
+.profile-skeleton {
+  width: 100%;
+
+  .ps-desktop {
+    display: flex;
+    gap: 0;
+    padding: 0 0 0 61px;
+  }
+
+  .ps-side {
+    flex: 0 0 333px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 24px 24px 0 0;
+    box-sizing: border-box;
+  }
+
+  .ps-avatar { width: 110px; height: 110px; border-radius: 50%; align-self: center; }
+  .ps-name { width: 220px; height: 26px; }
+  .ps-position { width: 160px; height: 14px; }
+  .ps-menu-row { display: flex; align-items: center; gap: 10px; }
+  .ps-icon { width: 20px; height: 20px; border-radius: 4px; flex: none; }
+  .ps-menu-text { width: 140px; height: 14px; }
+  .ps-pill { width: 170px; height: 26px; border-radius: 999px; margin-top: 6px; }
+
+  .ps-main {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 0 0 24px;
+  }
+
+  .ps-title { width: 180px; height: 28px; margin-bottom: 14px; }
+  .ps-label { width: 90px; height: 14px; }
+  .ps-input { width: 260px; height: 38px; border-radius: 6px; margin-bottom: 8px; }
+
+  .ps-mobile { display: none; }
+
+  @media (max-width: 767px) {
+    .ps-desktop { display: none; }
+
+    .ps-mobile {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ps-banner { height: 101px; border-radius: 0; }
+    .ps-help { width: 246px; height: 35px; border-radius: 999px; margin: 24px auto; }
+
+    .ps-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 59px;
+      margin: 0 24px;
+      border-bottom: 1px solid var(--ds-skeleton-base);
+    }
+
+    .ps-row-text { width: 55%; height: 16px; }
+  }
 }

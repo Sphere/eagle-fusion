@@ -34,7 +34,7 @@ import {
   ValueService,
   WsEvents,
 } from '@ws-widget/utils'
-import { delay, filter, map, takeUntil, mapTo } from 'rxjs/operators'
+import { catchError, delay, filter, map, takeUntil, mapTo, shareReplay } from 'rxjs/operators'
 import { Subject, Subscription } from 'rxjs'
 import {
   FeaturedCourse,
@@ -73,6 +73,7 @@ import { LanguageService } from '../../services/language.service'
 import { getPortalHost } from '../../constants/portal'
 import { isStateRegistrationUrl } from '../../constants/state-registration'
 import { isHomeRoute, routePath } from '../../constants/routePath'
+import { dismissBootSkeleton } from '../../services/boot-skeleton'
 
 @Component({
   standalone: false,
@@ -95,6 +96,8 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   featuredCourseIdentifier: string[] = []
   topCertifiedCourse: FeaturedCourse[] = []
   userEnrollCourse!: Signal<any[]>
+  /** True once the enrolment list has answered (or there is no signed-in user). */
+  enrolmentLoaded!: Signal<boolean>
   isProfile = false
   isXSmall$ = false
   routeChangeInProgress = false
@@ -113,12 +116,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
    * ~0.95 on every public-home visit.
    */
   firstNavigationSettled = false
-  // Pages with their own first-load states, where the boot placeholder would only add a jump.
-  private static readonly OWN_LOADING_PATHS = /^\/(page\/home|public\/home)?\/?$/
-
-  get showRouteBootSkeleton(): boolean {
-    return !this.firstNavigationSettled && !RootComponent.OWN_LOADING_PATHS.test(window.location?.pathname || '/')
-  }
 
   get bootSkeletonIsPlayer(): boolean {
     return (window.location?.pathname || '').startsWith('/viewer/')
@@ -180,13 +177,20 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly langSvc: LanguageService
   ) {
     const isBrowser = isPlatformBrowser(this.platformId)
-    this.userEnrollCourse = toSignal(
-      this.configSvc.userProfile
-        ? this.userSvc.fetchUserBatchList(this.configSvc.userProfile.userId || '').pipe(
-          map(res => this.buildEnrolledCourses(res))
-        )
-        : of([]),
-      { initialValue: [] }
+    // One request, shared by both signals below.
+    const enrolledCourses$ = this.configSvc.userProfile
+      ? this.userSvc.fetchUserBatchList(this.configSvc.userProfile.userId || '').pipe(
+        map(res => this.buildEnrolledCourses(res)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      )
+      : of([])
+    this.userEnrollCourse = toSignal(enrolledCourses$, { initialValue: [] })
+    // userEnrollCourse starts as [] either way, so "not loaded yet" looked like "no enrolments": the
+    // home page drew its other sections, then Continue Learning arrived above them and pushed the
+    // page down. Home keeps its skeleton until this is true.
+    this.enrolmentLoaded = toSignal(
+      enrolledCourses$.pipe(map(() => true), catchError(() => of(true))),
+      { initialValue: !this.configSvc.userProfile },
     )
     const t = this.injector.get(TranslateService, null as any)
     this.logger.log('[DEBUG] TranslateService present?', !!t, t ? t.currentLang : 'no service')
@@ -648,6 +652,10 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
         event instanceof NavigationError
       ) {
         this.routeChangeInProgress = false
+        if (!this.firstNavigationSettled && isPlatformBrowser(this.platformId)) {
+          // The first page is rendering under the startup skeleton (index.html): fade it out.
+          dismissBootSkeleton()
+        }
         this.firstNavigationSettled = true
         if (!(event instanceof NavigationEnd)) {
           // A cancelled or failed navigation (e.g. to the player) must not leave the header hidden.

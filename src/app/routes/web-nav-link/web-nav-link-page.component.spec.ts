@@ -148,9 +148,16 @@ describe('WebNavLinkPageComponent', () => {
       expect(accountItem?.active).toBe(false)
     })
 
-    it('should default to first item when label has no match', () => {
+    it('should highlight nothing when the page has no tab of its own', () => {
       component.updatedMenuItems('UnknownTab')
-      expect(component.menuItems[0].active).toBe(true)
+      expect(component.menuItems.some(i => i.active || i.show)).toBe(false)
+    })
+
+    it('should not carry the last tab onto the profile page when the bar has no Account item', () => {
+      component.menuItems = component.menuItems.filter(i => i.title !== 'Account')
+      component.currentTab = component.menuItems[1].id
+      component.updatedMenuItems('Account')
+      expect(component.menuItems.some(i => i.active || i.show)).toBe(false)
     })
 
     it('should highlight nothing on search when the header has no Search item', () => {

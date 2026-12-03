@@ -471,8 +471,14 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
         this.competencyCertificates = this.mapCompetencyCertificates(certs)
       },
       error: (err: any) => {
-        this.logger.error('[MobileProfileDashboard] Error loading competency certificates:', err)
         this.competencyCertificates = []
+        // 404 means this environment has no competency-certificate API at all (production's gateway
+        // has no route for it yet): there is nothing to show, and Retry would only fail again.
+        if (err?.status === 404) {
+          this.logger.warn('[MobileProfileDashboard] Competency certificate API not available here (404); skipping')
+          return
+        }
+        this.logger.error('[MobileProfileDashboard] Error loading competency certificates:', err)
         this.competencyCertificatesFailed = true
       },
     })

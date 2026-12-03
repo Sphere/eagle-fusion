@@ -27,14 +27,14 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="full-width location-field">
-        <mat-select formControlName="state" [disabled]="selectDisable" (selectionChange)="stateSelect($event)"
+        <mat-select formControlName="state" (selectionChange)="stateSelect($event)"
           [placeholder]="'State' | translate" panelClass="location-select-panel">
           <mat-option *ngFor="let state of states" [value]="state.name">{{ state.name }}</mat-option>
         </mat-select>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="full-width location-field">
-        <mat-select formControlName="distict" [disabled]="selectDisable" (selectionChange)="disableNextBtn()"
+        <mat-select formControlName="distict" (selectionChange)="disableNextBtn()"
           [placeholder]="'City/District' | translate" panelClass="location-select-panel">
           <mat-option *ngFor="let distict of disticts" [value]="distict">{{ distict }}</mat-option>
         </mat-select>

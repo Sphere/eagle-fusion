@@ -128,9 +128,10 @@ export class WebNavLinkPageComponent implements OnInit, OnChanges {
     })
 
     const byLabel = this.menuItems?.find(i => label && i.title === label)
-    // Search has no header item. Falling back to the last stored tab underlined an unrelated item
-    // (e.g. "My Courses" while on search results), so highlight nothing there instead.
-    if (!byLabel && label === 'Search') {
+    // A page with no tab of its own (Search; Account on phones, whose bottom bar has no Account item)
+    // highlights nothing. Falling back to the last stored tab underlined an unrelated item, e.g.
+    // "Competency" on the profile page.
+    if (!byLabel && label) {
       return
     }
     const selected =

@@ -76,3 +76,23 @@
     color: var(--theme-text, #ecf3f8) !important;
   }
 }
+
+// ── Loading skeleton ─────────────────────────────────────────────────────────
+// Same section boxes (.unit-meta-item) as the Summary and Description, with bars for the heading
+// and the first lines of text.
+.toc-sk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.toc-sk-heading {
+  width: 140px;
+  height: 24px;
+  margin: 4px 0 6px;
+}
+
+.toc-sk-line {
+  height: 14px;
+}

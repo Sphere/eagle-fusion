@@ -54,3 +54,39 @@ button[disabled]{
   background-color: #cccccc;
   color: #666666;
 }
+
+// While the profile loads, each field is a shimmer block of its own size and takes no input, so
+// nothing typed early is overwritten when the saved values arrive.
+.profile-form.form-loading {
+  pointer-events: none;
+
+  .form-control,
+  select {
+    color: transparent;
+    border-color: transparent;
+    background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+    background-size: 200% 100%;
+    animation: ds-skeleton-shimmer 1.4s linear infinite;
+
+    &::placeholder {
+      color: transparent;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-form.form-loading .form-control,
+  .profile-form.form-loading select {
+    animation: none;
+  }
+}
+
+// Phones: inside the profile page (.main-block) that page supplies the spacing. Opened on its own
+// route the form has to clear the fixed 54px header, which it used to sit under.
+.content.content--compact {
+  padding: 54px 16px 24px;
+}
+
+:host-context(.main-block) .content.content--compact {
+  padding: 0;
+}

@@ -115,18 +115,28 @@ describe('YourLocationComponent', () => {
       mockHttp.get = jest.fn().mockReturnValue(of({ states: ['UP', 'Bihar'] }))
     })
 
+    it('starts with state and district disabled on the form controls', () => {
+      expect(component.aboutYouForm.get('state')?.disabled).toBe(true)
+      expect(component.aboutYouForm.get('distict')?.disabled).toBe(true)
+    })
+
     it('should set countryCode and load states for India', () => {
       component.countrySelect({ value: 'India' })
       expect(component.selectDisable).toBe(false)
+      expect(component.aboutYouForm.get('state')?.enabled).toBe(true)
+      expect(component.aboutYouForm.get('distict')?.enabled).toBe(true)
       expect(mockHttp.get).toHaveBeenCalledWith(component.stateUrl)
     })
 
-    it('should set selectDisable true and clear state/district for non-India', () => {
+    it('should set selectDisable true, clear and disable state/district for non-India', () => {
+      component.countrySelect({ value: 'India' })
       component.aboutYouForm.patchValue({ state: 'UP', distict: 'Agra' })
       component.countrySelect({ value: 'USA' })
       expect(component.selectDisable).toBe(true)
       expect(component.aboutYouForm.get('state')?.value).toBeNull()
       expect(component.aboutYouForm.get('distict')?.value).toBeNull()
+      expect(component.aboutYouForm.get('state')?.disabled).toBe(true)
+      expect(component.aboutYouForm.get('distict')?.disabled).toBe(true)
     })
 
     it('should set countryCode via setCountryCode', () => {

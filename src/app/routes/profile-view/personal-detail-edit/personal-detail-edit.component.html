@@ -1,4 +1,4 @@
-<div class="content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
+<div class="content" [class.content--compact]="showbackButton">
   <div>
     <ws-mobile-profile-nav [trigerrNavigation]="trigerrNavigation" [showbackButton]="true"
       [showLogOutIcon]="showLogOutIcon"></ws-mobile-profile-nav>
@@ -28,8 +28,7 @@
           class="form-group input-box">
           <label [attr.for]="field.key">{{ field.label | translate }}</label>
           <select [id]="field.key" [formControlName]="field.key" class="form-control select-box"
-            name="country-input-field" (change)="fieldChange(field.key)"
-            [disabled]="(selectDisable && (field.key === 'state' || field.key === 'distict')) ? 'disabled' : null">
+            name="country-input-field" (change)="fieldChange(field.key)">
             <option [value]=null disabled>{{ field.label | translate }}</option>
             <option *ngFor="let option of getOptions(field)" [value]="option.name">{{ option.name }}</option>
           </select>

@@ -299,8 +299,10 @@
   align-items: center;
     gap: 6px;
   // The rating summary loads after the page; without a reserved line the stars pushed the
-  // progress bar and buttons down ~15px when they arrived.
-  min-height: 18px;
+  // progress bar and buttons down ~15px when they arrived. 24px is the height of the edit-rating
+  // icon (mat-icon), which appears once completion is known: an 18px line grew by 6px then and
+  // everything below moved down.
+  min-height: 24px;
 }
 .average-rating{
 font-family: Roboto, sans-serif;

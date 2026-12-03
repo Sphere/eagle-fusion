@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core'
+import { ChangeDetectorRef, Component, OnInit, PLATFORM_ID, TransferState, inject, makeStateKey } from '@angular/core'
+import { isPlatformServer } from '@angular/common'
 import { ActivatedRoute, Router } from '@angular/router'
 import { find, includes } from 'lodash'
 import { UserProfileService } from 'project/ws/app/src/lib/routes/user-profile/services/user-profile.service'
@@ -21,6 +22,13 @@ export class PublicTocComponent implements OnInit {
   routelinK = 'overview'
   courseid: any
   isLoading = false
+  /**
+   * True until the course search has answered (found or not). The banner and overview show skeletons
+   * in their own boxes meanwhile, instead of an empty title and "Source :" with no value.
+   */
+  tocLoading = true
+  private readonly transferState = inject(TransferState)
+  private readonly isServer = isPlatformServer(inject(PLATFORM_ID))
   constructor(
     private readonly router: Router,
     private readonly orgService: OrgServiceService,
@@ -121,16 +129,36 @@ export class PublicTocComponent implements OnInit {
     }
   }
   async seachAPI(id: any): Promise<any> {
+    // A prerendered course page carries the course the build fetched (TransferState, in the page's
+    // ng-state script). The app has no hydration, so it redraws the page when it starts: using that
+    // copy draws the course straight away instead of an empty page while the same search runs again.
+    const stateKey = makeStateKey<any>(`public-toc:${id}`)
+    const prerendered = this.isServer ? null : this.transferState.get(stateKey, null)
+    if (prerendered) {
+      this.transferState.remove(stateKey)
+      this.applyTocData(prerendered, id)
+      this.finishTocLoading()
+      return this.tocData
+    }
     try {
       const res = await firstValueFrom(this.orgService.getSearchResultsV7ById(id))
       const found = res && find(res.result.content, (c: any) => c.identifier === id)
       if (found) {
+        if (this.isServer) {
+          this.transferState.set(stateKey, found)
+        }
         this.applyTocData(found, id)
       }
     } catch (e) {
       this.logger.error(e)
     }
+    this.finishTocLoading()
     return this.tocData
+  }
+
+  private finishTocLoading(): void {
+    this.tocLoading = false
+    this.cdr.markForCheck()
   }
 
   private applyTocData(found: any, id: any): void {

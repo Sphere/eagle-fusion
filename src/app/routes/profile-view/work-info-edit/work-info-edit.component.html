@@ -1,8 +1,9 @@
-<div class="content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
+<div class="content" [class.content--compact]="showbackButton">
   <ws-mobile-profile-nav [showbackButton]=" showbackButton" [showLogOutIcon]="showLogOutIcon"></ws-mobile-profile-nav>
   <p class="text-2xl mt-2">{{'Organizational Details' | translate}}</p>
 
-  <form [formGroup]="workInfoForm" class="mt-3">
+  <form [formGroup]="workInfoForm" class="mt-3 profile-form" [class.form-loading]="!profileLoaded"
+    [attr.aria-busy]="!profileLoaded">
     <div>
       <div class="form-group">
         <input type="text" formControlName="organizationName" class="form-control" placeholder="Organization Name"
@@ -27,7 +28,7 @@
       </div>
 
     </div>
-    <button type="submit" (click)="onSubmit(workInfoForm.value)" class="save-btn"
+    <button type="submit" (click)="onSubmit(workInfoForm)" class="save-btn"
       [disabled]="workInfoForm?.invalid">{{'Save' | translate}}</button>
   </form>
   <input type="hidden" i18-value i18-aria-value aria-value="User profile details update successful"

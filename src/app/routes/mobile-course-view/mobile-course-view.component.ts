@@ -35,6 +35,8 @@ export class MobileCourseViewComponent implements OnInit {
   displayStyle = 'none'
   isLoggedIn = false
   imgLoaded = false
+  /** The image failed: keep a plain placeholder instead of the browser broken-image icon. */
+  imgFailed = false
   @Input() programData: any
   @Output() programClick = new EventEmitter()
   constructor(private readonly router: Router,

@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router'
 import { NsWidgetResolver, WidgetBaseComponent } from '@ws-widget/resolver'
 import { EventService, ConfigurationsService, TelemetryService, ValueService, LoggerService } from '@ws-widget/utils'
 import videoJs from 'video.js'
+import { take } from 'rxjs/operators'
 import { ViewerUtilService } from '../../../../../../project/ws/viewer/src/lib/viewer-util.service'
 import { ROOT_WIDGET_CONFIG } from '../collection.config'
 import { IWidgetsPlayerMediaData } from '../_models/player-media.model'
@@ -259,18 +260,20 @@ export class PlayerVideoComponent extends WidgetBaseComponent
   /** Largest gap between two timeupdate ticks that still counts as playback (3x speed ~1s). */
   private static readonly MAX_PLAYBACK_STEP = 3
 
+  /**
+   * On phones, starting playback opens the video full screen. The breakpoint is read once per play:
+   * a standing subscription re-ran on every resize or rotation, gained one more subscriber per play,
+   * and after the page was left called requestFullscreen on the disposed player
+   * ("Invalid target for null#one"). video.js handles the vendor-prefixed fullscreen APIs itself.
+   */
   openFullscreen(player: videoJs.Player): void {
-    this.valueSvc.isXSmall$.subscribe(isXSmall => {
-      if (isXSmall)
-        if (player.requestFullscreen) {
-          player.requestFullscreen()
-        } else if ((player as any).webkitRequestFullscreen) { // Safari
-          (player as any).webkitRequestFullscreen()
-        } else if ((player as any).msRequestFullscreen) { // IE/Edge
-          (player as any).msRequestFullscreen()
-        }
+    this.valueSvc.isXSmall$.pipe(take(1)).subscribe(isXSmall => {
+      if (!isXSmall || player.isDisposed() || player.isFullscreen()) {
+        return
+      }
+      // Rejects when the browser refuses (e.g. no user gesture); playback simply carries on inline.
+      Promise.resolve(player.requestFullscreen()).catch(err => this.logger.warn('[PlayerVideo] fullscreen refused', err))
     })
-
   }
   openPopup(questions: any, videoElement: videoJs.Player, videoId?: string): void {
     const confirmdialog = this.dialog.open(PlayerVideoPopupComponent, {

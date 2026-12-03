@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, Input, OnDestroy, QueryList, ViewChildren, OnChanges, SimpleChanges, signal, computed } from '@angular/core'
+import { Component, OnInit, ElementRef, Input, OnDestroy, QueryList, ViewChildren, OnChanges, SimpleChanges, signal, computed, input } from '@angular/core'
 import { NavigationExtras, Router } from '@angular/router'
 import { uniqBy } from 'lodash-es'
 import { MatDialog } from '@angular/material/dialog'
@@ -40,6 +40,12 @@ export class WebPublicComponent implements OnInit, OnChanges, OnDestroy {
   programIdentifiers: any = []
   featuredCourseIdentifier: any = []
   @Input() userEnrollCourse: any
+  /**
+   * False while the signed-in user's enrolment list is still loading. userEnrollCourse is [] both
+   * before it loads and when the user has no enrolments, so this tells the two apart. Defaults to
+   * true, so pages that do not pass it behave as before.
+   */
+  enrolmentLoaded = input(true)
   @Input() isEkshamata: any
   @Input() configData: any
   @Input() programConfig!: any
@@ -72,6 +78,12 @@ export class WebPublicComponent implements OnInit, OnChanges, OnDestroy {
     }
     if (this.skeletonTimedOut()) {
       return false
+    }
+    // Continue Learning is the first section and is filled from the enrolment list, which usually
+    // lands after the other sections. Showing those first put CNE courses at the top, then Continue
+    // Learning arrived above them and the whole page jumped down (layout shift 0.36 on phones).
+    if (!this.enrolmentLoaded() && this.hasContinueLearningSection()) {
+      return true
     }
     const hasSection = this.uiConfig().some(c => c?.show && c?.data?.length > 0)
     // Sections that are empty but have their own "nothing here yet" message count as content once
@@ -114,6 +126,11 @@ export class WebPublicComponent implements OnInit, OnChanges, OnDestroy {
     private readonly userSvc: WidgetUserService,
   ) {
     this.lang = this.langSvc.getCurrentLanguage()
+  }
+
+  private hasContinueLearningSection(): boolean {
+    const continueLearningConfigId = this.playlistSvc.getPlaylistConfigId('CONTINUE_LEARNING')
+    return !!continueLearningConfigId && this.uiConfig().some(c => c?.show && c?.playlistConfigId === continueLearningConfigId)
   }
 
   private finishLoading(): void {

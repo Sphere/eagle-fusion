@@ -1,5 +1,32 @@
-<div *ngIf="loader" class="mt-20 flex flex-center profile-loader">
-  <mat-spinner diameter="48" class="profile-spinner"></mat-spinner>
+<!-- While the profile loads: the page's own layout as a skeleton instead of a spinner on an empty page.
+     Desktop: profile column (photo, name, menu) beside the details form. Phone: name banner, then the
+     menu rows. Sizes are measured from the loaded page. -->
+<div *ngIf="loader" class="profile-skeleton" aria-hidden="true">
+  <div class="ps-desktop">
+    <div class="ps-side">
+      <div class="ds-skeleton ps-avatar"></div>
+      <div class="ds-skeleton ps-name"></div>
+      <div class="ds-skeleton ps-position"></div>
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+      <div class="ps-menu-row"><div class="ds-skeleton ps-icon"></div><div class="ds-skeleton ps-menu-text"></div></div>
+      }
+      <div class="ds-skeleton ps-pill"></div>
+    </div>
+    <div class="ps-main">
+      <div class="ds-skeleton ps-title"></div>
+      @for (field of [1, 2, 3, 4, 5, 6]; track field) {
+      <div class="ds-skeleton ps-label"></div>
+      <div class="ds-skeleton ps-input"></div>
+      }
+    </div>
+  </div>
+  <div class="ps-mobile">
+    <div class="ds-skeleton ps-banner"></div>
+    <div class="ds-skeleton ps-help"></div>
+    @for (row of [1, 2, 3, 4, 5]; track row) {
+    <div class="ps-row"><div class="ds-skeleton ps-icon"></div><div class="ds-skeleton ps-row-text"></div></div>
+    }
+  </div>
 </div>
 <div class="content profile-dashboard-shell" *ngIf="!loader" [ngStyle]="!showbackButton ? {'display': 'flex' } : {}">
   <ws-mobile-profile-nav *ngIf="!showbackButton" [hidden]="hideData" [navigateTohome]="navigateTohome"

@@ -93,6 +93,8 @@ export class HtmlComponent implements OnInit, OnDestroy {
                   this.discussionForumWidget.widgetData.isDisabled = true
                 }
               }
+              // The container shows the player only once this is set (skeleton until then).
+              this.isFetchingDataComplete = true
             })()
           })
     } else {

@@ -1,15 +1,11 @@
 // ─── Shimmer ─────────────────────────────────────────────────────────────────
 // Percentage-based sweep so the highlight crosses the block at any width. A fixed-px
 // gradient tile is fine for small cards but is invisible on a ~850px wide dialog.
-@keyframes shimmerSlide {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
 
 .shimmer {
-  background: linear-gradient(90deg, #e4e8ee 25%, #cfd5de 50%, #e4e8ee 75%);
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
   background-size: 200% 100%;
-  animation: shimmerSlide 1.4s infinite linear;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   border-radius: 6px;
 }
 

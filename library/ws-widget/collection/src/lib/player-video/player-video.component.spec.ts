@@ -10,7 +10,7 @@ jest.mock('../_services/videojs-util', () => ({
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0))
 
-import { of, throwError } from 'rxjs'
+import { of, Subject, throwError } from 'rxjs'
 import {
   PlayerVideoComponent,
   parseVideoQuestions,
@@ -505,6 +505,7 @@ describe('PlayerVideoComponent', () => {
           handlers[event].push(cb)
         }),
         isDisposed: jest.fn().mockReturnValue(false),
+        isFullscreen: jest.fn().mockReturnValue(false),
         currentTime: jest.fn().mockReturnValue(5),
         pause: jest.fn(),
         play: jest.fn(),
@@ -609,12 +610,46 @@ describe('PlayerVideoComponent', () => {
       expect(fakePlayer.requestFullscreen).toHaveBeenCalled()
     })
 
-    it('openFullscreen uses webkitRequestFullscreen fallback', () => {
-      mockValueSvc.isXSmall$ = of(true)
-      fakePlayer.requestFullscreen = undefined
-      fakePlayer.webkitRequestFullscreen = jest.fn()
+    it('openFullscreen does nothing on wider screens', () => {
+      mockValueSvc.isXSmall$ = of(false)
       component.openFullscreen(fakePlayer)
-      expect(fakePlayer.webkitRequestFullscreen).toHaveBeenCalled()
+      expect(fakePlayer.requestFullscreen).not.toHaveBeenCalled()
+    })
+
+    it('openFullscreen reads the breakpoint once, so later resizes never touch the player', () => {
+      const isXSmall$ = new Subject<boolean>()
+      mockValueSvc.isXSmall$ = isXSmall$
+      component.openFullscreen(fakePlayer)
+      isXSmall$.next(true)
+      expect(fakePlayer.requestFullscreen).toHaveBeenCalledTimes(1)
+      // The page is left and the player disposed; a rotation afterwards must not reach it.
+      fakePlayer.isDisposed.mockReturnValue(true)
+      isXSmall$.next(false)
+      isXSmall$.next(true)
+      expect(fakePlayer.requestFullscreen).toHaveBeenCalledTimes(1)
+      expect(isXSmall$.observed).toBe(false)
+    })
+
+    it('openFullscreen skips a disposed player', () => {
+      mockValueSvc.isXSmall$ = of(true)
+      fakePlayer.isDisposed.mockReturnValue(true)
+      component.openFullscreen(fakePlayer)
+      expect(fakePlayer.requestFullscreen).not.toHaveBeenCalled()
+    })
+
+    it('openFullscreen skips a player that is already full screen', () => {
+      mockValueSvc.isXSmall$ = of(true)
+      fakePlayer.isFullscreen.mockReturnValue(true)
+      component.openFullscreen(fakePlayer)
+      expect(fakePlayer.requestFullscreen).not.toHaveBeenCalled()
+    })
+
+    it('openFullscreen logs, not throws, when the browser refuses full screen', async () => {
+      mockValueSvc.isXSmall$ = of(true)
+      fakePlayer.requestFullscreen.mockReturnValue(Promise.reject(new Error('denied')))
+      component.openFullscreen(fakePlayer)
+      await flushPromises()
+      expect(mockLogger.warn).toHaveBeenCalledWith('[PlayerVideo] fullscreen refused', expect.any(Error))
     })
 
     it('openPopup opens dialog and resumes after close without re-registering', () => {

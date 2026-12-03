@@ -1018,6 +1018,24 @@ describe('MobileProfileDashboardComponent', () => {
       expect(mockLogger.error).toHaveBeenCalled()
     })
 
+    it('treats a 404 (API not deployed here) as no certificates, without the failure banner', () => {
+      component.competencyCertificates = [{ identifier: 'old', name: 'old' }]
+      mockContentSvc.fetchCompetencyCertificateStatus.mockReturnValue(throwError(() => ({ status: 404 })))
+      component.loadCompetencyCertificates()
+      expect(component.competencyCertificates).toEqual([])
+      expect(component.competencyCertificatesFailed).toBe(false)
+      expect(component.isCompetencyLoading).toBe(false)
+      expect(mockLogger.error).not.toHaveBeenCalled()
+      expect(mockLogger.warn).toHaveBeenCalled()
+    })
+
+    it('still flags a failure for server errors, so Retry is offered', () => {
+      mockContentSvc.fetchCompetencyCertificateStatus.mockReturnValue(throwError(() => ({ status: 502 })))
+      component.loadCompetencyCertificates()
+      expect(component.competencyCertificatesFailed).toBe(true)
+      expect(mockLogger.error).toHaveBeenCalled()
+    })
+
     it('does not call the API without a userId', () => {
       mockConfigSvc.userProfile = null
       component.loadCompetencyCertificates()

@@ -75,10 +75,18 @@
           </viewer-question>
         </ng-container>
         <mat-card class="margin-bottom-m margin-top-m" *ngIf="viewState === 'review' || viewState === 'answer'">
-          <div class="margin-m" *ngIf="fetchingResultsStatus === 'fetching'">
-            <div class="flex flex-center">
-              <mat-spinner></mat-spinner>
+          <!-- Result card in its final shape (heading, four score tiles, score line) while it is scored. -->
+          <div class="quiz-result-skeleton" *ngIf="fetchingResultsStatus === 'fetching'" aria-busy="true">
+            <span class="ds-skeleton quiz-skel-heading" aria-hidden="true"></span>
+            <div class="flex flex-wrapped flex-center" aria-hidden="true">
+              @for (tile of [0, 1, 2, 3]; track tile) {
+              <div class="card-section quiz-skel-tile">
+                <span class="ds-skeleton quiz-skel-number"></span>
+                <span class="ds-skeleton quiz-skel-label"></span>
+              </div>
+              }
             </div>
+            <span class="ds-skeleton quiz-skel-score" aria-hidden="true"></span>
           </div>
           <h2 class="mat-title" *ngIf="fetchingResultsStatus === 'error'">
             {{"Unable to Submit" | translate}}

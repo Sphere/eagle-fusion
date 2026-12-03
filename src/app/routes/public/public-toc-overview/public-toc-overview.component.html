@@ -1,6 +1,19 @@
 <!-- <ng-template wsAppAppTocOverview></ng-template> -->
 <div class="flex flex-between flex-wrapped mt-4">
   <div class="meta-section">
+    <!-- While the course loads: the Summary and Description sections as skeletons -->
+    @if (loading && !tocData) {
+    <div aria-hidden="true">
+      @for (lines of [[96, 88, 60], [96, 92, 94, 90, 70]]; track $index) {
+      <div class="unit-meta-item toc-sk-section">
+        <div class="ds-skeleton toc-sk-heading"></div>
+        @for (width of lines; track $index) {
+        <div class="ds-skeleton toc-sk-line" [style.width.%]="width"></div>
+        }
+      </div>
+      }
+    </div>
+    }
     <!-- Description : Conditional : If not shown here, will be shown over banner -->
     <div *ngIf="
         tocConfig?.overview?.description?.enabled &&
@@ -49,7 +62,9 @@
       </div>
     </ng-template>
 
-    <ng-container *ngIf="currentLicenseData">
+    <!-- Waits for the course: drawn under the loading skeleton, it was pushed down the page when the
+         description arrived above it. -->
+    <ng-container *ngIf="currentLicenseData && !(loading && !tocData)">
       <ws-public-license [currentLicenseData]="currentLicenseData"></ws-public-license>
     </ng-container>
 

@@ -44,10 +44,28 @@ export class YourLocationComponent implements OnInit {
     this.aboutYouForm = new UntypedFormGroup({
       dob: new UntypedFormControl(),
       country: new UntypedFormControl(),
-      distict: new UntypedFormControl(),
-      state: new UntypedFormControl(),
+      // State and district open only once India is chosen (see setLocationEnabled).
+      distict: new UntypedFormControl({ value: null, disabled: true }),
+      state: new UntypedFormControl({ value: null, disabled: true }),
       countryCode: new UntypedFormControl(),
     })
+  }
+
+  /**
+   * Disabled state lives on the controls: a [disabled] binding next to formControlName is ignored by
+   * the forms directive (it only logs a console warning) and leaves the model out of step with the UI.
+   */
+  private setLocationEnabled(enabled: boolean) {
+    this.selectDisable = !enabled
+    for (const key of ['state', 'distict']) {
+      const control = this.aboutYouForm.controls[key]
+      if (enabled) {
+        control.enable()
+      } else {
+        control.setValue(null)
+        control.disable()
+      }
+    }
   }
 
   ngOnInit() {
@@ -67,11 +85,9 @@ export class YourLocationComponent implements OnInit {
       this.http.get(this.stateUrl).subscribe((data: any) => {
         this.states = data.states
       })
-      this.selectDisable = false
+      this.setLocationEnabled(true)
     } else {
-      this.selectDisable = true
-      this.aboutYouForm.controls.state.setValue(null)
-      this.aboutYouForm.controls.distict.setValue(null)
+      this.setLocationEnabled(false)
     }
     this.disableNextBtn()
   }

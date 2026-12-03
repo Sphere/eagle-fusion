@@ -202,6 +202,76 @@ label {
   margin: 0 0 1.5rem;
   border: .0625rem solid var(--gray-200);
   border-radius: .25rem;
+
+  // Until the image has loaded it has no height; hold an A4-landscape box (the certificate format)
+  // with the shared shimmer so the card does not grow under the reader.
+  &.is-loading {
+    aspect-ratio: 297 / 210;
+    background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+    background-size: 200% 100%;
+    animation: ds-skeleton-shimmer 1.4s linear infinite;
+  }
+}
+
+// Verifying a QR id: placeholder in the verified card's shape and sizes (badge 4.5rem, name
+// 1.875rem line, 18px text lines, A4-landscape certificate image).
+.cert-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.cert-skeleton-badge {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: .75rem;
+  border-radius: 50%;
+}
+
+.cert-skeleton-status {
+  margin: 0 0 1rem;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--theme-text-soft, #5f6b7a);
+}
+
+.cert-skeleton-line {
+  width: 85%;
+  height: .75rem;
+  margin: .1875rem 0 .375rem;
+  border-radius: .25rem;
+
+  &--short {
+    width: 45%;
+  }
+
+  &--mid {
+    width: 65%;
+  }
+}
+
+.cert-skeleton-name {
+  width: 70%;
+  height: 1.375rem;
+  margin: .75rem 0 1.5rem;
+  border-radius: .25rem;
+}
+
+.cert-skeleton-image {
+  width: 100%;
+  aspect-ratio: 297 / 210;
+  margin-top: .875rem;
+  border-radius: .25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-certificatePage .sb-certificatePage-image.is-loading {
+    animation: none;
+  }
 }
 
 .sb-certificatePage .sb-certificatePage-invalid {

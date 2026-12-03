@@ -1,39 +1,21 @@
 <!-- ── Shimmer skeleton ───────────────────────────────────────────────────────
-     Shown while ORG_CONFIG is being resolved. Mirrors the real page layout:
-     banner → floating logo → org name + about lines → filter pills → course cards.
+     Shown while ORG_CONFIG is being resolved. Same shape, sizes and colours as the real page and as
+     the org startup skeleton in index.html (banner → name + about → stats → filter pills → cards),
+     so going from one to the other, or to the page, does not move anything.
      isLoading is set true in resetOrgState() and false once currentOrgData resolves. -->
-<div *ngIf="isLoading" class="org-shimmer-wrapper">
-
-  <!-- Banner placeholder -->
+<div *ngIf="isLoading" class="org-shimmer-wrapper" aria-hidden="true">
   <div class="shimmer org-shimmer-banner"></div>
-
-  <!-- Floating logo placeholder (overlaps banner bottom-left like the real logo) -->
-  <div class="shimmer org-shimmer-logo"></div>
-
-  <!-- Org name + about text lines -->
   <div class="org-shimmer-text-block">
     <div class="shimmer org-shimmer-line org-shimmer-name"></div>
     <div class="shimmer org-shimmer-line org-shimmer-about-1"></div>
     <div class="shimmer org-shimmer-line org-shimmer-about-2"></div>
-
-    <!-- Language filter pills -->
     <div class="org-shimmer-pills">
-      <div class="shimmer org-shimmer-pill"></div>
-      <div class="shimmer org-shimmer-pill"></div>
-      <div class="shimmer org-shimmer-pill"></div>
+      <div class="shimmer org-shimmer-pill" *ngFor="let pill of [1, 2, 3]"></div>
     </div>
-  </div>
-
-  <!-- Course card row shimmers (3 rows to match typical CNE sections) -->
-  <div class="org-shimmer-section" *ngFor="let row of [1, 2, 3]">
-    <!-- Section header line -->
-    <div class="shimmer org-shimmer-line org-shimmer-section-header"></div>
-    <!-- Card row -->
     <div class="org-shimmer-card-row">
       <div class="shimmer org-shimmer-card" *ngFor="let card of [1, 2, 3]"></div>
     </div>
   </div>
-
   <!-- Bottom spacer on mobile so content clears the fixed nav bar -->
   <div *ngIf="isMobile" style="height: 80px;"></div>
 </div>
@@ -91,6 +73,11 @@
       <p class="org-name mb-0">{{ currentOrgData.sourceName }}</p>
       <p class="org-desc mb-1" [innerHTML]="formattedAbout"></p>
 
+      <!-- While a section is still loading its courses the stats line keeps its height (skeleton chip),
+           so the language filter below does not jump down when the count arrives. -->
+      <div class="org-details-block" *ngIf="totalCourseCount === 0 && sectionsLoading" aria-hidden="true">
+        <div class="org-details org-details-skeleton shimmer"></div>
+      </div>
       <div class="org-details-block" *ngIf="totalCourseCount > 0">
         <div class="org-details" *ngIf="orgUserCourseEnrolled > 0">
           <img alt="icon" src="/fusion-assets/icons/ion_people-sharp.svg">
@@ -125,7 +112,7 @@
        are driven by ORG_CONFIG.sources[i].sections[]. No hardcoded strategy branches.
        Each section's title, card config, limit, and button labels come from the Form API. -->
     <div class="course-container py-1 px-4" *ngFor="let section of orgSections; let i = index">
-      <section class="mt-4 view-all-course-container" *ngIf="section.courses?.length > 0">
+      <section class="mt-4 view-all-course-container" *ngIf="section.courses?.length > 0 || section.loading">
 
         <!-- Section header -->
         <div class="mb-4 line-label heading-line-yellow flex scroller-container">
@@ -138,8 +125,14 @@
           </div>
         </div>
 
+        <!-- Courses still loading (tagSearch): skeleton cards the size of the real ones -->
+        <div class="mt-4 course-body" *ngIf="section.loading && !section.courses?.length" aria-hidden="true">
+          <div class="card-standard-container mb-6 org-card-skeleton shimmer" *ngFor="let card of skeletonCards(section)">
+          </div>
+        </div>
+
         <!-- Empty state when language filter returns no results -->
-        <div *ngIf="getFilteredSectionCourses(section.courses)?.length === 0" class="lang-empty-state">
+        <div *ngIf="!section.loading && getFilteredSectionCourses(section.courses)?.length === 0" class="lang-empty-state">
           {{ 'No courses available in the selected language' | translate }}
         </div>
 

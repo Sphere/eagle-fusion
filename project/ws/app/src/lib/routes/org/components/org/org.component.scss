@@ -2,20 +2,21 @@
 @use 'ws-mixins';
 
 // ── Shimmer skeleton ──────────────────────────────────────────────────────────
-// Mirrors the org page layout: banner → logo → text block → course card rows.
-// The .shimmer base class provides the sweeping gradient animation.
-// All measurements match the real elements so there's no layout jump on load.
+// Mirrors the org page layout: banner → name + about → stats → filter pills → course cards.
+// Sizes are measured from the real page and match the org startup skeleton in index.html,
+// so neither hand-over (startup skeleton → this → page) moves anything.
 
-@keyframes shimmerSlide {
-  0%   { background-position: -600px 0; }
-  100% { background-position:  600px 0; }
-}
-
+// Same colours and sweep as .ds-skeleton and the startup skeleton (design-tokens.scss), so the
+// placeholder does not change colour when one hands over to the next. Dark mode comes from the tokens.
 .shimmer {
-  background: linear-gradient(90deg, #ececec 0px, #d8d8d8 150px, #ececec 300px);
-  background-size: 600px 100%;
-  animation: shimmerSlide 1.4s infinite linear;
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   border-radius: 6px;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 .org-shimmer-wrapper {
@@ -23,30 +24,20 @@
   overflow: hidden;
 }
 
-// Banner — same height as the real banner image
+// Banner — same height as the real banner (.banner / .default-banner)
 .org-shimmer-banner {
   width: 100%;
   height: 220px;
   border-radius: 0;
 
   @include ws-mixins.breakpoint-xs {
-    height: 130px;
+    height: 300px;
   }
 }
 
-// Circular logo — floats over the bottom-left of the banner, same size as .org-logo
-.org-shimmer-logo {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  margin: -40px 0 0 16px;  // pull up so it overlaps the banner bottom edge
-  position: relative;
-  z-index: 1;
-}
-
-// Text lines block (name, about, filter pills)
+// Text lines block (name, about, filter pills, cards)
 .org-shimmer-text-block {
-  padding: 12px 16px 0;
+  padding: 4px 24px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -57,21 +48,21 @@
   border-radius: 4px;
 }
 
-.org-shimmer-name    { width: 55%; height: 18px; }
-.org-shimmer-about-1 { width: 90%; height: 12px; }
-.org-shimmer-about-2 { width: 70%; height: 12px; }
+.org-shimmer-name    { width: min(320px, 70%); height: 26px; margin-top: 12px; }
+.org-shimmer-about-1 { width: 40%; height: 12px; }
+.org-shimmer-about-2 { width: 25%; height: 12px; }
 
-// Language filter pill shimmers
+// Language filter pill shimmers (.filter-btn is 88x38)
 .org-shimmer-pills {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .org-shimmer-pill {
-  width: 70px;
-  height: 32px;
-  border-radius: 20px;
+  width: 88px;
+  height: 38px;
+  border-radius: 999px;
 }
 
 .banner-container {
@@ -93,19 +84,15 @@
 }
 
 // Banner image shimmer — sits on top of the real <img> until (load) fires.
-// Matches .banner height; position:absolute inside .banner-container.
+// Fills the banner section, whose height the real <img> (fixed 220px) already holds.
 .org-shimmer-banner-img {
   width: 100%;
-  height: 220px;
+  height: 100%;
   border-radius: 0;
   position: absolute;
   top: 0;
   left: 0;
   z-index: 1;
-
-  @include ws-mixins.breakpoint-xs {
-    height: 130px;
-  }
 }
 
 // Logo shimmer — fills .image-outer completely.
@@ -126,36 +113,47 @@
   opacity: 0;
 }
 
-// Course section rows (one per CNE group)
-.org-shimmer-section {
-  padding: 16px 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.org-shimmer-section-header {
-  width: 40%;
-  height: 14px;
-}
-
-// Horizontal row of card placeholders
+// Row of course-card placeholders, the size of the real cards (.card-standard-container)
 .org-shimmer-card-row {
-  display: flex;
-  gap: 12px;
-  overflow: hidden;  // hide overflow so it looks like a scroll container
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 293px);
+  gap: 32px;
+  margin-top: 36px;
+
+  @include ws-mixins.breakpoint-xs {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    margin-top: 30px;
+  }
 }
 
 .org-shimmer-card {
-  flex-shrink: 0;
-  width: 140px;
-  height: 120px;
-  border-radius: 8px;
+  height: 195px;
+  border-radius: 9px;
 
   @include ws-mixins.breakpoint-xs {
-    width: 120px;
-    height: 100px;
+    height: 173px;
   }
+}
+
+// A section whose courses are still loading: card placeholders the size of the real cards.
+// .card-standard-container sets its own background and shadow with !important.
+.card-standard-container.org-card-skeleton {
+  height: 195px;
+  box-shadow: none !important;
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%) !important;
+  background-size: 200% 100% !important;
+
+  @include ws-mixins.breakpoint-xs {
+    height: 173px;
+  }
+}
+
+// Stats line placeholder: one line of .org-details, same height and bottom margin
+.org-details.org-details-skeleton {
+  width: 160px;
+  height: 19px;
+  border-radius: 4px;
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -327,6 +325,7 @@ align-items: center;
   .card-img {
     width: 115.597px;
     height: 68.606px;
+    background: var(--ds-skeleton-base);  // until the image has loaded
     /* max-height: 148px; */
     display: block;
     object-fit: contain;
@@ -996,9 +995,7 @@ letter-spacing: -2%;
   }
 }
 
-.dark-theme .shimmer {
-  background: linear-gradient(90deg, var(--theme-bg) 0px, var(--theme-app-background) 150px, var(--theme-surface) 300px) !important;
-}
+// Dark mode: .shimmer reads the --ds-skeleton-* tokens, which switch with the theme.
 
 
 .lang-empty-state {

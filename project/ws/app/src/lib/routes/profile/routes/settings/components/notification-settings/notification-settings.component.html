@@ -1,7 +1,13 @@
 <h1>Notification Settings</h1>
 <h4>Notifications you receive on modes other than the application.</h4>
-<div *ngIf="notificationsFetchStatus === 'fetching'" class="mt-4 text-center">
-  <mat-spinner></mat-spinner>
+<!-- Collapsed group rows in the card's own shape while the settings load. -->
+<div *ngIf="notificationsFetchStatus === 'fetching'" class="notifications-container mat-card" aria-busy="true">
+  @for (row of [0, 1, 2, 3]; track row) {
+  <div class="group-name-container" aria-hidden="true">
+    <span class="ds-skeleton settings-skel-name"></span>
+    <span class="ds-skeleton settings-skel-toggle"></span>
+  </div>
+  }
 </div>
 <h2 *ngIf="notificationsFetchStatus === 'error'" class="ws-mat-primary-text text-center margin-top-l">
   Unable to fetch notification settings. Please try after sometime.

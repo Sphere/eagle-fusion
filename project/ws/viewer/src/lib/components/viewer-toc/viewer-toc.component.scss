@@ -384,3 +384,46 @@ a.disabled {
 img {
   filter: var(--theme-icon-filter);
 }
+
+// Placeholder for the module/lesson tree while the course hierarchy loads.
+.toc-skeleton {
+  margin: 0;
+  padding: 12px 12px 0;
+  list-style: none;
+}
+
+.toc-skeleton-module {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+.toc-skeleton-title {
+  width: 80%;
+  height: 18px;
+}
+
+.toc-skeleton-duration {
+  width: 30%;
+  height: 12px;
+  margin-bottom: 4px;
+}
+
+.toc-skeleton-lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 6px 12px;
+}
+
+.toc-skeleton-icon {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.toc-skeleton-lesson-title {
+  flex: 1;
+  height: 14px;
+}

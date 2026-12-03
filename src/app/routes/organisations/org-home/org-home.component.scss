@@ -2355,6 +2355,29 @@ button.all-courses:focus {
         display: block;
         width: 100%;
         border-radius: 0;
+        background: var(--ds-skeleton-base);  // until the image has loaded
+    }
+
+    // Loading tiles (before the course search answers): same card box, 7:4 image and one title line.
+    .org-tile-skeleton {
+        display: flex;
+        flex-direction: column;
+        border-radius: 14px;
+        background: var(--theme-surface, #fff);
+        box-shadow: var(--ds-elevation-1);
+        overflow: hidden;
+    }
+
+    .org-tile-skeleton-img {
+        aspect-ratio: 7 / 4;
+        border-radius: 0;
+    }
+
+    .org-tile-skeleton-title {
+        height: 21px;  // one h5 line (15px x 1.4)
+        margin: 10px 12px;
+        width: 70%;
+        border-radius: 4px;
     }
 
     // Relative (not absolute) so it sits under the image; z-index keeps it above the hover zoom.

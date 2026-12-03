@@ -265,3 +265,43 @@
 h3 {
   color: var(--theme-text)
 }
+
+// ── Loading skeleton ─────────────────────────────────────────────────────────
+// Bars sit inside the real .title / .subtitle / .details boxes and fill exactly one line of each.
+// The space around a bar is padding (shimmer painted on the content box only), not margin: margins
+// collapse through the parent boxes and left the skeleton banner 26px shorter than the real one.
+.toc-sk-bar {
+  display: block;
+  border-radius: 6px;
+  background-clip: content-box;
+}
+
+.toc-sk-title {
+  width: min(560px, 70%);
+  height: 38px;   // the 38px line
+  padding: 6px 0; // -> a 26px bar
+  box-sizing: border-box;
+}
+
+// Course names wrap to two lines on phones: hold the second line there only.
+.toc-sk-title-2 {
+  display: none;
+  width: 45%;
+
+  @include ws-mixins.breakpoint-xs {
+    display: block;
+  }
+}
+
+.toc-sk-subtitle {
+  width: min(360px, 45%);
+  height: 24px;   // the 24px line
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+
+.toc-sk-detail {
+  height: 20px;   // the 20px line
+  padding: 3px 0;
+  box-sizing: border-box;
+}

@@ -72,9 +72,23 @@
 
 <!-- Loading Template -->
 <ng-template #Loading>
-  <div *ngIf="!isErrorOccurred" class="flex flex-center">
-    <mat-spinner></mat-spinner>
-  </div>
+  <!-- Module/lesson rows in the tree's shape instead of a centred spinner. -->
+  @if (!isErrorOccurred) {
+  <ul class="toc-skeleton" aria-busy="true">
+    @for (module of [0, 1]; track module) {
+    <li class="toc-skeleton-module" aria-hidden="true">
+      <span class="ds-skeleton toc-skeleton-title"></span>
+      <span class="ds-skeleton toc-skeleton-duration"></span>
+      @for (lesson of [0, 1, 2]; track lesson) {
+      <span class="toc-skeleton-lesson">
+        <span class="ds-skeleton toc-skeleton-icon"></span>
+        <span class="ds-skeleton toc-skeleton-lesson-title"></span>
+      </span>
+      }
+    </li>
+    }
+  </ul>
+  }
   <div *ngIf="isErrorOccurred" class="flex flex-center">
     <h2 class="mat-sub-heading">
       {{"Unsupported Collection Type" | translate }}

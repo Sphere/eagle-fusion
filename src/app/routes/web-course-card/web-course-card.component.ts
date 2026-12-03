@@ -19,6 +19,8 @@ import { LoggerService, TelemetryService } from '../../../../library/ws-widget/u
 export class WebCourseCardComponent implements OnInit {
   isUserLoggedIn = false
   imgLoaded = false
+  /** The image failed: keep a plain placeholder instead of the browser broken-image icon. */
+  imgFailed = false
   imgMiniLoaded = false
   @Input() widgetData!: any
   @Input() cnePoints: any = false

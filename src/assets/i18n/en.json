@@ -1058,6 +1058,7 @@
   "CERT_VERIFY_VERIFIED": "Verified certificate",
   "CERT_VERIFY_INVALID_TITLE": "This certificate could not be verified",
   "CERT_VERIFY_INVALID_DESC": "Make sure you scanned the QR code printed on the certificate. If the problem continues, contact the organisation that issued it.",
+  "CERT_VERIFYING": "Verifying certificate…",
   "X_STANDARD": "Class X",
   "XII_STANDARD": "Class XII",
   "GRADUATE": "Graduate",

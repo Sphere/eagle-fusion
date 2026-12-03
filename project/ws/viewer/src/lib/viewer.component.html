@@ -58,9 +58,7 @@
             </mat-card>
           </div>
         </section>
-        <section *ngIf="status === 'pending'">
-          <mat-spinner></mat-spinner>
-        </section>
+        <section *ngIf="status === 'pending'" class="player-skeleton ds-skeleton" aria-hidden="true"></section>
         <router-outlet (activate)="getContentData($event)"></router-outlet>
 
       </mat-sidenav-content>
