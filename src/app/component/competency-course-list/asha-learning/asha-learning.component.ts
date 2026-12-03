@@ -98,17 +98,32 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     return { highestLevelEntries, label }
   }
 
+  // Router query params stringify an array with String(), so `levels` ([{ competencyId, level, course }])
+  // would reach the URL as ["[object Object]", ...] and the course mapping would be lost for good.
+  // Send it as one JSON string instead (SelfAssessmentGuard reads it back as-is). Built as a new
+  // object so `data.levels` stays a real array for the course lookups in this component.
+  selfAssessmentQueryParams(data: any): any {
+    if (!data || data.levels === undefined || data.levels === null || typeof data.levels === 'string') {
+      return data
+    }
+    return { ...data, levels: JSON.stringify(data.levels) }
+  }
+
+  private navigateToSelfAssessment(data: any): void {
+    this.router.navigate(['/app/user/self-assessment'], { queryParams: this.selfAssessmentQueryParams(data) })
+  }
+
   startSelfAssesment(data: any, event: Event) {
     event.stopPropagation()
     this.contentSvc.setAshaCardData(data)
     if (this.isAdminGrantedProgress()) {
-      this.router.navigate(['/app/user/self-assessment'], { queryParams: data })
+      this.navigateToSelfAssessment(data)
       return
     }
 
     const earnedProgress = this.getEarnedProgress()
     if (!data?.progress?.length) {
-      this.router.navigate(['/app/user/self-assessment'], { queryParams: data })
+      this.navigateToSelfAssessment(data)
       return
     }
     this.continueAshaProgress(data, earnedProgress)
@@ -136,7 +151,7 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     )
 
     if (contentType === 'selfAssessment' && passFailStatus === 'Pass' && !hasCourseProgress) {
-      this.router.navigate(['/app/user/self-assessment'], { queryParams: data })
+      this.navigateToSelfAssessment(data)
       return
     }
     this.startNextLevelCourse(data, nextIncompleteLevel)
@@ -170,7 +185,7 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     if (!identifier) {
       // No course mapped to this level — self-assessment only. Don't search for a course that
       // doesn't exist (an empty identifier would 400 the search).
-      this.router.navigate(['/app/user/self-assessment'], { queryParams: data })
+      this.navigateToSelfAssessment(data)
       return
     }
 

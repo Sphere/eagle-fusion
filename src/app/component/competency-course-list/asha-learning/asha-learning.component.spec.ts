@@ -2,6 +2,7 @@ jest.mock('../../../../../library/ws-widget/collection/src/public-api', () => ({
   WidgetContentService: class {},
 }))
 
+import { DefaultUrlSerializer } from '@angular/router'
 import { of } from 'rxjs'
 import { AshaLearningComponent } from './asha-learning.component'
 
@@ -155,6 +156,40 @@ describe('AshaLearningComponent', () => {
     })
   })
 
+  describe('levels in the self-assessment query params', () => {
+    // Round-trips through Angular's real URL serializer, which is what destroyed the array before.
+    const throughUrl = (queryParams: any) => {
+      const serializer = new DefaultUrlSerializer()
+      const tree = serializer.parse('/app/user/self-assessment')
+      tree.queryParams = queryParams
+      return serializer.parse(serializer.serialize(tree)).queryParams
+    }
+
+    it('keeps every level object (with its course) intact after navigation and read-back', () => {
+      const data = buildData([], { levels: [1, 2, 3].map(level => ({ competencyId: 7, level, course: [{ lang: 'en', id: `do_${level}` }] })) })
+      const original = JSON.parse(JSON.stringify(data.levels))
+      comp.ashaData = data
+      comp.startSelfAssesment(data, { stopPropagation: jest.fn() } as any)
+      const sent = mockRouter.navigate.mock.calls[0][1].queryParams
+      expect(typeof sent.levels).toBe('string')
+      const readBack = throughUrl(sent).levels
+      expect(JSON.parse(readBack)).toEqual(original)
+      expect(readBack).not.toContain('[object Object]')
+    })
+
+    it('does not mutate the original data', () => {
+      const data = buildData()
+      comp.startSelfAssesment(data, { stopPropagation: jest.fn() } as any)
+      expect(Array.isArray(data.levels)).toBe(true)
+      expect(data.levels[0]).toEqual({ competencyId: 1, level: 1, course: 'course-1' })
+    })
+
+    it('does not double-encode an already stringified levels value or invent one when absent', () => {
+      expect(comp.selfAssessmentQueryParams({ levels: '[{"level":1}]' }).levels).toBe('[{"level":1}]')
+      expect('levels' in comp.selfAssessmentQueryParams({ competencyID: '1' })).toBe(false)
+    })
+  })
+
   describe('startSelfAssesment', () => {
     const makeEvent = () => ({ stopPropagation: jest.fn() }) as any
 
@@ -171,20 +206,20 @@ describe('AshaLearningComponent', () => {
       const data = buildData(adminProgress)
       comp.ashaData = data
       comp.startSelfAssesment(data, makeEvent())
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: data })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
     })
 
     it('navigates to the self assessment when there is no progress', () => {
       const data = buildData()
       comp.startSelfAssesment(data, makeEvent())
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: data })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
     })
 
     it('navigates to the self assessment after a passed assessment with no course progress', () => {
       const data = buildData([{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' }])
       comp.ashaData = data
       comp.startSelfAssesment(data, makeEvent())
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: data })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
     })
 
     it('fetches and navigates to the next incomplete level course after a passed course', () => {
@@ -239,7 +274,7 @@ describe('AshaLearningComponent', () => {
       comp.ashaData = data
       comp.startSelfAssesment(data, makeEvent())
       expect(mockContentSvc.getFilteredCourseSearchResults).not.toHaveBeenCalled()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: data })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
     })
 
     it('goes to the self assessment for a competency with no levels at all', () => {
@@ -247,7 +282,7 @@ describe('AshaLearningComponent', () => {
       comp.ashaData = data
       comp.startSelfAssesment(data, makeEvent())
       expect(mockContentSvc.getFilteredCourseSearchResults).not.toHaveBeenCalled()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: data })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
     })
   })
 
