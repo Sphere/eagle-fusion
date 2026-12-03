@@ -328,7 +328,8 @@ export class MobileDashboardService {
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key)!.push(p)
     }
-    const latest = (list: ProgressRecord[]) => list.reduce((a, b) => (stamp(b) > stamp(a) ? b : a))
+    // Every group has at least one record, so list[0] is a safe seed; ties still keep the earlier one
+    const latest = (list: ProgressRecord[]) => list.reduce((a, b) => (stamp(b) > stamp(a) ? b : a), list[0])
     return Array.from(groups.values()).map(list => {
       const real = list.filter(isReal)
       const pool = real.length ? real : list

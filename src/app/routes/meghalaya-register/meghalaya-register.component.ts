@@ -128,12 +128,12 @@ export const tidy = (value: unknown) => String(value ?? '').trim().replace(/\s+/
 export function ageOn(isoDate: string, today = new Date()): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate || '')
   if (!match) {
-    return NaN
+    return Number.NaN
   }
   const [year, month, day] = [+match[1], +match[2], +match[3]]
   const date = new Date(year, month - 1, day)
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-    return NaN
+    return Number.NaN
   }
   let age = today.getFullYear() - year
   if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) {
