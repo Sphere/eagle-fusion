@@ -1,6 +1,8 @@
 import { Component, Inject, OnInit } from '@angular/core'
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog'
 import { LoggerService } from '../../../../library/ws-widget/utils/src/public-api'
+import { PlaylistService } from '../../services/playlist.service'
+import { DEFAULT_LANGUAGE_OPTIONS } from '../../services/language.service'
 
 @Component({
     standalone: false,
@@ -11,18 +13,21 @@ import { LoggerService } from '../../../../library/ws-widget/utils/src/public-ap
 })
 export class LanguageDialogComponent implements OnInit {
 
-  preferredLanguageList: any[] = [{ id: 'en', lang: 'English' }, { id: 'hi', lang: 'हिंदी' }]
+  preferredLanguageList: any[] = []
   languageCheckbox = false
   preferredLanguage = ''
 
   constructor(
     public dialogRef: MatDialogRef<LanguageDialogComponent>,
     private readonly logger: LoggerService,
-    @Inject(MAT_DIALOG_DATA) public selectedData: any
+    @Inject(MAT_DIALOG_DATA) public selectedData: any,
+    private readonly playlistSvc?: PlaylistService,
   ) {
   }
 
   ngOnInit() {
+    const options = this.playlistSvc?.languageOptions() ?? DEFAULT_LANGUAGE_OPTIONS
+    this.preferredLanguageList = options.map(option => ({ id: option.code, lang: option.name }))
     this.preferredLanguage = this.selectedData.selected
     this.languageCheckbox = this.selectedData.checkbox
   }

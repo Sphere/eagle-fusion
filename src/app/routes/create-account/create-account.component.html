@@ -42,17 +42,13 @@
             <mat-radio-group class="flex flex-col radio" [(ngModel)]="preferredLanguage"
               [ngModelOptions]="{ standalone: true }" aria-label="Language selection">
 
-              <mat-radio-button class="line-bottom radioButton my-3" value="en"
-                [ngClass]="{ 'checked mat-radio-checked': preferredLanguage === 'en' }"
-                (change)="preferredLanguageChange('en')">
-                {{ 'English' | translate }}
-              </mat-radio-button>
-
-              <mat-radio-button class="line-bottom radioButton" value="hi"
-                [ngClass]="{ 'checked mat-radio-checked': preferredLanguage === 'hi' }"
-                (change)="preferredLanguageChange('hi')">
-                {{ 'हिंदी' | translate }}
-              </mat-radio-button>
+              @for (language of preferredLanguageList; track language.id; let first = $first) {
+                <mat-radio-button class="line-bottom radioButton" [class.my-3]="first" [value]="language.id"
+                  [ngClass]="{ 'checked mat-radio-checked': preferredLanguage === language.id }"
+                  (change)="preferredLanguageChange(language.id)">
+                  {{ language.lang | translate }}
+                </mat-radio-button>
+              }
             </mat-radio-group>
 
             <div class="next-btn-div">

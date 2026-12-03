@@ -60,8 +60,7 @@ export class LoginResolverService {
           if (k === 'widget:layout::gridLayout' || k === 'widget:layout::linearLayout' || k === 'widget:slider::sliderBanners'
             || k === 'widget:contentStrip::contentStripMultiple' || k === 'widget:card::cardContent'
             || k === 'widget:actionButton::actionButtonCatalog'
-            || k === 'widget:tree::treeCatalog' ||
-            k === 'widget:actionButton::buttonFeature' || k === 'widget:card::cardBreadcrumb') {
+            || k === 'widget:tree::treeCatalog' || k === 'widget:card::cardBreadcrumb') {
             registrationConfig.set(k, u)
           }
         })

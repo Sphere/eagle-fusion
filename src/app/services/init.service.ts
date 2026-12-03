@@ -23,6 +23,8 @@ import { AuthKeycloakService } from 'library/ws-widget/utils/src/lib/services/au
 import { UserDataCacheService } from './user-data-cache.service'
 import { ConfigCacheService } from './config-cache.service'
 import { S3_END_POINTS, API_END_POINTS } from '../constants/apiConstants'
+import { localizedAssetPath } from './language.service'
+import { firstValueFrom } from 'rxjs'
 
 interface IFeaturePermissionConfigs {
   [id: string]: Omit<NsWidgetResolver.IPermissions, 'feature'>
@@ -413,21 +415,18 @@ export class InitService {
 
   private async fetchAppsConfig(): Promise<NsAppsConfig.IAppsConfig> {
     try {
-      let local: any
-      // Language is managed via LanguageService and ngx-translate
-      // Get language from user preferences or localStorage
-      if (this.configSvc.unMappedUser && this.configSvc.unMappedUser!.profileDetails && this.configSvc.unMappedUser!.profileDetails!.preferences && this.configSvc.unMappedUser!.profileDetails!.preferences!.language !== undefined) {
-        local = this.configSvc.unMappedUser.profileDetails.preferences.language === 'hi' ? 'hi' : ''
-      } else {
-        local = localStorage.getItem('language') === 'hi' ? 'hi' : ''
-      }
-
-      const url = local === 'hi' ? `fusion-assets/files/apps.hi.json` : `fusion-assets/files/apps.json`
+      // Language comes from the user's saved preference, else the one LanguageService stored.
+      // apps.<lang>.json holds the translated button names; fall back to apps.json when a
+      // language has no variant yet.
+      const local = this.configSvc.unMappedUser?.profileDetails?.preferences?.language ?? localStorage.getItem('language')
+      const baseUrl = 'fusion-assets/files/apps.json'
+      const url = localizedAssetPath(baseUrl, local)
       this.logger.log(local, 'local', url)
-      const appsConfig = await this.http
-        .get<NsAppsConfig.IAppsConfig>(`${url}`, { responseType: 'json' })
-        .toPromise()
-        .catch(() => ({ features: {}, groups: [], tourGuide: {} } as NsAppsConfig.IAppsConfig))
+      const empty = { features: {}, groups: [], tourGuide: {} } as NsAppsConfig.IAppsConfig
+      const appsConfig = await firstValueFrom(this.http.get<NsAppsConfig.IAppsConfig>(url, { responseType: 'json' }))
+        .catch(() => (url === baseUrl
+          ? empty
+          : firstValueFrom(this.http.get<NsAppsConfig.IAppsConfig>(baseUrl, { responseType: 'json' })).catch(() => empty)))
       return appsConfig
     } catch (err) {
       this.logger.error('Error fetching apps config:', err)
@@ -621,9 +620,6 @@ export class InitService {
         this.configSvc.pageNavBar = background.pageNavBar
       }
 
-      if (this.configSvc.instanceConfig.primaryNavBarConfig) {
-        this.configSvc.primaryNavBarConfig = this.configSvc.instanceConfig.primaryNavBarConfig
-      }
       if (this.configSvc.instanceConfig.bannerStats) {
         this.configSvc.bannerStats = this.configSvc.instanceConfig.bannerStats
       }

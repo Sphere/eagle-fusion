@@ -73,16 +73,9 @@ export class LearningCardComponent extends WidgetBaseComponent
 
   raiseTelemetry(content: any) {
     const url = `app/toc/` + `${content.identifier}` + `/overview`
-    let wholeUrl = `${document.baseURI}`
-    // let redirectUrl = ''
     sessionStorage.setItem('url', url)
-    if (wholeUrl.includes('hi')) {
-      wholeUrl = url.replace('hi/', '')
-      this.redirectUrl = `${wholeUrl}openid/keycloak`
-      sessionStorage.setItem('lang', 'hi')
-    } else {
-      this.redirectUrl = `${wholeUrl}openid/keycloak`
-    }
+    // The UI language no longer lives in the URL, so the login return path is always the base URI
+    this.redirectUrl = `${document.baseURI}openid/keycloak`
     if (localStorage.getItem('telemetrySessionId') === null) {
       localStorage.setItem(`url_before_login`, url)
       sessionStorage.setItem('login-btn', 'clicked')

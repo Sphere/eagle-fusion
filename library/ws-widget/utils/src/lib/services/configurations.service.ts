@@ -77,7 +77,6 @@ export class ConfigurationsService {
   pageNavBar: Partial<NsPage.INavBackground> = {
     color: 'primary',
   }
-  primaryNavBarConfig: NsInstanceConfig.IPrimaryNavbarConfig | null = null
   bannerStats: NsInstanceConfig.bannerStats | null = null
   hostedInfo: any
 }

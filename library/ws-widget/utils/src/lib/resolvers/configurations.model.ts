@@ -53,7 +53,6 @@ export namespace NsInstanceConfig {
       pageNavBar: NsPage.INavBackground
     }
     featuredApps: string[]
-    primaryNavBarConfig: IPrimaryNavbarConfig
     bannerStats: bannerStats
     org: string[]
     rootOrg: string
@@ -159,10 +158,6 @@ export namespace NsInstanceConfig {
   export interface IDetails {
     appName: string
   }
-  export interface IPrimaryNavbarConfig {
-    mediumScreen: IPrimaryNavBarScreen
-    smallScreen: IPrimaryNavBarScreen
-  }
   export interface bannerStats {
     lang_options: string
     cne_points: string
@@ -170,14 +165,6 @@ export namespace NsInstanceConfig {
     cne_course: string
     learner_onboard: string
 
-  }
-  interface IPrimaryNavBarScreen {
-    left: IPrimaryNavBarSide[]
-    right: IPrimaryNavBarSide[]
-  }
-  interface IPrimaryNavBarSide {
-    type: 'widgetButton' | 'featureButton'
-    config: NsWidgetResolver.IRenderConfigWithAnyData | NsPage.INavLink
   }
 
   export interface ITelemetryConfig {

@@ -19,7 +19,7 @@ jest.mock('../../services/playlist.service', () => ({
 jest.mock('../../services/language.service', () => ({
   LanguageService: class {
     getCurrentLanguage = jest.fn().mockReturnValue('en')
-    isHindi = jest.fn().mockReturnValue(false)
+    isDefaultLanguage = jest.fn().mockReturnValue(true)
   },
 }))
 
@@ -66,7 +66,6 @@ describe('AppNavBarComponent', () => {
       rootOrg: 'testOrg',
       primaryNavBar: null,
       pageNavBar: null,
-      primaryNavBarConfig: null,
       appsConfig: null,
       orgSelectiveCourseConfig: null,
     }
@@ -105,7 +104,7 @@ describe('AppNavBarComponent', () => {
 
     mockLanguageSvc = {
       getCurrentLanguage: jest.fn().mockReturnValue('en'),
-      isHindi: jest.fn().mockReturnValue(false),
+      isDefaultLanguage: jest.fn().mockReturnValue(true),
     }
 
     mockCdr = {
@@ -193,8 +192,8 @@ describe('AppNavBarComponent', () => {
       expect(component.isHelpMenuRestricted).toBe(false)
     })
 
-    it('should set langPresent from languageService.isHindi()', () => {
-      mockLanguageSvc.isHindi.mockReturnValue(true)
+    it('should set langPresent for any non-default language', () => {
+      mockLanguageSvc.isDefaultLanguage.mockReturnValue(false)
       component = createComponent()
       expect(component.langPresent).toBe(true)
     })
@@ -437,7 +436,6 @@ describe('AppNavBarComponent', () => {
       }
       mockConfigSvc.primaryNavBar = { color: 'blue' }
       mockConfigSvc.pageNavBar = { color: 'red' }
-      mockConfigSvc.primaryNavBarConfig = { show: true }
       component = createComponent()
       jest.spyOn(component, 'setUIData').mockResolvedValue(undefined)
       await component.ngOnInit()

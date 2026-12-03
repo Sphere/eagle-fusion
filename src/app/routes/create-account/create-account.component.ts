@@ -12,7 +12,8 @@ import { mustMatch } from '../password-validator'
 import { LoaderService } from '@ws/author/src/public-api'
 import { ConfigurationsService, LoggerService, TelemetryService, ValueService } from '../../../../library/ws-widget/utils/src/public-api'
 import { HttpClient } from '@angular/common/http'
-import { LanguageService } from '../../services/language.service'
+import { DEFAULT_LANGUAGE_OPTIONS, LanguageService } from '../../services/language.service'
+import { PlaylistService } from '../../services/playlist.service'
 import { TranslateService } from '@ngx-translate/core'
 import { S3_END_POINTS } from '../../constants/apiConstants'
 import { UserAgentResolverService } from '../../services/user-agent.service'
@@ -110,10 +111,10 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
   // Language options
   preferredLanguage = ''
   preferedLanguage: Language = { id: 'en', lang: 'English' }
-  readonly preferredLanguageList: Language[] = [
-    { id: 'en', lang: 'English' },
-    { id: 'hi', lang: 'हिंदी' },
-  ]
+  get preferredLanguageList(): Language[] {
+    const options = this.playlistSvc?.languageOptions() ?? DEFAULT_LANGUAGE_OPTIONS
+    return options.map(option => ({ id: option.code, lang: option.name }))
+  }
 
   // Login options
   loginSelected = ''
@@ -150,6 +151,7 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
     private readonly cdr: ChangeDetectorRef,
     private readonly userAgentSvc: UserAgentResolverService,
     private readonly telemetrySvc: TelemetryService,
+    private readonly playlistSvc?: PlaylistService,
   ) {
     this.isXSmall$ = this.valueSvc.isXSmall$
     this.initializeForms()
@@ -710,9 +712,8 @@ export class CreateAccountComponent implements OnInit, OnDestroy {
 
   // Language management
   preferredLanguageChange(event: string): void {
-    const language: Language = event === 'hi'
-      ? { id: 'hi', lang: 'हिंदी' }
-      : { id: 'en', lang: 'English' }
+    const language: Language = this.preferredLanguageList.find(option => option.id === event)
+      ?? { id: event, lang: event }
 
     this.updateLanguagePreference(language)
   }

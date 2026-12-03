@@ -18,7 +18,7 @@ import { LanguageDialogComponent } from '../../language-dialog/language-dialog.c
 import { upperFirst } from 'lodash'
 import { UserAgentResolverService } from 'src/app/services/user-agent.service'
 import { HttpClient } from '@angular/common/http'
-import { LanguageService } from '../../../services/language.service'
+import { DEFAULT_LANGUAGE, LanguageService } from '../../../services/language.service'
 import { LoggerService } from '@ws-widget/utils'
 import { TranslateService } from '@ngx-translate/core'
 @Component({
@@ -272,19 +272,10 @@ export class PersonalDetailEditComponent implements OnInit, AfterViewInit, After
               this.userlang = data
               this.logger.log(data.profileDetails.profileReq.personalDetails.dob, ';')
               this.updateForm()
-              if (data?.profileDetails?.preferences?.language === 'hi') {
-                this.personalDetailForm.patchValue({
-                  knownLanguage: 'हिंदी',
-                })
-                this.userProfileData = data.profileDetails.profileReq
-                this.userlang = data
-                this.updateForm()
-                const lang = data.profileDetails?.preferences?.language === 'hi' ? 'हिंदी' : 'English'
-                this.personalDetailForm.patchValue({
-                  knownLanguage: lang,
-                })
-                this.populateChips(this.userProfileData)
-              }
+              // Load the saved known languages for every user: onSubmit sends selectedKnowLangs,
+              // so leaving it empty would wipe them on save.
+              this.selectedKnowLangs = []
+              this.populateChips(this.userProfileData)
             }
           })()
         },
@@ -544,7 +535,7 @@ export class PersonalDetailEditComponent implements OnInit, AfterViewInit, After
     profileRequest.profileReq.personalDetails["profileLocation"] = 'sphere-web/personal-detail-edit-onSubmit'
     const obj = {
       preferences: {
-        language: local === 'en' ? 'en' : 'hi',
+        language: local || DEFAULT_LANGUAGE,
       },
       userSource: this.configSvc.unMappedUser?.profileDetails?.userSource || null,
     }

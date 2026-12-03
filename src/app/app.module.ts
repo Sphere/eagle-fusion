@@ -43,7 +43,6 @@ import {
   Title,
 } from '@angular/platform-browser'
 import {
-  BtnFeatureModule,
   ErrorResolverModule,
   WIDGET_REGISTRATION_CONFIG,
   PipeContentRoutePipe,
@@ -341,7 +340,6 @@ export function initTranslate(translate: TranslateService) {
     MatFormFieldModule,
     MatTooltipModule,
     SearchModule,
-    BtnFeatureModule,
     CompetencyCourseListModule,
     PublicHomeModule,
     PublicBlogModule,

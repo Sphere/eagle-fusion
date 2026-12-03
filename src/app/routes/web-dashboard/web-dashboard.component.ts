@@ -22,7 +22,6 @@ import { buildCompetencySearchArray } from '../../utils/competency-search.util'
 })
 export class WebDashboardComponent implements OnInit, OnChanges, OnDestroy {
   firstName!: Signal<string>
-  preferedLanguage: any = { id: 'en', lang: 'English' }
   @Input() isEkshamata: any
   dataCarousel: any = []
   bannerFirstImage: any
@@ -95,12 +94,6 @@ export class WebDashboardComponent implements OnInit, OnChanges, OnDestroy {
         this.lang = this.languageSvc.getCurrentLanguage()
       }
       this.startCarousel()
-
-      // Set preferred language from LanguageService
-      this.preferedLanguage = {
-        id: this.languageSvc.getCurrentLanguage(),
-        lang: this.languageSvc.getCurrentLanguage() === 'hi' ? 'हिंदी' : 'English',
-      }
       await this.calculateBadges()
     })()
   }

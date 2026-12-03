@@ -40,8 +40,8 @@ describe('CompetencyCourseListComponent', () => {
       getCompetencyInfo: jest.fn().mockReturnValue({
         competencyIds: ['1'],
         competencyLevels: [{ competencyId: 1, level: 1 }],
-        competencies: [{ id: '1', name: 'Communication' }],
         isUserDesignationInRoles: true,
+        competencies: [{ id: '1', name: 'Antenatal care' }],
       }),
       getAshaData: jest.fn().mockReturnValue(of(ashaResult)),
     }
@@ -134,8 +134,7 @@ describe('CompetencyCourseListComponent', () => {
       expect(mockPlaylistSvc.getPlaylistConfigId).toHaveBeenCalledWith('COMPETENCY_PLAYLIST')
       expect(mockDashboardSvc.getCompetencyInfo).toHaveBeenCalledWith(comp.playlists, 'org1', 'ASHA', 'COMPETENCY_PLAYLIST_V2')
       expect(mockDashboardSvc.getAshaData).toHaveBeenCalledWith(
-        'hi', [{ competencyId: 1, level: 1 }], ['1'], 'u1', [{ id: '1', name: 'Communication' }],
-      )
+        'hi', [{ competencyId: 1, level: 1 }], ['1'], 'u1', [{ id: '1', name: 'Antenatal care' }])
       expect(comp.ashaData()).toEqual(ashaResult.ashaData)
       expect(comp.completedCourses()).toEqual(ashaResult.completedCourses)
       expect(comp.inProgressCourses()).toEqual(ashaResult.inProgressCourses)

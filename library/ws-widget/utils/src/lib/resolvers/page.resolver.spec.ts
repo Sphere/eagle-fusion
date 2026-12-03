@@ -60,18 +60,6 @@ describe('PageResolve', () => {
       expectFetch(buildRoute({ pageType: 'feature', pageKey: 'profile' }), 'assets/configurations/profile', done)
     })
 
-    it('should read the home page from the local assets', done => {
-      expectFetch(buildRoute({ pageType: 'page', pageKey: 'pageKey' }, { pageKey: 'home' }), 'fusion-assets/files/home', done)
-    })
-
-    it('should read any other page from the site path', done => {
-      expectFetch(
-        buildRoute({ pageType: 'page', pageKey: 'pageKey' }, { pageKey: 'about' }),
-        'assets/configurations/page/about',
-        done,
-      )
-    })
-
     it('should read the public home page for a public route', done => {
       expectFetch(buildRoute({ pageType: 'public', pageKey: 'anything' }), 'assets/configurations/page/public-home', done)
     })

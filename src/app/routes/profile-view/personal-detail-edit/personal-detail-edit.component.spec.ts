@@ -512,7 +512,7 @@ describe('PersonalDetailEditComponent', () => {
       phone: '8888888888',
     })
 
-    it('should enable the form and populate hindi preference data', () => {
+    it('should enable the form and populate the profile data', () => {
       component.data = { isEditable: true }
       mockUserProfileSvc.getUserdetailsFromRegistry.mockReturnValue(of(registryData('hi', buildProfileReq())))
       component.getUserDetails()
@@ -526,8 +526,7 @@ describe('PersonalDetailEditComponent', () => {
       expect(component.personalDetailForm.get('country')?.value).toBe('India')
       expect(component.personalDetailForm.get('state')?.value).toBe('Karnataka')
       expect(component.personalDetailForm.get('distict')?.value).toBe('Bangalore')
-      expect(component.personalDetailForm.get('knownLanguage')?.value).toBe('हिंदी')
-      expect(component.selectedKnowLangs.length).toBe(1)
+      expect(component.selectedKnowLangs).toEqual([{ name: 'English' }])
       expect(component.rnShow).toBe(true)
       expect(component.showDesignation).toBe(true)
       expect(component.loadDob).toBe(true)
@@ -562,7 +561,16 @@ describe('PersonalDetailEditComponent', () => {
       expect(component.showDesignation).toBe(false)
       expect(component.rnShow).toBe(false)
       expect(component.loadDob).toBe(false)
-      expect(component.selectedKnowLangs.length).toBe(0)
+      // known languages load for every UI language, not only Hindi
+      expect(component.selectedKnowLangs).toEqual([{ name: 'English' }])
+    })
+
+    it('keeps saved known languages for a non-Hindi user and does not duplicate them on reload', () => {
+      component.data = { isEditable: true }
+      mockUserProfileSvc.getUserdetailsFromRegistry.mockReturnValue(of(registryData('kn', buildProfileReq())))
+      component.getUserDetails()
+      component.getUserDetails()
+      expect(component.selectedKnowLangs).toEqual([{ name: 'English' }])
     })
 
     it('should do nothing when the registry returns no data', () => {

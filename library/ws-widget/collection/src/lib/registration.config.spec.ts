@@ -1,14 +1,11 @@
 class BtnContentShareComponent { }
-class BtnFeatureComponent { }
 class BtnFullscreenComponent { }
 class BtnPageBackComponent { }
-class BtnProfileComponent { }
 class CardContentComponent { }
 class ContentStripMultipleComponent { }
 class DiscussionForumComponent { }
 class ErrorResolverComponent { }
 class GridLayoutComponent { }
-class PageComponent { }
 class PlayerAudioComponent { }
 class PlayerPdfComponent { }
 class PlayerVideoComponent { }
@@ -17,14 +14,10 @@ class SlidersComponent { }
 
 jest.mock('./btn-content-share/btn-content-share.component', () => ({ BtnContentShareComponent }))
 jest.mock('./btn-content-share/btn-content-share.module', () => ({ BtnContentShareModule: class { } }))
-jest.mock('./btn-feature/btn-feature.component', () => ({ BtnFeatureComponent }))
-jest.mock('./btn-feature/btn-feature.module', () => ({ BtnFeatureModule: class { } }))
 jest.mock('./btn-fullscreen/btn-fullscreen.component', () => ({ BtnFullscreenComponent }))
 jest.mock('./btn-fullscreen/btn-fullscreen.module', () => ({ BtnFullscreenModule: class { } }))
 jest.mock('./btn-page-back/btn-page-back.component', () => ({ BtnPageBackComponent }))
 jest.mock('./btn-page-back/btn-page-back.module', () => ({ BtnPageBackModule: class { } }))
-jest.mock('./btn-profile/btn-profile.component', () => ({ BtnProfileComponent }))
-jest.mock('./btn-profile/btn-profile.module', () => ({ BtnProfileModule: class { } }))
 jest.mock('./card-content/card-content.component', () => ({ CardContentComponent }))
 jest.mock('./card-content/card-content.module', () => ({ CardContentModule: class { } }))
 jest.mock('./content-strip-multiple/content-strip-multiple.component', () => ({ ContentStripMultipleComponent }))
@@ -35,8 +28,6 @@ jest.mock('./error-resolver/error-resolver.component', () => ({ ErrorResolverCom
 jest.mock('./error-resolver/error-resolver.module', () => ({ ErrorResolverModule: class { } }))
 jest.mock('./grid-layout/grid-layout.component', () => ({ GridLayoutComponent }))
 jest.mock('./grid-layout/grid-layout.module', () => ({ GridLayoutModule: class { } }))
-jest.mock('./page/page.component', () => ({ PageComponent }))
-jest.mock('./page/page.module', () => ({ PageModule: class { } }))
 jest.mock('./player-audio/player-audio.component', () => ({ PlayerAudioComponent }))
 jest.mock('./player-audio/player-audio.module', () => ({ PlayerAudioModule: class { } }))
 jest.mock('./player-pdf/player-pdf.component', () => ({ PlayerPdfComponent }))

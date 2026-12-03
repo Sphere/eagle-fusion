@@ -275,9 +275,9 @@ export class WidgetContentService {
     )
   }
   searchV6(req: any) {
-    // Use LanguageService instead of checking location.href
-    if (this.languageSvc.isHindi()) {
-      req.request.filters.lang = 'hi'
+    // Narrow content to the learner's language; English shows everything
+    if (!this.languageSvc.isDefaultLanguage()) {
+      req.request.filters.lang = this.languageSvc.getCurrentLanguage()
     }
     req.query = req.query || ''
     req.sort = [
@@ -289,9 +289,9 @@ export class WidgetContentService {
   }
 
   publicContentSearch(req: any) {
-    // Use LanguageService instead of checking location.href
-    if (this.languageSvc.isHindi()) {
-      req.request.filters.lang = 'hi'
+    // Narrow content to the learner's language; English shows everything
+    if (!this.languageSvc.isDefaultLanguage()) {
+      req.request.filters.lang = this.languageSvc.getCurrentLanguage()
     }
     req.query = req.query || ''
     return this.http.post<NSSearch.ISearchV6ApiResult>(API_END_POINTS.SEARCH_V7PUBLIC,

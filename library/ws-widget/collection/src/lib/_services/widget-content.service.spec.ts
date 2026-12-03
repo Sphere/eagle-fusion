@@ -14,7 +14,7 @@ describe('WidgetContentService', () => {
 
   beforeEach(() => {
     configSvcMock = { userProfile: { country: 'IN' } }
-    languageSvcMock = { isHindi: jest.fn().mockReturnValue(false) }
+    languageSvcMock = { isDefaultLanguage: jest.fn().mockReturnValue(true), getCurrentLanguage: jest.fn().mockReturnValue('en') }
     loggerMock = { log: jest.fn(), error: jest.fn(), warn: jest.fn() }
     cacheServiceMock = { getCourseHierarchy: jest.fn().mockReturnValue('cached-observable') }
 
@@ -367,27 +367,29 @@ describe('WidgetContentService', () => {
     req.flush({})
   })
 
-  it('searchV6 should set hindi lang filter when isHindi true', () => {
-    languageSvcMock.isHindi.mockReturnValue(true)
+  it('searchV6 should set the current language as lang filter for a non-default language', () => {
+    languageSvcMock.isDefaultLanguage.mockReturnValue(false)
+    languageSvcMock.getCurrentLanguage.mockReturnValue('hi')
     service.searchV6({ request: { filters: {} } }).subscribe()
     const req = httpMock.expectOne(API_END_POINTS.SEARCH_V7PUBLIC)
     expect(req.request.body.request.filters.lang).toBe('hi')
     req.flush({})
   })
 
-  it('searchV6 should not set lang filter when isHindi false', () => {
-    languageSvcMock.isHindi.mockReturnValue(false)
+  it('searchV6 should not set lang filter for the default language', () => {
+    languageSvcMock.isDefaultLanguage.mockReturnValue(true)
     service.searchV6({ request: { filters: {} } }).subscribe()
     const req = httpMock.expectOne(API_END_POINTS.SEARCH_V7PUBLIC)
     expect(req.request.body.request.filters.lang).toBeUndefined()
     req.flush({})
   })
 
-  it('publicContentSearch should set hindi lang filter when isHindi true', () => {
-    languageSvcMock.isHindi.mockReturnValue(true)
+  it('publicContentSearch should set the current language as lang filter for a non-default language', () => {
+    languageSvcMock.isDefaultLanguage.mockReturnValue(false)
+    languageSvcMock.getCurrentLanguage.mockReturnValue('kn')
     service.publicContentSearch({ request: { filters: {} } }).subscribe()
     const req = httpMock.expectOne(API_END_POINTS.SEARCH_V7PUBLIC)
-    expect(req.request.body.request.filters.lang).toBe('hi')
+    expect(req.request.body.request.filters.lang).toBe('kn')
     req.flush({})
   })
 

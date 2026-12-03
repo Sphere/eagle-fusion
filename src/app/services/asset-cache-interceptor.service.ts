@@ -29,21 +29,18 @@ const CACHE_PREFIX = 'asset_cache_v2:'
 /** Entries of the previous version (plain bodies, never revalidated); removed on startup. */
 const LEGACY_CACHE_PREFIX = 'asset_cache:'
 
-// URL patterns (substrings) of the files cached
-const CACHEABLE_PATTERNS: string[] = [
-  'fusion-assets/files/apps.json',
-  'fusion-assets/files/apps.hi.json',
-  'fusion-assets/files/site.config.json',
-  'fusion-assets/files/widgets.config.json',
-  'fusion-assets/files/features.config.json',
-  'fusion-assets/files/search.json',
-  'fusion-assets/files/toc.json',
-  'fusion-assets/files/toc.hi.json',
-  'fusion-assets/files/home.json',
-  'fusion-assets/files/home.hi.json',
-  'fusion-assets/files/license.meta.json',
-  'assets/i18n/en.json',
-  'assets/i18n/hi.json',
+// Files cached. Per-language files (apps, toc, i18n) match every language variant,
+// e.g. apps.json, apps.hi.json, apps.kn.json, so a new language is cached without a change here.
+const LANG = String.raw`(?:\.[a-z]{2,3}(?:-[A-Za-z]{2,4})?)?`
+const CACHEABLE_PATTERNS: RegExp[] = [
+  new RegExp(String.raw`fusion-assets/files/apps${LANG}\.json`),
+  /fusion-assets\/files\/site\.config\.json/,
+  /fusion-assets\/files\/widgets\.config\.json/,
+  /fusion-assets\/files\/features\.config\.json/,
+  /fusion-assets\/files\/search\.json/,
+  new RegExp(String.raw`fusion-assets/files/toc${LANG}\.json`),
+  /fusion-assets\/files\/license\.meta\.json/,
+  /assets\/i18n\/[a-z]{2,3}(?:-[A-Za-z]{2,4})?\.json/,
 ]
 
 interface ICachedAsset {
@@ -134,12 +131,18 @@ export class AssetCacheInterceptorService implements HttpInterceptor {
 
   /** Check if the URL matches any cacheable pattern */
   private isCacheable(url: string): boolean {
-    return CACHEABLE_PATTERNS.some(pattern => url.includes(pattern))
+    return CACHEABLE_PATTERNS.some(pattern => pattern.test(url))
   }
 
   /** One key per file, ignoring query strings (e.g. "assets/i18n/en.json?v=2" -> "assets/i18n/en.json") */
   private getCacheKey(url: string): string {
-    return CACHEABLE_PATTERNS.find(p => url.includes(p)) || url
+    for (const pattern of CACHEABLE_PATTERNS) {
+      const match = pattern.exec(url)
+      if (match) {
+        return match[0]
+      }
+    }
+    return url
   }
 
   /** Drops every cached file (page and sessionStorage); the next request downloads it in full. */

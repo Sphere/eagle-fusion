@@ -558,8 +558,14 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       }
       this.orgDetails = { ...this.playlistSvc.orgDetails(), ...this.playlistSvc.headerConfig() }
-      let language = this.configSvc.userProfile?.language || this.orgDetails?.['defaultLang'] || 'hi'
-      this.langSvc.setLanguage(language)
+      // The profile's language wins; otherwise keep a language the user picked, and only when there is
+      // none use the form's orgData.defaultLang (not marked as their choice, so a later org change applies).
+      const profileLanguage = this.configSvc.userProfile?.language
+      if (profileLanguage) {
+        this.langSvc.setLanguage(profileLanguage)
+      } else {
+        this.langSvc.applyDefaultLanguage(this.playlistSvc.orgDetails()?.['defaultLang'])
+      }
       const homeTabConfig = this.playlistSvc.sections()?.['homeTab']
       this.programConfig = this.playlistSvc.programs()
       this.hasProgramConfig = !!this.programConfig && Object.keys(this.programConfig).length > 0
