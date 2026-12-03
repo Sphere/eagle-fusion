@@ -123,7 +123,7 @@ function injectPreviewTags(html, preview) {
     `<title>${title}</title>`,
     `<meta name="description" content="${description}">`,
     `<link rel="canonical" href="${url}">`,
-    '<meta property="og:type" content="article">',
+    `<meta property="og:type" content="${escapeHtml(preview.type || 'article')}">`,
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,
     `<meta property="og:url" content="${url}">`,
