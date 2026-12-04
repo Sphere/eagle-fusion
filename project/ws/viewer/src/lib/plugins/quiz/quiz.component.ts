@@ -630,7 +630,6 @@ export class QuizComponent implements OnChanges, OnDestroy {
     let currentData
 
     currentData = this.contentSvc.getAshaCardData()
-    console.log("Is ASHA card:", currentData)
 
     if (data.competencyId && data.competencyLevel) {
       let identifier: any = this.getCourseId(
@@ -640,7 +639,6 @@ export class QuizComponent implements OnChanges, OnDestroy {
       )
 
       this.contentSvc.getFilteredCourseSearchResults(identifier).subscribe((res) => {
-        console.log(res.result.content[0])
         const navigationdata = res.result.content[0]
         let batchId = navigationdata.batches[0].batchId
 

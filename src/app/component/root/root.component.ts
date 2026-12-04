@@ -855,7 +855,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private buildEnrolledCourses(res: any[]): any[] {
     const myCourse: any[] = []
-    console.log('[RootComponent] Raw API response sample:', res?.[0])
     res.forEach((key: any) => {
       if (key?.content?.identifier) {
         myCourse.push({
@@ -874,7 +873,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
         })
       }
     })
-    console.log('[RootComponent] Built enrolled courses:', myCourse.length, 'courses')
     return myCourse
   }
 

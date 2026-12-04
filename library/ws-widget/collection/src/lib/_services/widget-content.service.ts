@@ -431,7 +431,6 @@ export class WidgetContentService {
 
   // Method to update the isAsha value
   setAshaData(data) {
-    console.log('set data', data)
     this.isAshaSubject.next(data)
   }
 

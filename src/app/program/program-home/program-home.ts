@@ -33,7 +33,6 @@ export class ProgramHome implements OnInit {
 
   ngOnInit() {
     void (async () => {
-      console.log("[ProgramHome] Init started with configData:", this.configData)
       const plyLsData = await this.playlistSvc.getPlaylistConfig()
 
       // Set display config for program cards (shows programStatus)
@@ -48,23 +47,17 @@ export class ProgramHome implements OnInit {
       if (userId) {
         try {
           this.enrollmentData = await firstValueFrom(this.userSvc.fetchUserEnrollmentWithProgress(userId))
-          console.log('[ProgramHome] Fetched enrollment with progress:', this.enrollmentData, 'courses')
         } catch (error) {
           console.warn('[ProgramHome] Failed to fetch enrollment with progress, using fallback:', error)
           this.enrollmentData = []
         }
-      } else {
-        console.log('[ProgramHome] No userId, using fallback enrollment data')
       }
-
-      console.log('[ProgramHome] Final enrollmentData to use:', this.enrollmentData?.length, 'courses')
 
       const enricher = this.enrichProgramWithCount(plyLsData, 'en')
       const enrichedPrograms = this.configData?.programs?.map((program: any) =>
         enricher(program, this.enrollmentData)
       )
 
-      console.log('[ProgramHome] Enriched programs:', enrichedPrograms)
       this.programData.set(enrichedPrograms)
       this.isLoading.set(false)
     })()
@@ -77,19 +70,9 @@ export class ProgramHome implements OnInit {
     if (program.type === 'course') {
       playlist = this.getStaticPlaylistForLang(playlists, program.playlistConfigId, defaultLang)
       payload = playlist?.dataSource?.payload ?? []
-      console.log(`[ProgramHome] Course program "${program.title}":`, {
-        playlistConfigId: program.playlistConfigId,
-        playlistFound: !!playlist,
-        payload,
-      })
     } else if (program.type === 'competency') {
       playlist = this.getCompetencyPlaylistForLang(playlists, program.playlistConfigId)
       payload = this.extractCourseIdsFromCompetency(playlist?.dataSource?.payload ?? [])
-      console.log(`[ProgramHome] Competency program "${program.title}":`, {
-        playlistConfigId: program.playlistConfigId,
-        playlistFound: !!playlist,
-        payload,
-      })
     }
 
     const courseCount = payload.length
@@ -103,11 +86,6 @@ export class ProgramHome implements OnInit {
       enrolledCourses
     )
 
-    console.log(`[ProgramHome] Program "${program.title}" enriched:`, {
-      type: program.type,
-      courseCount,
-      programStatus,
-    })
 
     return {
       ...program,
@@ -122,32 +100,17 @@ export class ProgramHome implements OnInit {
     enrolledCourses: any[] = []
   ): string {
     if (!payload.length || !enrolledCourses?.length) {
-      console.log('[ProgramHome] No payload or enrolledCourses', {
-        courseIdsLength: payload.length,
-        enrolledCoursesLength: enrolledCourses?.length,
-      })
       return ''
     }
 
-    console.log('[ProgramHome] Calculating status:', {
-      payload,
-      enrolledCourses: enrolledCourses.map((c: any) => ({
-        identifier: c.identifier,
-        courseId: c.courseId,
-        contentId: c.contentId,
-        completionPercentage: c.completionPercentage,
-      })),
-    })
 
     // Match enrolled courses with program course IDs
     const matchedCourses = enrolledCourses.filter(
       (course: any) => payload.includes(course.courseId || course.contentId)
     )
 
-    console.log('[ProgramHome] Matched courses:', matchedCourses.length, matchedCourses)
 
     if (!matchedCourses.length) {
-      console.log('[ProgramHome] No matched courses found')
       return ''
     }
 
@@ -160,7 +123,6 @@ export class ProgramHome implements OnInit {
       (course: any) => course.completionPercentage !== 100
     ).length
 
-    console.log('[ProgramHome] Counts:', { completedCount, inProgressCount, total: payload.length })
 
     // Determine status
     if (completedCount === payload.length && payload.length > 0) {
