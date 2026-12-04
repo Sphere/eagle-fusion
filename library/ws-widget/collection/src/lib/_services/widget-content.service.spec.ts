@@ -569,7 +569,7 @@ describe('WidgetContentService', () => {
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined)
     service.setAshaData(true)
     expect(service.getAshaData()).toBe(true)
-    expect(logSpy).toHaveBeenCalledWith('set data', true)
+    expect(logSpy).not.toHaveBeenCalled()
     logSpy.mockRestore()
   })
 
