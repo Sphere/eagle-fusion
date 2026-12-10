@@ -169,4 +169,32 @@ describe('AshaLearningCompletedComponent', () => {
       clickSpy.mockRestore()
     })
   })
+
+  describe('hasMappedCourse - language aware', () => {
+    const v1 = (lang: string, id: string) => ({ course: [{ lang, id }] })
+
+    it('[positive] V1 array course counts when it has an entry for the card language', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [v1('en', 'do_1')] })).toBe(true)
+    })
+
+    it('[negative] V1 array course for another language only does not count (anm_meghalaya placeholder case)', () => {
+      expect(comp.hasMappedCourse({ lang: 'hi', levels: [v1('en', 'do_1')] })).toBe(false)
+    })
+
+    it('[negative] V1 array entry without an id does not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [v1('en', '')] })).toBe(false)
+    })
+
+    it('[negative] empty array or non-string/array course does not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [{ course: [] }, { course: {} }, { course: 5 }] })).toBe(false)
+    })
+
+    it('[positive] a plain string course (V2) still counts regardless of language', () => {
+      expect(comp.hasMappedCourse({ lang: 'hi', levels: [{ course: 'do_1' }] })).toBe(true)
+    })
+
+    it('[negative] non-array levels do not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: 'x' })).toBe(false)
+    })
+  })
 })

@@ -605,4 +605,221 @@ describe('MobileDashboardService', () => {
       })
     })
   })
+
+  describe('getAshaData - no-levels card progress (own self-assessment course only)', () => {
+    const sa = (overrides: any = {}) => ({
+      competencyid: '100', competencylevel: 1, contentType: 'selfAssessment', courseid: 'sa-en',
+      batchid: 'b1', attemptcount: 1, datetime: '2026-11-25T08:00:00', passFailStatus: 'Pass', completionpercentage: 100,
+      ...overrides,
+    })
+    const run = (rows: any[], done: jest.DoneCallback, assert: (card: any, res: any) => void, levels: any[] = []) => {
+      mockHttp.post.mockReturnValue(of({ result: { content: [
+        { identifier: 'sa-en', name: 'Pregnancy', lang: 'en', competencies_v1: '[{"competencyId": 100}]' },
+      ] } }))
+      mockHttp.get.mockReturnValue(of({ data: rows }))
+      service.getAshaData('en', levels as any, ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        assert(res.ashaData[0], res)
+        done()
+      })
+    }
+
+    it('[positive] counts a real attempt on the card\'s own course', done => {
+      run([sa()], done, card => expect(card.progress.map((p: any) => p.levelId)).toEqual([1]))
+    })
+
+    it('[positive] counts a passbook-derived row (attemptcount 0) on the card\'s own course', done => {
+      run([sa({ batchid: null, attemptcount: 0, datetime: null })], done, card => {
+        expect(card.progress).toHaveLength(1)
+        expect(card.progress[0].passFailStatus).toBe('Pass')
+      })
+    })
+
+    it('[negative] ignores a real attempt from a different course', done => {
+      run([sa({ courseid: 'some-other-course' })], done, card => expect(card.progress).toEqual([]))
+    })
+
+    it('[negative] ignores a course row, even on the card\'s own course id', done => {
+      run([sa({ contentType: 'course' })], done, card => expect(card.progress).toEqual([]))
+    })
+
+    it('[positive] keeps only the own self-assessment rows from a mixed response', done => {
+      run(
+        [sa({ competencylevel: 1 }), sa({ competencylevel: 2, contentType: 'course' }), sa({ competencylevel: 3, courseid: 'x' })],
+        done,
+        card => expect(card.progress.map((p: any) => p.levelId)).toEqual([1])
+      )
+    })
+
+    it('[positive] a course row listed first does not hide the self-assessment row (filter before picking)', done => {
+      run(
+        [sa({ contentType: 'course', passFailStatus: 'Fail' }), sa()],
+        done,
+        card => {
+          expect(card.progress).toHaveLength(1)
+          expect(card.progress[0].contentType).toBe('selfAssessment')
+        }
+      )
+    })
+
+    it('[positive] does not overwrite the card course with a progress row\'s course id', done => {
+      run([sa({ courseid: 'sa-en' })], done, card => expect(card.contentId).toBe('sa-en'))
+    })
+
+    it('[positive] without any matching course the card gets no progress instead of everything', done => {
+      mockHttp.post.mockReturnValue(of({ result: { content: [] } }))
+      mockHttp.get.mockReturnValue(of({ data: [sa()] }))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        expect(res.ashaData).toEqual([])
+        done()
+      })
+    })
+
+    it('[negative] a competency WITH mapped levels still takes every row, as before (BNRC)', done => {
+      const levels = [1, 2, 3, 4, 5].map(l => ({ competencyId: 100, name: `L${l}`, competencyName: 'Pregnancy', level: l, course: `lc-${l}` }))
+      run(
+        [sa({ courseid: 'some-other-course' }), sa({ competencylevel: 2, contentType: 'course', courseid: 'lc-2', passFailStatus: 'Pass' })],
+        done,
+        card => {
+          expect(card.progress.some((p: any) => p.levelId === 1 && p.contentType === 'selfAssessment')).toBe(true)
+          expect(card.progress.some((p: any) => p.levelId === 2 && p.contentType === 'course')).toBe(true)
+        },
+        levels
+      )
+    })
+  })
+
+  describe('getAshaData - cross-language self-assessment progress and passbook ids', () => {
+    // `lang` filter present -> current-language search; absent -> every language.
+    const enOnly = [{ identifier: 'sa-en', lang: 'en', competencies_v1: '[{"competencyId": 100}]' }]
+    const allLanguages = [
+      { identifier: 'sa-hi', lang: 'hi', competencies_v1: '[{"competencyId": 100}]' },
+      { identifier: 'sa-en', lang: 'en', competencies_v1: '[{"competencyId": 100}]' },
+      // a second course tagged with the same competency in Hindi must not count as the card's course
+      { identifier: 'other-hi', lang: 'hi', competencies_v1: '[{"competencyId": 100}]' },
+    ]
+    const mockSearches = (current: any[] = enOnly, all: any[] = allLanguages) =>
+      mockHttp.post.mockImplementation((_url: string, payload: any) =>
+        of({ result: { content: payload.request.filters.lang ? current : all } }))
+    const row = (overrides: any = {}) => ({
+      competencyid: '100', competencylevel: 1, contentType: 'selfAssessment', courseid: 'sa-hi',
+      batchid: 'b1', attemptcount: 1, datetime: '2026-11-25T08:00:00', passFailStatus: 'Pass', completionpercentage: 100,
+      ...overrides,
+    })
+    const levelless = (rows: any[], done: jest.DoneCallback, assert: (card: any) => void) => {
+      mockSearches()
+      mockHttp.get.mockReturnValue(of({ data: rows }))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        assert(res.ashaData[0])
+        done()
+      })
+    }
+
+    it('[positive] progress taken on the other language\'s course shows on this card', done => {
+      levelless([row()], done, card => expect(card.progress.map((p: any) => p.levelId)).toEqual([1]))
+    })
+
+    it('[negative] a second course tagged with the competency in the other language does not count', done => {
+      levelless([row({ courseid: 'other-hi' })], done, card => expect(card.progress).toEqual([]))
+    })
+
+    it('[positive] a Pass in one language and a Fail in the other at the same level: the level counts as passed once', done => {
+      levelless(
+        [row({ courseid: 'sa-en', passFailStatus: 'Fail', completionpercentage: 0, datetime: '2026-11-26T08:00:00' }), row()],
+        done,
+        card => {
+          expect(card.progress).toHaveLength(1)
+          expect(card.progress[0].passFailStatus).toBe('Pass')
+        }
+      )
+    })
+
+    it('[positive] sends one extra search without the language filter for a no-levels card', done => {
+      levelless([], done, () => {
+        const langFilters = mockHttp.post.mock.calls.map((c: any[]) => c[1].request.filters.lang)
+        expect(langFilters).toHaveLength(2)
+        expect(langFilters).toContain('en')
+        expect(langFilters).toContain(undefined)
+      })
+    })
+
+    it('[negative] an org with mapped levels and the passbook flag off sends the single search as before', done => {
+      mockSearches()
+      service.getAshaData('en', buildLevels(), ['1', '2'], 'u1').subscribe(() => {
+        expect(mockHttp.post).toHaveBeenCalledTimes(1)
+        done()
+      })
+    })
+
+    it('[positive] passbookDoIds covers every language when the flag is on', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: true } })
+      levelless([], done, () => {
+        const ids = mockCompetencyConfig.setPassbookDoIds.mock.calls[0][0]
+        expect(ids.sort()).toEqual(['other-hi', 'sa-en', 'sa-hi'])
+      })
+    })
+
+    it('[positive] the flag also triggers the all-language search for an org with levels', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: true } })
+      mockSearches([{ identifier: 'sa-en', lang: 'en', competencies_v1: '[{"competencyId": 1}]' }], [
+        { identifier: 'sa-en', lang: 'en', competencies_v1: '[{"competencyId": 1}]' },
+        { identifier: 'sa-hi', lang: 'hi', competencies_v1: '[{"competencyId": 1}]' },
+      ])
+      service.getAshaData('en', buildLevels(), ['1', '2'], 'u1').subscribe(() => {
+        expect(mockHttp.post).toHaveBeenCalledTimes(2)
+        expect(mockCompetencyConfig.setPassbookDoIds.mock.calls[0][0].sort()).toEqual(['sa-en', 'sa-hi'])
+        done()
+      })
+    })
+
+    it('[negative] flag off keeps passbookDoIds empty even though other languages were searched', done => {
+      levelless([], done, () => expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith([]))
+    })
+
+    it('[negative] a failing all-language search falls back to the current language ids', done => {
+      mockPlaylistSvc.orgDetails.mockReturnValue({ passbookConfig: { enablePassbookDoIds: true } })
+      mockHttp.post.mockImplementation((_url: string, payload: any) =>
+        payload.request.filters.lang ? of({ result: { content: enOnly } }) : throwError(() => new Error('boom')))
+      mockHttp.get.mockReturnValue(of({ data: [] }))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        expect(res.ashaData).toHaveLength(1)
+        expect(mockCompetencyConfig.setPassbookDoIds).toHaveBeenCalledWith(['sa-en'])
+        done()
+      })
+    })
+  })
+
+  describe('getAshaData - Learning Plan follows the playlist order', () => {
+    const cards = (ids: number[]) => ids.map(id => ({ competencyId: id, name: 'L', competencyName: `C${id}`, level: 1, course: `c${id}` }))
+    const run = (ids: number[], rows: any[], done: jest.DoneCallback, assert: (res: any) => void) => {
+      mockHttp.post.mockReturnValue(searchResultFor(ids))
+      mockHttp.get.mockReturnValue(of({ data: rows }))
+      service.getAshaData('en', cards(ids) as any, ids.map(String), 'u1').subscribe(res => {
+        assert(res)
+        done()
+      })
+    }
+
+    it('[positive] in-progress cards follow the playlist sequence, not the id order', done => {
+      run([3, 1, 2], [], done, res => {
+        expect(res.inProgressCourses.map((c: any) => c.competencyID)).toEqual(['3', '1', '2'])
+        expect(res.inProgressCourses.map((c: any) => c.playlistOrder)).toEqual([0, 1, 2])
+        expect(res.inProgressCourses[0].expand).toBe(true)
+      })
+    })
+
+    it('[positive] progress on a later competency does not move it up', done => {
+      run([3, 1, 2], [{ competencyid: '2', competencylevel: 1, contentType: 'course', passFailStatus: 'Pass', completionpercentage: 100 }], done, res => {
+        expect(res.inProgressCourses.map((c: any) => c.competencyID)).toEqual(['3', '1', '2'])
+      })
+    })
+
+    it('[positive] a completed competency leaves the Learning Plan and the rest keep playlist order', done => {
+      const levels = [1, 2, 3, 4, 5]
+      const all = levels.map(l => ({ competencyid: '1', competencylevel: l, contentType: 'selfAssessment', passFailStatus: 'Pass', completionpercentage: 100, batchid: 'b', attemptcount: 1 }))
+      run([3, 1, 2], all, done, res => {
+        expect(res.completedCourses.map((c: any) => c.competencyID)).toEqual(['1'])
+        expect(res.inProgressCourses.map((c: any) => c.competencyID)).toEqual(['3', '2'])
+      })
+    })
+  })
 })

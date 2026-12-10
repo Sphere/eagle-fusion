@@ -1136,5 +1136,5 @@
   "UP_GOV_LOGO_ALT": "Government of Uttar Pradesh",
   "RE_ASSESS": "Re-Assess",
   "LEVEL_NOT_CLEARED_REASSESS": "Re-attempt the self-assessment to achieve the level",
-  "NOTE_RETRY_ASSESSMENT": "Please re-attempt the self-assessment."
+  "NOTE_RETRY_ASSESSMENT": "Please re-attempt the level {{nextLevel}} self-assessment."
 }

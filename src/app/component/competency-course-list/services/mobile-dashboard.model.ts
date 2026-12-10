@@ -141,6 +141,11 @@ export interface CompetencyCourse {
   totalPercentage?: number
   progress?: ProgressRecord[]
   expand?: boolean
+  // Position of the competency in the playlist payload; the Learning Plan follows it.
+  playlistOrder?: number
+  // No-levels cards only: the competency's card course in every language, so a self-assessment
+  // taken in another language still counts for this card.
+  selfAssessmentCourseIds?: string[]
 }
 
 export interface AshaProgress {

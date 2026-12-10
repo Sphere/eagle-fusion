@@ -31,10 +31,17 @@ export class AshaLearningCompletedComponent implements OnInit {
     // Intentionally empty
   }
 
-  // Pure self-assessment competencies have no course on any level — nothing to search for.
+  // View Courses searches all five levels (competencyID-1..5), so show it only when at least one level
+  // has a course in the card's language. Pure self-assessment competencies have none to search for.
+  // `course` is a resolved id string, or a V1 [{ lang, id }] array matched on the card language.
   hasMappedCourse(data: any): boolean {
     if (!Array.isArray(data?.levels)) return false
-    return data.levels.some((lvl: any) => !!lvl?.course)
+    return data.levels.some((lvl: any) => {
+      const course = lvl?.course
+      if (typeof course === 'string') return !!course
+      if (Array.isArray(course)) return course.some((c: any) => c?.lang === data?.lang && !!c?.id)
+      return false
+    })
   }
 
   viewCourses(data) {

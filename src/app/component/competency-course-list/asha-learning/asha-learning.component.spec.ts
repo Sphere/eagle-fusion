@@ -435,23 +435,24 @@ describe('AshaLearningComponent', () => {
     it('asks to retry the assessment when the failed level has no mapped course', () => {
       comp.ashaData = buildData([{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Fail' }], { levels: [1, 2, 3, 4, 5].map(level => ({ competencyId: 1, level, course: '' })) })
       expect(comp.getLevelNote()).toBe('NOTE_RETRY_ASSESSMENT')
-      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_RETRY_ASSESSMENT')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_RETRY_ASSESSMENT', { nextLevel: 1 })
     })
 
-    // Only a later level has progress, so no entry exists for level 1 and the note falls back.
-    it('asks to clear the level 1 course when the fallback level has a mapped course', () => {
+    // Only a later level has progress, so no entry exists for level 1: the open level 1 has its own course,
+    // so the note points at it (not at "completed + 1", and not at a hardcoded level).
+    it('points at the open level 1 course when only level 3 was passed and level 1 has a mapped course', () => {
       comp.ashaData = buildData([{ levelId: 3, contentType: 'course', passFailStatus: 'Pass' }])
-      expect(comp.getLevelNote()).toBe('CLEAR_LEVEL_COURSE')
-      expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_COURSE', { nextLevel: 1 })
+      expect(comp.getLevelNote()).toBe('COMPLETE_LEVEL_COURSE')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 1 })
     })
 
-    it('asks to clear the level 1 assessment when the fallback level has no mapped course', () => {
+    it('falls back to the highest completed level when the open level has no mapped course', () => {
       comp.ashaData = buildData(
         [{ levelId: 3, contentType: 'course', passFailStatus: 'Pass' }],
-        { levels: [1, 2, 3, 4, 5].map(level => ({ competencyId: 1, level, course: '' })) }
+        { levels: [1, 2, 3, 4, 5].map(level => ({ competencyId: 1, level, course: level === 3 ? 'course-3' : '' })) }
       )
-      expect(comp.getLevelNote()).toBe('CLEAR_LEVEL_ASSESSMENT')
-      expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_ASSESSMENT', { nextLevel: 1 })
+      expect(comp.getLevelNote()).toBe('COMPLETE_LEVEL_COURSE')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 4 })
     })
 
     it('points at the next level after a passed course', () => {
@@ -482,6 +483,186 @@ describe('AshaLearningComponent', () => {
     it('points at the next level after a passed assessment', () => {
       comp.ashaData = buildData([{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' }])
       expect(comp.getLevelNote()).toBe('COMPLETE_LEVEL_ASSESSMENT')
+    })
+  })
+
+  // Levels with a course only on the listed level numbers (the rest have none).
+  const levelsWithCourses = (courseLevels: number[]) => [1, 2, 3, 4, 5].map(level => ({
+    competencyId: 1, level, course: courseLevels.includes(level) ? `course-${level}` : '',
+  }))
+  const mockCourseSearch = () => mockContentSvc.getFilteredCourseSearchResults.mockReturnValue(of({
+    result: { content: [{ identifier: 'found', batches: [{ batchId: 'b1' }] }] },
+  }))
+  const clickStart = () => comp.startSelfAssesment(comp.ashaData, { stopPropagation: jest.fn() } as any)
+
+  describe('failed assessment note carries the level', () => {
+    it('[positive] NOTE_RETRY_ASSESSMENT names the failed level when it has no mapped course', () => {
+      comp.ashaData = buildData(
+        [{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Fail' }],
+        { levels: levelsWithCourses([2, 3, 4, 5]) }
+      )
+      expect(comp.getLevelNote()).toBe('NOTE_RETRY_ASSESSMENT')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_RETRY_ASSESSMENT', { nextLevel: 1 })
+    })
+
+    it('[positive] reflects a different failed level number (not hardcoded to 1)', () => {
+      comp.ashaData = buildData(
+        [{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' }, { levelId: 2, contentType: 'selfAssessment', passFailStatus: 'Fail' }],
+        { levels: levelsWithCourses([1, 3, 4, 5]) }
+      )
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_RETRY_ASSESSMENT', { nextLevel: 2 })
+    })
+
+    it('[negative] keeps NOTE_CLEAR_ASSESSMENT when the failed level has a mapped course', () => {
+      comp.ashaData = buildData([{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Fail' }])
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_CLEAR_ASSESSMENT', { nextLevel: 1 })
+    })
+  })
+
+  describe('levels completed out of order', () => {
+    it('[positive] only level 2 passed: the note points at the open level 1 course, not level 3', () => {
+      comp.ashaData = buildData([{ levelId: 2, contentType: 'course', passFailStatus: 'Pass' }])
+      expect(comp.getLevelNote()).toBe('COMPLETE_LEVEL_COURSE')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 1 })
+    })
+
+    it('[positive] only level 2 passed: Start opens the level 1 course', () => {
+      mockCourseSearch()
+      comp.ashaData = buildData([{ levelId: 2, contentType: 'course', passFailStatus: 'Pass' }])
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).toHaveBeenCalledWith('course-1')
+    })
+
+    it('[positive] levels 2 and 4 passed, level 1 open -> still level 1', () => {
+      comp.ashaData = buildData([
+        { levelId: 2, contentType: 'course', passFailStatus: 'Pass' },
+        { levelId: 4, contentType: 'course', passFailStatus: 'Pass' },
+      ])
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 1 })
+    })
+
+    it('[negative] only level 5 passed does not claim every level is cleared', () => {
+      comp.ashaData = buildData(
+        [{ levelId: 5, contentType: 'course', passFailStatus: 'Pass', completionpercentage: 100 }],
+        { levels: levelsWithCourses([5]) }
+      )
+      comp.getLevelNote()
+      expect(mockTranslate.instant).not.toHaveBeenCalledWith('YOU_CLEAR_ALL_LEVELS')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_ASSESSMENT', { nextLevel: 1 })
+    })
+
+    it('[negative] levels 3 and 5 passed (no course on level 1) falls back to level 3, not 5', () => {
+      comp.ashaData = buildData(
+        [
+          { levelId: 3, contentType: 'course', passFailStatus: 'Pass' },
+          { levelId: 5, contentType: 'course', passFailStatus: 'Pass', completionpercentage: 100 },
+        ],
+        { levels: levelsWithCourses([3, 4, 5]) }
+      )
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 4 })
+      expect(mockTranslate.instant).not.toHaveBeenCalledWith('YOU_CLEAR_ALL_LEVELS')
+    })
+
+    it('[negative] no course on the open level 1: Start opens the self-assessment, the label stays', () => {
+      comp.ashaData = buildData(
+        [{ levelId: 2, contentType: 'course', passFailStatus: 'Pass' }],
+        { levels: levelsWithCourses([2, 3, 4, 5]) }
+      )
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).not.toHaveBeenCalled()
+      expect(mockRouter.navigate.mock.calls[0][0]).toEqual(['/app/user/self-assessment'])
+    })
+
+    it('[negative] in order: level 1 course passed -> level 2 course (note and Start unchanged)', () => {
+      mockCourseSearch()
+      comp.ashaData = buildData([{ levelId: 1, contentType: 'course', passFailStatus: 'Pass' }])
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 2 })
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).toHaveBeenCalledWith('course-2')
+    })
+
+    it('[negative] levels 1 and 3 passed, level 2 open -> level 2 (closest lower passed level + 1)', () => {
+      mockCourseSearch()
+      comp.ashaData = buildData([
+        { levelId: 1, contentType: 'course', passFailStatus: 'Pass' },
+        { levelId: 3, contentType: 'course', passFailStatus: 'Pass' },
+      ])
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 2 })
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).toHaveBeenCalledWith('course-2')
+    })
+
+    it('[negative] the open level has its own failed course row -> unchanged (that level)', () => {
+      comp.ashaData = buildData([
+        { levelId: 1, contentType: 'course', passFailStatus: 'Fail' },
+        { levelId: 2, contentType: 'course', passFailStatus: 'Pass' },
+      ])
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('NOTE_CLEAR_COURSE', { nextLevel: 1 })
+    })
+  })
+
+  describe('PPH: level 1 passed by self-assessment, level 4 by course, level 2 open with a course', () => {
+    const pph = [
+      { levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' },
+      { levelId: 4, contentType: 'course', passFailStatus: 'Pass' },
+    ]
+
+    it('[positive] Start Course opens the level 2 course (not the self-assessment)', () => {
+      mockCourseSearch()
+      comp.ashaData = buildData(pph)
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).toHaveBeenCalledWith('course-2')
+    })
+
+    it('[positive] label is START_COURSE and the note says to complete the level 2 course', () => {
+      comp.ashaData = buildData(pph)
+      expect(comp.getSkippedLevelWithCourse()).toBe(2)
+      expect(comp.getNextLevelEntriesAndLabel(comp.ashaData).label).toBe('START_COURSE')
+      comp.getLevelNote()
+      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 2 })
+    })
+
+    it('[negative] in order: only level 1 passed by self-assessment -> still the self-assessment', () => {
+      comp.ashaData = buildData([pph[0]])
+      expect(comp.getSkippedLevelWithCourse()).toBeNull()
+      expect(comp.getNextLevelEntriesAndLabel(comp.ashaData).label).toBe('START_SELF_ASSESSMENT')
+      clickStart()
+      expect(mockRouter.navigate.mock.calls[0][0]).toEqual(['/app/user/self-assessment'])
+    })
+
+    it('[negative] the higher level was passed by self-assessment, not a course -> no skipped level', () => {
+      comp.ashaData = buildData([pph[0], { levelId: 4, contentType: 'selfAssessment', passFailStatus: 'Pass' }])
+      expect(comp.getSkippedLevelWithCourse()).toBeNull()
+    })
+
+    it('[negative] level 2 has no course mapped -> existing behaviour (self-assessment on click)', () => {
+      comp.ashaData = buildData(pph, { levels: levelsWithCourses([1, 3, 4, 5]) })
+      expect(comp.getSkippedLevelWithCourse()).toBeNull()
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).not.toHaveBeenCalled()
+      expect(mockRouter.navigate.mock.calls[0][0]).toEqual(['/app/user/self-assessment'])
+    })
+
+    it('[negative] anm_meghalaya (no levels at all) with the same progress keeps the self-assessment flow', () => {
+      comp.ashaData = buildData(pph, { levels: [] })
+      expect(comp.getSkippedLevelWithCourse()).toBeNull()
+      clickStart()
+      expect(mockRouter.navigate.mock.calls[0][0]).toEqual(['/app/user/self-assessment'])
+    })
+
+    it('[negative] level 2 already has its own progress (failed assessment) -> existing behaviour', () => {
+      mockCourseSearch()
+      comp.ashaData = buildData([...pph, { levelId: 2, contentType: 'selfAssessment', passFailStatus: 'Fail' }])
+      expect(comp.getSkippedLevelWithCourse()).toBeNull()
+      clickStart()
+      expect(mockContentSvc.getFilteredCourseSearchResults).toHaveBeenCalledWith('course-2')
     })
   })
 })

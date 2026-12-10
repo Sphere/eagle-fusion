@@ -58,12 +58,38 @@ export class AshaLearningComponent implements OnInit, OnChanges {
   getEarnedProgress(): any[] {
     return _.reject(this.ashaData?.progress || [], { contentType: 'admin' })
   }
+  /**
+   * The first open level (1-5) when a HIGHER level was already passed through its course and the open
+   * level has no progress yet but has its own course — e.g. level 1 passed by self-assessment, level 4
+   * by its course, level 2 open with a course -> 2. The label and the note use it; the Start action
+   * already opens the first incomplete level's course (startNextLevelCourse). null when progress is in
+   * order, the higher level was passed by self-assessment, the open level already has progress, or no
+   * course is mapped to it (the existing rules apply then — including the anm_meghalaya placeholder).
+   */
+  getSkippedLevelWithCourse(data: any = this.ashaData): number | null {
+    const earned = this.getEarnedProgress()
+    const passedEntries = earned.filter((entry: any) => entry.passFailStatus === 'Pass')
+    const passed = passedEntries.map((entry: any) => Number(entry.levelId))
+    const open = this.levels.find(level => !passed.includes(level))
+    if (open === undefined) return null
+    const higherPassedByCourse = passedEntries.some(
+      (entry: any) => Number(entry.levelId) > open && entry.contentType === 'course'
+    )
+    if (!higherPassedByCourse) return null
+    if (earned.some((entry: any) => Number(entry.levelId) === open)) return null
+    return this.getCourseId(data?.competencyID, String(open), data) ? open : null
+  }
+
   getNextLevelEntriesAndLabel(data: any): {
     highestLevelEntries: any[]
     label: string
   } {
     if (!data?.progress?.length || this.isAdminGrantedProgress()) {
       return { highestLevelEntries: [], label: 'START_SELF_ASSESSMENT' }
+    }
+    // A level skipped below a higher passed one continues with its course (see getSkippedLevelWithCourse()).
+    if (this.getSkippedLevelWithCourse(data) !== null) {
+      return { highestLevelEntries: [], label: 'START_COURSE' }
     }
     const earnedProgress = this.getEarnedProgress()
     const completedLevels = earnedProgress
@@ -365,8 +391,22 @@ export class AshaLearningComponent implements OnInit, OnChanges {
       return this.translate.instant("YOU_CLEAR_ALL_LEVELS")
     }
 
+    // A level skipped below a higher course pass: point at that level's course.
+    const skippedLevel = this.getSkippedLevelWithCourse()
+    if (skippedLevel !== null) {
+      return this.translate.instant('COMPLETE_LEVEL_COURSE', { nextLevel: skippedLevel })
+    }
+
+    // A higher level passed out of order while the open level below it has no progress but has its own
+    // course: point at that open level, not "completed + 1".
+    const openLevelHasNoEntry = !earnedProgress.some((entry: any) => entry.levelId === nextIncompleteLevel)
+    const noLowerCompleted = !completedLevels.some((level: number) => level < nextIncompleteLevel)
+    if (openLevelHasNoEntry && noLowerCompleted && this.hasCourseForLevel(this.ashaData, nextIncompleteLevel)) {
+      return this.translate.instant('COMPLETE_LEVEL_COURSE', { nextLevel: nextIncompleteLevel })
+    }
+
     const selectedEntry = this.selectLevelNoteEntry(earnedProgress, completedLevels, nextIncompleteLevel)
-    return this.buildLevelNoteMessage(selectedEntry)
+    return this.buildLevelNoteMessage(selectedEntry, nextIncompleteLevel)
   }
 
   private findNextIncompleteLevel(completedLevels: number[]): number | null {
@@ -383,9 +423,17 @@ export class AshaLearningComponent implements OnInit, OnChanges {
 
     // If no entries exist for the next incomplete level, fallback to the closest lower completed level
     if (nextLevelEntries.length === 0) {
+      // No completed level below it (a higher one was passed out of order): use the highest completed
+      // level, except the last one — falling back to level 5 would claim "cleared all levels" while
+      // lower levels are still open.
       const lowerCompletedLevels = completedLevels.filter(level => level < nextIncompleteLevel)
-      const fallbackLevel =
-        lowerCompletedLevels.length > 0 ? Math.max(...lowerCompletedLevels) : Math.min(...completedLevels, 0)
+      const outOfOrderCompletedLevels = completedLevels.filter(level => level < this.levels.length)
+      let fallbackLevel: number | null = null
+      if (lowerCompletedLevels.length > 0) {
+        fallbackLevel = Math.max(...lowerCompletedLevels)
+      } else if (outOfOrderCompletedLevels.length > 0) {
+        fallbackLevel = Math.max(...outOfOrderCompletedLevels)
+      }
       nextLevelEntries = earnedProgress.filter((entry: any) => entry.levelId === fallbackLevel)
     }
 
@@ -395,34 +443,21 @@ export class AshaLearningComponent implements OnInit, OnChanges {
     ) || nextLevelEntries[0]
   }
 
-  private buildLevelNoteMessage(selectedEntry: any): string {
-    const { contentType, passFailStatus, levelId } = selectedEntry || {}
-
+  private buildLevelNoteMessage(selectedEntry: any, nextIncompleteLevel: number): string {
     if (selectedEntry) {
-      return this.buildLevelNoteForSelectedEntry(selectedEntry, contentType, levelId)
+      return this.buildLevelNoteForSelectedEntry(selectedEntry, selectedEntry.contentType, selectedEntry.levelId)
     }
-    if (contentType === "selfAssessment" && passFailStatus === "Pass") {
-      return this.translate.instant("CLEAR_LEVEL_ASSESSMENT", {
-        nextLevel: levelId,
-      })
-    }
-    if (contentType === "selfAssessment" && passFailStatus === "Fail") {
-      return this.translate.instant("CLEAR_LEVEL_COURSE", {
-        nextLevel: levelId,
-      })
-    }
-    // No progress entry for the level: only ask for a course when the playlist maps one here,
-    // otherwise the level is cleared through its self-assessment.
-    const fallbackLevel = levelId ? levelId : 1
-    const key = this.hasCourseForLevel(this.ashaData, fallbackLevel) ? "CLEAR_LEVEL_COURSE" : "CLEAR_LEVEL_ASSESSMENT"
-    return this.translate.instant(key, { nextLevel: fallbackLevel })
+    // No progress entry to anchor the note on: point at the open level, asking for a course only when the
+    // playlist maps one there — otherwise the level is cleared through its self-assessment.
+    const key = this.hasCourseForLevel(this.ashaData, nextIncompleteLevel) ? 'CLEAR_LEVEL_COURSE' : 'CLEAR_LEVEL_ASSESSMENT'
+    return this.translate.instant(key, { nextLevel: nextIncompleteLevel })
   }
 
   private buildFailedAssessmentNote(levelId: any): string {
     if (this.hasCourseForLevel(this.ashaData, levelId)) {
       return this.translate.instant("NOTE_CLEAR_ASSESSMENT", { nextLevel: levelId })
     }
-    return this.translate.instant("NOTE_RETRY_ASSESSMENT")
+    return this.translate.instant("NOTE_RETRY_ASSESSMENT", { nextLevel: levelId })
   }
 
   private buildLevelNoteForSelectedEntry(selectedEntry: any, contentType: any, levelId: any): string {
