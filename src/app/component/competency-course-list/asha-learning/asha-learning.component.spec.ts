@@ -446,13 +446,13 @@ describe('AshaLearningComponent', () => {
       expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 1 })
     })
 
-    it('falls back to the highest completed level when the open level has no mapped course', () => {
+    it('describes the open level (what Start acts on) when it has no mapped course, not a higher passed level', () => {
       comp.ashaData = buildData(
         [{ levelId: 3, contentType: 'course', passFailStatus: 'Pass' }],
         { levels: [1, 2, 3, 4, 5].map(level => ({ competencyId: 1, level, course: level === 3 ? 'course-3' : '' })) }
       )
-      expect(comp.getLevelNote()).toBe('COMPLETE_LEVEL_COURSE')
-      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 4 })
+      expect(comp.getLevelNote()).toBe('CLEAR_LEVEL_ASSESSMENT')
+      expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_ASSESSMENT', { nextLevel: 1 })
     })
 
     it('points at the next level after a passed course', () => {
@@ -507,7 +507,10 @@ describe('AshaLearningComponent', () => {
 
     it('[positive] reflects a different failed level number (not hardcoded to 1)', () => {
       comp.ashaData = buildData(
-        [{ levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' }, { levelId: 2, contentType: 'selfAssessment', passFailStatus: 'Fail' }],
+        [
+          { levelId: 1, contentType: 'selfAssessment', passFailStatus: 'Pass' },
+          { levelId: 2, contentType: 'selfAssessment', passFailStatus: 'Fail' },
+        ],
         { levels: levelsWithCourses([1, 3, 4, 5]) }
       )
       comp.getLevelNote()
@@ -554,7 +557,7 @@ describe('AshaLearningComponent', () => {
       expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_ASSESSMENT', { nextLevel: 1 })
     })
 
-    it('[negative] levels 3 and 5 passed (no course on level 1) falls back to level 3, not 5', () => {
+    it('[negative] levels 3 and 5 passed (no course on level 1): note describes open level 1, as Start does', () => {
       comp.ashaData = buildData(
         [
           { levelId: 3, contentType: 'course', passFailStatus: 'Pass' },
@@ -563,7 +566,7 @@ describe('AshaLearningComponent', () => {
         { levels: levelsWithCourses([3, 4, 5]) }
       )
       comp.getLevelNote()
-      expect(mockTranslate.instant).toHaveBeenCalledWith('COMPLETE_LEVEL_COURSE', { nextLevel: 4 })
+      expect(mockTranslate.instant).toHaveBeenCalledWith('CLEAR_LEVEL_ASSESSMENT', { nextLevel: 1 })
       expect(mockTranslate.instant).not.toHaveBeenCalledWith('YOU_CLEAR_ALL_LEVELS')
     })
 
