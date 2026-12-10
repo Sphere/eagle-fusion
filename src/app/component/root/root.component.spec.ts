@@ -948,7 +948,7 @@ describe('RootComponent', () => {
       expect(component.isProfile).toBe(true)
     })
 
-    it('covers line 524: redirects to public/home when on /page/home with no unMappedUser (NavigationEnd)', () => {
+    it('sends a logged-out visitor on /page/home to /public/home without reloading the page', () => {
       const origLocation = (global as any).location
       delete (global as any).location
         ; (global as any).location = { href: '' }
@@ -956,7 +956,8 @@ describe('RootComponent', () => {
       mocks.mockRouter.url = '/page/home'
       component.handleRouterSubscription()
       routerEvents$.next(new NavigationEnd(1, '/page/home', '/page/home'))
-      expect((global as any).location.href).toBe('public/home')
+      expect(mocks.mockRouter.navigateByUrl).toHaveBeenCalledWith('/public/home', { replaceUrl: true })
+      expect((global as any).location.href).toBe('')
         ; (global as any).location = origLocation
     })
 

@@ -626,7 +626,9 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   private applyNavigationEndUiState(event: NavigationEnd): void {
     this.hideFooter = event.url.includes('/app/org-selective-course')
     if (this.router.url === '/page/home' && !this.configSvc.unMappedUser) {
-      window.location.href = 'public/home'
+      // In-app navigation, not window.location: a full reload booted the whole app a second time
+      // for every logged-out visitor (bundle, translations and start-up API calls all fetched twice).
+      void this.router.navigateByUrl('/public/home', { replaceUrl: true })
     }
     if (this.router.url === 'profile-view') {
       this.isProfile = true
