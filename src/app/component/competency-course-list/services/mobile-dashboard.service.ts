@@ -5,6 +5,7 @@ import { catchError, map } from 'rxjs/operators'
 import { API_END_POINTS } from 'src/app/constants/apiConstants'
 import _ from 'lodash-es'
 import { PlaylistService } from 'src/app/services/playlist.service'
+import { parseCompetencies } from '@ws/app/src/lib/routes/app-toc/utils/competency.util'
 import { ConfigService as CompetencyConfigService } from 'src/app/routes/competency/services/config.service'
 import {
   CompetencyInfo,
@@ -155,6 +156,12 @@ export class MobileDashboardService {
       competencyMap.get(key).levels.push(cleanLevel)
     }
 
+    // The Learning Plan follows the playlist sequence; competencyIds is in playlist order.
+    competencyIds.forEach((id, index) => {
+      const card = competencyMap.get(String(id))
+      if (card) card.playlistOrder = index
+    })
+
     const courses = Array.from(competencyMap.values())
     if (!courses.length) return of(empty)
 
@@ -171,14 +178,31 @@ export class MobileDashboardService {
       sort: [{ lastUpdatedOn: 'desc' }],
     }
 
+    // Passbook entries and self-assessment progress keep the course id of the language they were taken in,
+    // but the search above only returns the current language. One extra search without the language filter
+    // supplies the other languages' ids — only when something needs them (flag on, or a no-levels card), so
+    // orgs with levels send nothing new.
+    const needsAllLanguages = this.isPassbookDoIdsEnabled() || courses.some(c => !c.levels?.length)
+    const allLanguagesPayload = {
+      ...searchPayload,
+      request: { filters: _.omit(searchPayload.request.filters, 'lang') },
+    }
+
     return forkJoin({
+      allLanguagesResult: needsAllLanguages
+        ? this.http.post<SearchResult>(API_END_POINTS.SEARCH_V7PUBLIC, allLanguagesPayload).pipe(catchError(() => of(null)))
+        : of(null),
       searchResult: this.http.post<SearchResult>(API_END_POINTS.SEARCH_V7PUBLIC, searchPayload).pipe(catchError(() => of(null))),
       progress: this.http.get<{ data: ProgressRecord[] }>(API_END_POINTS.GET_ASHA_PROGRESS(userId)).pipe(catchError(() => of(null))),
     }).pipe(
-      map(({ searchResult, progress }) => {
+      map(({ allLanguagesResult, searchResult, progress }) => {
         // Enrich titles from search results — never reduces count
         const rawCourses: any[] = searchResult?.result?.content || searchResult?.content || []
-        this.syncPassbookDoIds(rawCourses)
+        const allLanguageCourses: any[] = allLanguagesResult?.result?.content || allLanguagesResult?.content || []
+        this.syncPassbookDoIds([...rawCourses, ...allLanguageCourses])
+        const courseIdsByCompetency = this.collectCourseIdsByCompetency(
+          allLanguageCourses.length ? allLanguageCourses : rawCourses
+        )
         const named = rawCourses.length
           ? this.getFormattedCompetencyCoursesWithFilter(rawCourses, competencyLevels, competencyIds)
           : []
@@ -196,7 +220,10 @@ export class MobileDashboardService {
               })
             }
           })
-          const enrichedCourses = Array.from(competencyMap.values())
+          const enrichedCourses = this.withSelfAssessmentCourseIds(
+            Array.from(competencyMap.values()),
+            courseIdsByCompetency
+          )
           const withProgress = this.mergeProgressData(enrichedCourses, progress?.data || [])
           return this.setCoursesState(withProgress)
         }
@@ -213,10 +240,44 @@ export class MobileDashboardService {
   // Gated by orgData.passbookConfig.enablePassbookDoIds from the form config: when on, the competency
   // library's passbook is limited to the content found by this competency search. Off, unset, or form
   // config not loaded yet (orgDetails() is '') -> [], i.e. the library shows everything.
+  private isPassbookDoIdsEnabled(): boolean {
+    return !!_.get(this.playlistService.orgDetails(), 'passbookConfig.enablePassbookDoIds')
+  }
+
+  // `courses` is the current-language search plus the all-language search, so a self-assessment taken in
+  // another language stays visible in the passbook. The config service adds to the stored list; [] still
+  // clears it (flag off).
   private syncPassbookDoIds(courses: any[]): void {
-    const enabled = _.get(this.playlistService.orgDetails(), 'passbookConfig.enablePassbookDoIds')
-    const ids = enabled ? _.uniq(_.map(courses, 'identifier').filter(Boolean)) : []
+    const ids = this.isPassbookDoIdsEnabled() ? _.uniq(_.map(courses, 'identifier').filter(Boolean)) : []
     this.competencyConfigService.setPassbookDoIds(ids)
+  }
+
+  // competencyId -> the card course of that competency in each language. Per language only the FIRST course
+  // tagged with a competency is taken (the search is newest-first and the card uses the first match), so
+  // another course self-tagged with the same competency never counts as the card's.
+  private collectCourseIdsByCompetency(courses: any[]): Map<string, string[]> {
+    const byCompetency = new Map<string, string[]>()
+    const seen = new Set<string>()
+    for (const course of courses || []) {
+      const identifier = course?.identifier
+      const competencyId = parseCompetencies(course?.competencies_v1)[0]?.competencyId
+      if (typeof identifier !== 'string' || !identifier || competencyId === undefined || competencyId === null) continue
+      const key = String(competencyId)
+      const langKey = `${course.lang || course.language || ''}|${key}`
+      if (seen.has(langKey)) continue
+      seen.add(langKey)
+      byCompetency.set(key, _.uniq([...(byCompetency.get(key) || []), identifier]))
+    }
+    return byCompetency
+  }
+
+  private withSelfAssessmentCourseIds(cards: CompetencyCourse[], idsByCompetency: Map<string, string[]>): CompetencyCourse[] {
+    return cards.map(card => {
+      const ids = idsByCompetency.get(String(card.competencyID))
+      return ids?.length
+        ? { ...card, selfAssessmentCourseIds: _.uniq([card.contentId, ...ids].filter(Boolean)) }
+        : card
+    })
   }
 
   private getFormattedCompetencyCoursesWithFilter(
@@ -271,21 +332,24 @@ export class MobileDashboardService {
   private mergeCourseProgress(course: CompetencyCourse, progressRecords: ProgressRecord[]): CompetencyCourse {
     const courseKey = String(course.competencyID || '').toLowerCase()
     // The API returns 'competencylevel' as the level field; normalize to numeric 'levelId'.
-    // Real attempts win over placeholder records for the same level (see pickAuthoritative).
-    const rawProgress: ProgressRecord[] = this.pickAuthoritative(
-      (progressRecords || [])
-        .filter(p => {
-          const pid = p.competencyid ?? p.competencyId ?? ''
-          return String(pid).toLowerCase() === courseKey
-        })
-        .map(p => ({ ...p, levelId: p.levelId ?? p.competencylevel }))
-    )
+    const competencyRecords: ProgressRecord[] = (progressRecords || [])
+      .filter(p => {
+        const pid = p.competencyid ?? p.competencyId ?? ''
+        return String(pid).toLowerCase() === courseKey
+      })
+      .map(p => ({ ...p, levelId: p.levelId ?? p.competencylevel }))
 
     if (!course.levels?.length) {
-      // Self-assessment-only competency: no level courses to expand, but the learner's
-      // self-assessment records still drive the card (levels cleared, current level, completion).
-      return this.withSelfAssessmentCourse(course, rawProgress, this.normalizeProgress(rawProgress, course))
+      // Self-assessment-only competency: no level courses to expand. Only self-assessment rows on the card's
+      // own course (in any language) move progress — course completions, or other courses tagged with the
+      // same competency, must not. Filter BEFORE picking one record per level, otherwise a row from another
+      // course could displace this card's own row. The card keeps the course the search gave it.
+      const own = this.pickAuthoritative(this.ownSelfAssessmentRecords(competencyRecords, course))
+      return { ...course, progress: this.normalizeProgress(own, course) }
     }
+
+    // Real attempts win over placeholder records for the same level (see pickAuthoritative).
+    const rawProgress: ProgressRecord[] = this.pickAuthoritative(competencyRecords)
 
     // Map every course id (across all languages) to the level numbers it appears in
     // (mirrors mobile groupLevelsByCourse — iterates ALL courses, not just course[0]).
@@ -301,6 +365,17 @@ export class MobileDashboardService {
     const progress = this.normalizeProgress(deduped, course)
 
     return this.withSelfAssessmentCourse(course, rawProgress, progress)
+  }
+
+  // Self-assessment rows on the card's own course or the same competency's card course in another language.
+  private ownSelfAssessmentRecords(records: ProgressRecord[], course: CompetencyCourse): ProgressRecord[] {
+    const allowed = new Set(
+      [course.contentId, ...(course.selfAssessmentCourseIds || [])].filter(id => typeof id === 'string' && id !== '')
+    )
+    if (!allowed.size) return []
+    return records.filter(p =>
+      typeof p.courseid === 'string' && allowed.has(p.courseid) && p.contentType?.toLowerCase() === 'selfassessment'
+    )
   }
 
   private normalizeProgress(records: ProgressRecord[], course: CompetencyCourse): AshaProgress[] {
@@ -428,7 +503,12 @@ export class MobileDashboardService {
       else inProgressCourses.push(enriched)
     })
 
-    inProgressCourses.sort((a, b) => String(a.competencyID).localeCompare(String(b.competencyID)))
+    // Learning Plan follows the playlist sequence; progress never reorders it. Cards without a playlist
+    // position go after, by id as before.
+    const orderOf = (c: CompetencyCourse) => (_.isNumber(c.playlistOrder) ? c.playlistOrder : Number.MAX_SAFE_INTEGER)
+    inProgressCourses.sort((a, b) =>
+      orderOf(a) - orderOf(b) || String(a.competencyID).localeCompare(String(b.competencyID))
+    )
     inProgressCourses.forEach((c, i) => { c.expand = i === 0 })
 
     return { ashaData: courses, completedCourses, inProgressCourses }

@@ -142,4 +142,40 @@ describe('ConfigService', () => {
     const stored = JSON.parse(localStorage.getItem('competency') || '{}')
     expect(stored.language).toBe('en')
   })
+
+  describe('setPassbookDoIds is additive (languages accumulate)', () => {
+    const stored = () => JSON.parse(localStorage.getItem('competency') || '{}').passbookDoIds
+
+    it('[positive] a later call adds ids to the ones already stored', () => {
+      service.setPassbookDoIds(['do_en'])
+      service.setPassbookDoIds(['do_hi'])
+      expect(stored()).toEqual(['do_en', 'do_hi'])
+    })
+
+    it('[positive] repeated ids are stored once', () => {
+      service.setPassbookDoIds(['do_1', 'do_2'])
+      service.setPassbookDoIds(['do_2', 'do_3'])
+      expect(stored()).toEqual(['do_1', 'do_2', 'do_3'])
+    })
+
+    it('[negative] an empty list clears the stored ids (flag off / nothing to track)', () => {
+      service.setPassbookDoIds(['do_1'])
+      service.setPassbookDoIds([])
+      expect(stored()).toEqual([])
+    })
+
+    it('[negative] corrupt or non-array stored ids are ignored, not merged', () => {
+      localStorage.setItem('competency', JSON.stringify({ passbookDoIds: 'oops' }))
+      service.setPassbookDoIds(['do_1'])
+      expect(stored()).toEqual(['do_1'])
+    })
+
+    it('[positive] getPassbookDoIds returns only non-empty strings, [] when missing or corrupt', () => {
+      expect(service.getPassbookDoIds()).toEqual([])
+      localStorage.setItem('competency', JSON.stringify({ passbookDoIds: ['a', '', 5, null, 'b'] }))
+      expect(service.getPassbookDoIds()).toEqual(['a', 'b'])
+      localStorage.setItem('competency', '{bad')
+      expect(service.getPassbookDoIds()).toEqual([])
+    })
+  })
 })

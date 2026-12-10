@@ -34,14 +34,25 @@ export class ConfigService {
     }))
   }
 
-  // Merges into the stored competency config so userName, profileData, etc. are untouched.
-  // Empty array = the competency library shows everything (its default).
+  // Adds the ids to the stored passbookDoIds instead of replacing them.
+  //
+  // The list is built per language (a search returns only its own courses) and a passbook entry keeps the
+  // course id of the language it was taken in. Replacing the list on every load dropped the English ids when
+  // the user switched to Hindi, so an English self-assessment vanished from the passbook. An empty list still
+  // clears it: that is the "flag off / show everything" value. Logout clears all of localStorage.
   setPassbookDoIds(passbookDoIds: string[]): void {
+    const ids = (passbookDoIds || []).filter(id => typeof id === 'string' && id !== '')
     localStorage.setItem('competency', JSON.stringify({
       ...this.getStoredConfig(),
-      passbookDoIds: passbookDoIds || [],
+      passbookDoIds: ids.length ? Array.from(new Set([...this.getPassbookDoIds(), ...ids])) : [],
       ...this.libConfigPatch(this.getStoredConfig()),
     }))
+  }
+
+  // The passbookDoIds currently stored for the competency library.
+  getPassbookDoIds(): string[] {
+    const stored = this.getStoredConfig()?.passbookDoIds
+    return Array.isArray(stored) ? stored.filter((id: any) => typeof id === 'string' && id !== '') : []
   }
 
   // Forwards orgData.competencyLibConfig (Form Config) for the library's optional UI flags, e.g. showViewCourse.
