@@ -1225,8 +1225,10 @@ export class AppTocDesktopComponent implements OnInit, OnChanges, OnDestroy {
           batchId: batchData[0]?.batchId,
         },
       }
+      this.generateEnrollTelemetry('clicked', 'enroll-clicked', req.request)
       this.contentSvc.enrollUserToBatch(req).then((data: any) => {
         if (data && data.result && data.result.response === 'SUCCESS') {
+          this.generateEnrollTelemetry('enroll', 'enroll-success', req.request)
           // Narrow batchData to the batch just enrolled in (as the batch dropdown already does), so
           // the lesson opened below carries that batchId and not another open batch's.
           this.batchData = {
@@ -1253,16 +1255,32 @@ export class AppTocDesktopComponent implements OnInit, OnChanges, OnDestroy {
           }, 500)
 
         } else {
+          this.generateEnrollTelemetry('enroll', 'enroll-failed', req.request)
           this.openSnackbar(this.translate.instant('ERROR_MSG'))
           this.disableEnrollBtn = false
         }
       })
         .catch((err: any) => {
-
+          // Raised before reading err.error.params, which is absent on network errors and would throw.
+          this.generateEnrollTelemetry('enroll', 'enroll-failed', req.request)
           this.openSnackbar(this.translate.instant(err.error.params.errmsg))
         })
     }
 
+  }
+
+  // Start button telemetry: 'enroll-clicked' when tapped, then 'enroll-success' or 'enroll-failed'
+  // once the enroll API responds. Same object shape as the other web interact events.
+  generateEnrollTelemetry(type: string, mode: string, enrollRequest: { userId: string, courseId: string, batchId: string }) {
+    const courseId = this.content?.identifier || enrollRequest.courseId
+    this.telemetrySvc.interact(
+      type,
+      mode,
+      'course-toc',
+      { id: courseId, type: 'course', version: '', rollup: { l1: courseId } },
+      undefined,
+      { values: [{ identifier: courseId, batchId: enrollRequest.batchId }] },
+    )
   }
 
   openPopup(content: any, tocConfig: any) {

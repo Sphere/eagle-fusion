@@ -195,6 +195,18 @@ describe('HtmlComponent (plugins/html)', () => {
       expect(mockEvents.raiseInteractTelemetry).toHaveBeenCalled()
     })
 
+    it('raiseTelemetry keeps the SCORM message payload out of the telemetry object', () => {
+      component.htmlContent = { ...baseContent }
+      component.raiseTelemetry({ type: 'preview:lessonChange', data: '-kMhY-wLrM5vXh40f-cbNO41FFzwNvun', id: 'other' })
+      expect(mockEvents.raiseInteractTelemetry).toHaveBeenCalledWith(
+        undefined,
+        'scrom',
+        'scrom-content',
+        { id: baseContent.identifier, version: '', rollup: {} },
+        { values: [{ contentId: baseContent.identifier }] },
+      )
+    })
+
     it('receiveMessage raises telemetry using msg.data when present', () => {
       component.htmlContent = { ...baseContent }
       const spy = jest.spyOn(component, 'raiseTelemetry')
