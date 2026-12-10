@@ -73,7 +73,8 @@ export class SelfAssessmentGuard {
         : Array.isArray(levels)
           ? of(JSON.stringify(levels))
           : this.getCompetencyLevels(this.competencyId).pipe(
-              map((resolvedLevels) => JSON.stringify(resolvedLevels))
+              // null = lookup miss/error: send no `levels` so the modal keeps its "course mapped" default.
+              map((resolvedLevels) => (resolvedLevels ? JSON.stringify(resolvedLevels) : undefined))
             )
       forkJoin([content$, enrolledCourseBatch$, levels$])
         .pipe(
@@ -142,14 +143,13 @@ export class SelfAssessmentGuard {
   /**
    * Looks up this competency's `levels` (course-mapping per level) directly from the cached
    * competency playlist, for callers (the Competency Dashboard) whose event never carried
-   * `levels` to begin with. Matches by competency `id`, handling both the legacy V1 (wrapped,
-   * e.g. `{ c1: {...} }`) and flat V2 playlist shapes. Resolves to `[]` (not an error) on any
-   * lookup failure, so a bad org/role or network issue degrades to "no mapped course" rather
-   * than throwing.
+   * `levels` to begin with. Matches by competency `id` (V2 playlist shape).
+   * Resolves to `null` (never throws) when the competency is not found or the lookup fails — the caller then sends no `levels`, so the
+   * modal keeps its old "course mapped" default. Only a matched competency with no courses gives `[]`.
    */
-  private getCompetencyLevels(competencyId: any): Observable<any[]> {
+  private getCompetencyLevels(competencyId: any): Observable<any[] | null> {
     if (!competencyId) {
-      return of([])
+      return of(null)
     }
     const role = Array.from(this.configSvc.userRoles || [])
     return from(this.playlistService.getPlaylistConfig()).pipe(
@@ -160,21 +160,17 @@ export class SelfAssessmentGuard {
             && (!role.length || _.some(_.get(p, 'role', []), (r: string) => role.includes(String(r).toLowerCase())))
         )
         const payload = _.get(candidates[0], 'dataSource.payload', [])
-        const match = _.find(payload, (comp: any) => {
-          const isLegacy = !Array.isArray(comp?.levels)
-          const id = isLegacy ? comp?.[Object.keys(comp)[0]]?.id : comp?.id
-          return String(id) === String(competencyId)
-        })
-        if (!match) {
-          return []
-        }
-        const isLegacy = !Array.isArray(match?.levels)
-        return isLegacy
-          ? (match[Object.keys(match)[0]]?.additionalProperties?.competencyLevelDescription || [])
-          : (match.levels || [])
+        const match = _.find(payload, (comp: any) => String(comp?.id) === String(competencyId))
+        // V2 playlist: `levels` is a flat array, each level keeping its course under `courseId`.
+        return match ? this.normalizeLevels(match.levels || []) : null
       }),
-      catchError(() => of([]))
+      catchError(() => of(null))
     )
+  }
+
+  // The modal reads `lvl.course` as an id string; a V2 playlist level keeps it under `courseId`.
+  private normalizeLevels(levels: any[]): any[] {
+    return (levels || []).map((lvl: any) => ({ ...lvl, course: lvl?.courseId ?? lvl?.course ?? '' }))
   }
 
   enrollUser(batchData: any, contentId: any) {

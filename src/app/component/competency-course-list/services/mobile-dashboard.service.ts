@@ -185,7 +185,13 @@ export class MobileDashboardService {
     const needsAllLanguages = this.isPassbookDoIdsEnabled() || courses.some(c => !c.levels?.length)
     const allLanguagesPayload = {
       ...searchPayload,
-      request: { filters: _.omit(searchPayload.request.filters, 'lang') },
+      // Explicit limit + only the fields used here, so the extra languages/versions are not cut off by the
+      // default page size.
+      request: {
+        filters: _.omit(searchPayload.request.filters, 'lang'),
+        fields: ['identifier', 'lang', 'competencies_v1'],
+        limit: 500,
+      },
     }
 
     return forkJoin({
@@ -208,10 +214,17 @@ export class MobileDashboardService {
           : []
 
         if (named.length > 0) {
+          const levelless = new Set<string>()
           named.forEach((n: any) => {
             const key = String(n.competencyID)
             if (competencyMap.has(key)) {
               const existing = competencyMap.get(key)
+              // A no-levels card takes the FIRST (newest) course of its competency — the same one
+              // collectCourseIdsByCompetency() picks — so the card and its self-assessment ids agree.
+              if (!existing.levels?.length) {
+                if (levelless.has(key)) return
+                levelless.add(key)
+              }
               competencyMap.set(key, {
                 ...existing,
                 ...n,
@@ -293,11 +306,7 @@ export class MobileDashboardService {
         )
         let competencyID = matchedLevel?.competencyId
         if (competencyID === undefined || competencyID === null) {
-          try {
-            competencyID = JSON.parse(course.competencies_v1 || '[]')[0]?.competencyId
-          } catch {
-            competencyID = undefined
-          }
+          competencyID = parseCompetencies(course.competencies_v1)[0]?.competencyId
         }
         if (competencyID === undefined || competencyID === null || !uniqueIds.includes(String(competencyID))) {
           return null
@@ -345,7 +354,10 @@ export class MobileDashboardService {
       // same competency, must not. Filter BEFORE picking one record per level, otherwise a row from another
       // course could displace this card's own row. The card keeps the course the search gave it.
       const own = this.pickAuthoritative(this.ownSelfAssessmentRecords(competencyRecords, course))
-      return { ...course, progress: this.normalizeProgress(own, course) }
+      // A card without a course of its own (not published in this language) points at the course the
+      // learner's progress was recorded on, so Start still has something to open.
+      const contentId = course.contentId || own.find(p => p.courseid)?.courseid || course.selfAssessmentCourseIds?.[0] || ''
+      return { ...course, contentId, progress: this.normalizeProgress(own, course) }
     }
 
     // Real attempts win over placeholder records for the same level (see pickAuthoritative).
@@ -367,15 +379,19 @@ export class MobileDashboardService {
     return this.withSelfAssessmentCourse(course, rawProgress, progress)
   }
 
-  // Self-assessment rows on the card's own course or the same competency's card course in another language.
+  // Self-assessment rows on the card's own course or the same competency's card course in another language,
+  // plus admin-granted rows.
   private ownSelfAssessmentRecords(records: ProgressRecord[], course: CompetencyCourse): ProgressRecord[] {
     const allowed = new Set(
       [course.contentId, ...(course.selfAssessmentCourseIds || [])].filter(id => typeof id === 'string' && id !== '')
     )
     if (!allowed.size) return []
-    return records.filter(p =>
-      typeof p.courseid === 'string' && allowed.has(p.courseid) && p.contentType?.toLowerCase() === 'selfassessment'
-    )
+    return records.filter(p => {
+      const type = p.contentType?.toLowerCase()
+      // Admin-granted levels are not tied to a course, so they always count.
+      if (type === 'admin') return true
+      return typeof p.courseid === 'string' && allowed.has(p.courseid) && type === 'selfassessment'
+    })
   }
 
   private normalizeProgress(records: ProgressRecord[], course: CompetencyCourse): AshaProgress[] {
