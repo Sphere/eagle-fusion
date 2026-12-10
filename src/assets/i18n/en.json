@@ -997,7 +997,7 @@
   "COMPLETE_LEVEL_ASSESSMENT": "Note: Complete the level {{nextLevel}} assessment to progress to the next level.",
   "NOTE_CLEAR_COURSE": "Note: You didn’t clear the level {{nextLevel}} course . Complete the given course to complete level {{nextLevel}}.",
   "NOTE_CLEAR_ASSESSMENT": "Note: You didn’t clear the level {{nextLevel}} assessment . Complete the given course to complete level {{nextLevel}}.",
-  "NOTE_RETRY_ASSESSMENT": "Please re-attempt the self-assessment.",
+  "NOTE_RETRY_ASSESSMENT": "Please re-attempt the level {{nextLevel}} self-assessment.",
   "LEVEL_NOTE": "Note: Complete the level 1 assessment to progress to the next level.",
   "COMPETENCY_ACHIEVED": "Competency Achieved",
   "LEVELS": "Levels:",
