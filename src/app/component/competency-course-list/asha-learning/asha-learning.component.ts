@@ -423,17 +423,11 @@ export class AshaLearningComponent implements OnInit, OnChanges {
 
     // If no entries exist for the next incomplete level, fallback to the closest lower completed level
     if (nextLevelEntries.length === 0) {
-      // No completed level below it (a higher one was passed out of order): use the highest completed
-      // level, except the last one — falling back to level 5 would claim "cleared all levels" while
-      // lower levels are still open.
+      // Only a completed level BELOW the open one can anchor the note. When a higher level was passed out of
+      // order there is none: the note then describes the open level itself (see buildLevelNoteMessage()), which
+      // is the level the Start button acts on.
       const lowerCompletedLevels = completedLevels.filter(level => level < nextIncompleteLevel)
-      const outOfOrderCompletedLevels = completedLevels.filter(level => level < this.levels.length)
-      let fallbackLevel: number | null = null
-      if (lowerCompletedLevels.length > 0) {
-        fallbackLevel = Math.max(...lowerCompletedLevels)
-      } else if (outOfOrderCompletedLevels.length > 0) {
-        fallbackLevel = Math.max(...outOfOrderCompletedLevels)
-      }
+      const fallbackLevel = lowerCompletedLevels.length > 0 ? Math.max(...lowerCompletedLevels) : null
       nextLevelEntries = earnedProgress.filter((entry: any) => entry.levelId === fallbackLevel)
     }
 

@@ -203,7 +203,7 @@ describe('SelfAssessmentGuard', () => {
       expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
     })
 
-    it('REGRESSION: Competency Dashboard flow (no event.levels at all) looks up levels from the cached competency playlist by competencyID, matching language and role, and forwards them through routeNavigation', async () => {
+    it('REGRESSION: Dashboard flow (no event.levels) looks levels up from the cached playlist by competencyID, language and role', async () => {
       mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
       mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
       mockTranslate.getCurrentLang.mockReturnValue('en')
@@ -229,7 +229,7 @@ describe('SelfAssessmentGuard', () => {
       expect(JSON.parse(guard.levelsDetaisl)).toEqual(matchingLevels)
     })
 
-    it('REGRESSION: Competency Dashboard flow resolves to an empty levels array (not the old "assume mapped" default) when this competency has no mapped courses at all', async () => {
+    it('REGRESSION: Dashboard flow resolves to [] when the matched competency has no mapped courses at all', async () => {
       mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
       mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
       mockPlaylistService.getPlaylistConfig.mockResolvedValue([
@@ -333,6 +333,49 @@ describe('SelfAssessmentGuard', () => {
       const routeNavSpy = jest.spyOn(guard, 'routeNavigation')
       guard.navigateToplayer({ batchId: 'batch-2' })
       expect(mockContentSvc.fetchContentHistoryV2).toHaveBeenCalled()
+    })
+  })
+
+  describe('levels lookup review follow-ups', () => {
+    const playlist = (levels: any[], language = 'en') => ({
+      language,
+      role: [],
+      dataSource: { type: 'competency', payload: [{ id: '100', levels }] },
+    })
+    const run = async (playlists: any, event: any = {}) => {
+      mockConfigSvc.userProfile = { userId: 'u1' }
+      if (playlists instanceof Error) mockPlaylistService.getPlaylistConfig.mockRejectedValue(playlists)
+      else mockPlaylistService.getPlaylistConfig.mockResolvedValue(playlists)
+      mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [] } } }))
+      mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
+      jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
+      guard.selfAssessment({ contentId: 'do_1', competencyID: '100', lang: 'en', ...event })
+      await flushPromises()
+    }
+
+    it('[positive] a V2 level keeps its course (courseId is forwarded as course)', async () => {
+      await run([playlist([{ level: 1, courseId: 'do_113' }])])
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual([{ level: 1, courseId: 'do_113', course: 'do_113' }])
+    })
+
+    it('[positive] a matched competency with no levels still gives []', async () => {
+      await run([playlist([])])
+      expect(guard.levelsDetaisl).toBe('[]')
+    })
+
+    it('[negative] a competency that is not found sends no levels (modal keeps its default)', async () => {
+      await run([{ language: 'en', role: [], dataSource: { type: 'competency', payload: [{ id: '999', levels: [] }] } }])
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[negative] a playlist only stored in another language sends no levels', async () => {
+      await run([playlist([{ level: 1, courseId: 'do_1' }], 'hi')], { lang: 'en' })
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[negative] a failing lookup sends no levels', async () => {
+      await run(new Error('boom'))
+      expect(guard.levelsDetaisl).toBeUndefined()
     })
   })
 })

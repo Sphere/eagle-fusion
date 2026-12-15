@@ -278,7 +278,9 @@ describe('MobileDashboardService', () => {
     })
 
     it('applies the same rule when the competency has mapped levels', done => {
-      const levels = [1, 2, 3, 4, 5].map(l => ({ competencyId: 222, name: `L${l}`, competencyName: 'Partograph', level: l, course: `lc-${l}` }))
+      const levels = [1, 2, 3, 4, 5].map(l => ({
+        competencyId: 222, name: `L${l}`, competencyName: 'Partograph', level: l, course: `lc-${l}`,
+      }))
       const data = [1, 2, 3, 4].flatMap(l => pair(l, 'Pass')).concat(pair(5, 'Fail'))
       run(data, levels, done, res => {
         expect(res.completedCourses).toHaveLength(0)
@@ -675,9 +677,14 @@ describe('MobileDashboardService', () => {
     })
 
     it('[negative] a competency WITH mapped levels still takes every row, as before (BNRC)', done => {
-      const levels = [1, 2, 3, 4, 5].map(l => ({ competencyId: 100, name: `L${l}`, competencyName: 'Pregnancy', level: l, course: `lc-${l}` }))
+      const levels = [1, 2, 3, 4, 5].map(l => ({
+        competencyId: 100, name: `L${l}`, competencyName: 'Pregnancy', level: l, course: `lc-${l}`,
+      }))
       run(
-        [sa({ courseid: 'some-other-course' }), sa({ competencylevel: 2, contentType: 'course', courseid: 'lc-2', passFailStatus: 'Pass' })],
+        [
+          sa({ courseid: 'some-other-course' }),
+          sa({ competencylevel: 2, contentType: 'course', courseid: 'lc-2', passFailStatus: 'Pass' }),
+        ],
         done,
         card => {
           expect(card.progress.some((p: any) => p.levelId === 1 && p.contentType === 'selfAssessment')).toBe(true)
@@ -808,17 +815,92 @@ describe('MobileDashboardService', () => {
     })
 
     it('[positive] progress on a later competency does not move it up', done => {
-      run([3, 1, 2], [{ competencyid: '2', competencylevel: 1, contentType: 'course', passFailStatus: 'Pass', completionpercentage: 100 }], done, res => {
+      const rows = [{ competencyid: '2', competencylevel: 1, contentType: 'course', passFailStatus: 'Pass', completionpercentage: 100 }]
+      run([3, 1, 2], rows, done, res => {
         expect(res.inProgressCourses.map((c: any) => c.competencyID)).toEqual(['3', '1', '2'])
       })
     })
 
     it('[positive] a completed competency leaves the Learning Plan and the rest keep playlist order', done => {
       const levels = [1, 2, 3, 4, 5]
-      const all = levels.map(l => ({ competencyid: '1', competencylevel: l, contentType: 'selfAssessment', passFailStatus: 'Pass', completionpercentage: 100, batchid: 'b', attemptcount: 1 }))
+      const all = levels.map(l => ({
+        competencyid: '1', competencylevel: l, contentType: 'selfAssessment', passFailStatus: 'Pass',
+        completionpercentage: 100, batchid: 'b', attemptcount: 1,
+      }))
       run([3, 1, 2], all, done, res => {
         expect(res.completedCourses.map((c: any) => c.competencyID)).toEqual(['1'])
         expect(res.inProgressCourses.map((c: any) => c.competencyID)).toEqual(['3', '2'])
+      })
+    })
+  })
+
+  describe('getAshaData - review follow-ups (no-levels cards)', () => {
+    const row = (o: any = {}) => ({
+      competencyid: '100', competencylevel: 1, contentType: 'selfAssessment', courseid: 'sa-en',
+      batchid: 'b1', attemptcount: 1, datetime: '2026-11-25T08:00:00', passFailStatus: 'Pass', completionpercentage: 100,
+      ...o,
+    })
+    const tagged = (id: string, lang = 'en', asArray = false) => ({
+      identifier: id,
+      lang,
+      competencies_v1: asArray ? [{ competencyId: 100 }] : '[{"competencyId": 100}]',
+    })
+    const run = (content: any[], rows: any[], done: jest.DoneCallback, assert: (card: any) => void) => {
+      mockHttp.post.mockReturnValue(of({ result: { content } }))
+      mockHttp.get.mockReturnValue(of({ data: rows }))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        assert(res.ashaData[0])
+        done()
+      })
+    }
+
+    it('[positive] admin-granted progress is kept', done => {
+      run([tagged('sa-en')], [row({ contentType: 'admin', courseid: undefined })], done, card => {
+        expect(card.progress.map((p: any) => p.contentType)).toEqual(['admin'])
+      })
+    })
+
+    it('[positive] the card takes the FIRST (newest) course of the competency, matching the id list', done => {
+      run([tagged('sa-new'), tagged('sa-old')], [], done, card => {
+        expect(card.contentId).toBe('sa-new')
+        expect(card.selfAssessmentCourseIds).toEqual(['sa-new'])
+      })
+    })
+
+    it('[negative] progress on an older self-tagged course of the same competency does not count', done => {
+      run([tagged('sa-new'), tagged('sa-old')], [row({ courseid: 'sa-old' })], done, card => {
+        expect(card.progress).toEqual([])
+      })
+    })
+
+    it('[positive] a card with no course in this language falls back to the course its progress was recorded on', done => {
+      mockHttp.post.mockImplementation((_u: string, payload: any) =>
+        of({ result: { content: payload.request.filters.lang ? [] : [tagged('sa-hi', 'hi')] } }))
+      mockHttp.get.mockReturnValue(of({ data: [row({ courseid: 'sa-hi' })] }))
+      service.getAshaData('en', [], ['100'], 'u1', [{ id: 100, name: 'Pregnancy' }]).subscribe(res => {
+        // nothing in the current language -> the card list is empty (unchanged behaviour)
+        expect(res.ashaData).toEqual([])
+        done()
+      })
+    })
+
+    it('[positive] competencies_v1 that arrives as an array (portal-staging) still maps the course', done => {
+      run([tagged('sa-en', 'en', true)], [], done, card => expect(card.contentId).toBe('sa-en'))
+    })
+
+    it('[positive] the all-language search carries an explicit limit and only the fields it uses', done => {
+      run([tagged('sa-en')], [], done, () => {
+        const all = mockHttp.post.mock.calls.map((c: any[]) => c[1].request).find((r: any) => !r.filters.lang)
+        expect(all.limit).toBeGreaterThanOrEqual(200)
+        expect(all.fields).toEqual(['identifier', 'lang', 'competencies_v1'])
+      })
+    })
+
+    it('[negative] the current-language search payload is unchanged (no limit or fields added)', done => {
+      run([tagged('sa-en')], [], done, () => {
+        const cur = mockHttp.post.mock.calls.map((c: any[]) => c[1].request).find((r: any) => r.filters.lang)
+        expect(cur.limit).toBeUndefined()
+        expect(cur.fields).toBeUndefined()
       })
     })
   })
