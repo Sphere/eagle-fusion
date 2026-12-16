@@ -385,7 +385,7 @@ describe('SelfAssessmentGuard', () => {
       guard.eventData = { contentId: 'do_en', contentType: 'Course', ...eventData }
       guard.content = { identifier: 'do_en', children: [1, 2, 3, 4, 5].map(level) }
       mockContentSvc.getFirstChildInHierarchy.mockImplementation((c: any) => c)
-      guard.startFromFirstResource('b1')
+      guard['startFromFirstResource']('b1')
       return mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0]
     }
 
@@ -405,8 +405,43 @@ describe('SelfAssessmentGuard', () => {
       guard.eventData = { contentId: 'do_en', startLevel: 9 }
       guard.content = { identifier: 'do_en', children: [level(1)] }
       mockContentSvc.getFirstChildInHierarchy.mockClear()
-      guard.startFromFirstResource('b1')
+      guard['startFromFirstResource']('b1')
       expect(mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0].identifier).toBe('do_en')
+    })
+  })
+
+  describe('first resource follows the authored index (real getFirstChildInHierarchy)', () => {
+    const quiz = (id: string, index?: number) => ({
+      identifier: id, index, contentType: 'Resource', mimeType: 'application/json', children: [],
+    })
+
+    const startWith = (children: any[], startLevel?: number) => {
+      const servicePath = '../../../library/ws-widget/collection/src/lib/_services/widget-content.service'
+      const { WidgetContentService: Real } = jest.requireActual(servicePath)
+      mockContentSvc.getFirstChildInHierarchy = jest.fn(function (content: any) {
+        return Real.prototype.getFirstChildInHierarchy.call(mockContentSvc, content)
+      })
+      guard.eventData = { contentId: 'do_course', contentType: 'Course', startLevel }
+      guard.content = { identifier: 'do_course', contentType: 'Course', children }
+      guard['startFromFirstResource']('b1')
+      return mockContentSvc.getFirstChildInHierarchy.mock.results[0].value.identifier
+    }
+
+    it('[positive] children returned in the wrong order: navigates to the resource with index 1', () => {
+      expect(startWith([quiz('l3', 3), quiz('l1', 1), quiz('l2', 2)])).toBe('l1')
+    })
+
+    it('[positive] nested units: navigates to the first resource of the lowest-index unit', () => {
+      const unit = (id: string, index: number, children: any[]) => ({ identifier: id, index, contentType: 'CourseUnit', children })
+      expect(startWith([unit('u2', 2, [quiz('b', 1)]), unit('u1', 1, [quiz('y', 2), quiz('x', 1)])])).toBe('x')
+    })
+
+    it('[positive] startLevel still opens the child whose index is that level, whatever the array order', () => {
+      expect(startWith([quiz('l3', 3), quiz('l1', 1), quiz('l2', 2)], 2)).toBe('l2')
+    })
+
+    it('[negative] children without index keep the old first-child behaviour', () => {
+      expect(startWith([quiz('first'), quiz('second')])).toBe('first')
     })
   })
 })
