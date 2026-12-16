@@ -282,7 +282,45 @@ describe('AshaLearningComponent', () => {
       comp.ashaData = data
       comp.startSelfAssesment(data, makeEvent())
       expect(mockContentSvc.getFilteredCourseSearchResults).not.toHaveBeenCalled()
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/user/self-assessment'], { queryParams: { ...data, levels: JSON.stringify(data.levels) } })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(
+        ['/app/user/self-assessment'],
+        { queryParams: { ...data, levels: JSON.stringify(data.levels), startLevel: 2 } }
+      )
+    })
+  })
+
+  describe('self-assessment start level (no-levels competency)', () => {
+    const sa = (levelId: number, passFailStatus = 'Pass', contentType = 'selfAssessment') => ({ levelId, contentType, passFailStatus })
+
+    it('[positive] levels 1 and 2 passed -> resume at level 3', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [sa(1), sa(2)] })).toBe(3)
+    })
+
+    it('[positive] first unpassed level, not the highest passed + 1', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [sa(1), sa(3)] })).toBe(2)
+    })
+
+    it('[negative] a failed level is not passed', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [sa(1), sa(2, 'Fail')] })).toBe(2)
+    })
+
+    it('[negative] admin-granted rows do not move the start level', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [sa(1, 'Pass', 'admin')] })).toBe(1)
+    })
+
+    it('[negative] no progress or every level passed -> 1', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [] })).toBe(1)
+      expect(comp.getSelfAssessmentStartLevel({ levels: [], progress: [1, 2, 3, 4, 5].map(l => sa(l)) })).toBe(1)
+    })
+
+    it('[negative] a competency with mapped levels is unchanged (BNRC)', () => {
+      expect(comp.getSelfAssessmentStartLevel({ levels: [{ level: 1 }], progress: [sa(1), sa(2)] })).toBe(1)
+    })
+
+    it('[positive] query params carry startLevel only when it is above 1', () => {
+      expect(comp.selfAssessmentQueryParams({ levels: [], progress: [sa(1), sa(2)] }).startLevel).toBe(3)
+      expect(comp.selfAssessmentQueryParams({ levels: [], progress: [] }).startLevel).toBeUndefined()
+      expect(comp.selfAssessmentQueryParams({ levels: [{ level: 1 }], progress: [sa(1)] }).startLevel).toBeUndefined()
     })
   })
 

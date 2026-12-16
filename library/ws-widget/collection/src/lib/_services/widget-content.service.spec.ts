@@ -574,4 +574,53 @@ describe('WidgetContentService', () => {
     })
     service.setAshaCardData({ id: 2 })
   })
+
+  describe('getFirstChildInHierarchy - authored index order', () => {
+    const resource = (id: string, index?: number) => ({ identifier: id, index, contentType: 'Resource', children: [] })
+    const module = (id: string, index: number | undefined, children: any[]) => ({
+      identifier: id, index, contentType: 'CourseUnit', children,
+    })
+
+    it('[positive] depth 1: returns the lowest-index leaf, not children[0]', () => {
+      const course = { contentType: 'Course', children: [resource('r3', 3), resource('r1', 1), resource('r2', 2)] } as any
+      expect(service.getFirstChildInHierarchy(course).identifier).toBe('r1')
+    })
+
+    it('[positive] depth 2: lowest-index module, then its lowest-index leaf', () => {
+      const course = {
+        contentType: 'Course',
+        children: [
+          module('m2', 2, [resource('x2', 2), resource('x1', 1)]),
+          module('m1', 1, [resource('y2', 2), resource('y1', 1)]),
+        ],
+      } as any
+      expect(service.getFirstChildInHierarchy(course).identifier).toBe('y1')
+    })
+
+    it('[positive] a top-level resource with index 1 beats a module listed first', () => {
+      const course = { contentType: 'Course', children: [module('m1', 2, [resource('y1', 1)]), resource('c', 1)] } as any
+      expect(service.getFirstChildInHierarchy(course).identifier).toBe('c')
+    })
+
+    it('[positive] Learning Path without artifactUrl picks its lowest-index child', () => {
+      const path = { contentType: 'Learning Path', children: [resource('b', 2), resource('a', 1)] } as any
+      expect(service.getFirstChildInHierarchy(path).identifier).toBe('a')
+    })
+
+    it('[negative] missing indexes keep the existing array-position behaviour', () => {
+      const course = { contentType: 'Course', children: [resource('first'), resource('second')] } as any
+      expect(service.getFirstChildInHierarchy(course).identifier).toBe('first')
+    })
+
+    it('[negative] an already ordered hierarchy gives the same leaf as before', () => {
+      const course = { contentType: 'Course', children: [module('m1', 1, [resource('y1', 1), resource('y2', 2)]), resource('c', 2)] } as any
+      expect(service.getFirstChildInHierarchy(course).identifier).toBe('y1')
+    })
+
+    it('[negative] does not reorder the caller\'s children array', () => {
+      const children = [resource('r2', 2), resource('r1', 1)]
+      service.getFirstChildInHierarchy({ contentType: 'Course', children } as any)
+      expect(children.map(c => c.identifier)).toEqual(['r2', 'r1'])
+    })
+  })
 })

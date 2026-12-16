@@ -355,7 +355,8 @@ export class MobileDashboardService {
       // course could displace this card's own row. The card keeps the course the search gave it.
       const own = this.pickAuthoritative(this.ownSelfAssessmentRecords(competencyRecords, course))
       // A card without a course of its own (not published in this language) points at the course the
-      // learner's progress was recorded on, so Start still has something to open.
+      // learner's progress was recorded on, so Start still has something to open. A card WITH its own course
+      // always keeps it: the learner must get the assessment in the language they are using.
       const contentId = course.contentId || own.find(p => p.courseid)?.courseid || course.selfAssessmentCourseIds?.[0] || ''
       return { ...course, contentId, progress: this.normalizeProgress(own, course) }
     }

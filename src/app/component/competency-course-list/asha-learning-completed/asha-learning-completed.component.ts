@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core'
 import { of } from 'rxjs'
 import { finalize, map, mergeMap } from 'rxjs/operators'
 import { ConfigurationsService, LoggerService } from '@ws-widget/utils'
+import { PlaylistService } from 'src/app/services/playlist.service'
 import { WidgetContentService } from '../../../../../library/ws-widget/collection/src/public-api'
 
 @Component({
@@ -25,7 +26,15 @@ export class AshaLearningCompletedComponent implements OnInit {
     private readonly translate: TranslateService,
     private readonly logger: LoggerService,
     private readonly cdr: ChangeDetectorRef,
+    private readonly playlistService: PlaylistService,
   ) { }
+
+  // The certificate download icon is shown only when the org's form config enables it
+  // (`orgData.showCompetencyCertificate`, boolean or the string 'true'). Unset / not loaded -> hidden.
+  get showCompetencyCertificate(): boolean {
+    const flag = this.playlistService.orgDetails()?.['showCompetencyCertificate']
+    return flag === true || flag === 'true'
+  }
 
   ngOnInit(): void {
     // Intentionally empty

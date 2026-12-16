@@ -4,6 +4,7 @@ import { NsContent, PipeContentRoutePipe, WidgetContentService } from '@ws-widge
 import { IResolveResponse } from '@ws-widget/utils/src/public-api'
 import { Observable, of } from 'rxjs'
 import { catchError, map, tap } from 'rxjs/operators'
+import { orderTreeByIndex } from 'src/app/utils/content-index-order.util'
 
 const ADDITIONAL_FIELDS_IN_CONTENT = [
   'averageRating',
@@ -72,7 +73,7 @@ export class AppTocResolverService
         map(data => ({ data, error: null })),
         tap(resolveData => {
           // content data modified
-          resolveData.data = resolveData.data.result.content
+          resolveData.data = orderTreeByIndex(resolveData.data.result.content)
           let currentRoute: string[] | string = window.location.href.split('/')
           currentRoute = currentRoute[currentRoute.length - 1]
           if (forPreview && currentRoute !== 'contents' && currentRoute !== 'overview') {

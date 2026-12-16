@@ -129,10 +129,26 @@ export class AshaLearningComponent implements OnInit, OnChanges {
   // Send it as one JSON string instead (SelfAssessmentGuard reads it back as-is). Built as a new
   // object so `data.levels` stays a real array for the course lookups in this component.
   selfAssessmentQueryParams(data: any): any {
-    if (!data || data.levels === undefined || data.levels === null || typeof data.levels === 'string') {
-      return data
-    }
-    return { ...data, levels: JSON.stringify(data.levels) }
+    if (!data) return data
+    const params = { ...data }
+    if (Array.isArray(data.levels)) params.levels = JSON.stringify(data.levels)
+    const startLevel = this.getSelfAssessmentStartLevel(data)
+    if (startLevel > 1) params.startLevel = startLevel
+    return params
+  }
+
+  /**
+   * The level a self-assessment-only (no-levels) competency should resume at: the first level not yet passed.
+   * Progress can come from another language's course, but each language's course holds its own assessments, so
+   * the guard opens THIS language's course at this level instead of its first one. 1 when nothing is passed or
+   * the card has levels (those use their own courses).
+   */
+  getSelfAssessmentStartLevel(data: any): number {
+    if (data?.levels?.length) return 1
+    const passed = (data?.progress || [])
+      .filter((entry: any) => entry.contentType !== 'admin' && entry.passFailStatus === 'Pass')
+      .map((entry: any) => Number(entry.levelId))
+    return this.levels.find(level => !passed.includes(level)) ?? 1
   }
 
   private navigateToSelfAssessment(data: any): void {
