@@ -13,6 +13,7 @@ describe('AshaLearningCompletedComponent', () => {
   let mockTranslate: any
   let mockLogger: any
   let mockCdr: any
+  let mockPlaylist: any
 
   beforeEach(() => {
     mockRouter = { navigate: jest.fn() }
@@ -24,7 +25,8 @@ describe('AshaLearningCompletedComponent', () => {
     mockTranslate = { instant: jest.fn((key: string) => key) }
     mockLogger = { error: jest.fn() }
     mockCdr = { detectChanges: jest.fn() }
-    comp = new AshaLearningCompletedComponent(mockRouter, mockContentSvc, mockConfigSvc, mockTranslate, mockLogger, mockCdr)
+    mockPlaylist = { orgDetails: jest.fn().mockReturnValue({}) }
+    comp = new AshaLearningCompletedComponent(mockRouter, mockContentSvc, mockConfigSvc, mockTranslate, mockLogger, mockCdr, mockPlaylist)
     comp.ashaData = { competencyID: '7', title: 'Vaginal examination' }
   })
 
@@ -195,6 +197,36 @@ describe('AshaLearningCompletedComponent', () => {
 
     it('[negative] non-array levels do not count', () => {
       expect(comp.hasMappedCourse({ lang: 'en', levels: 'x' })).toBe(false)
+    })
+  })
+
+  describe('showCompetencyCertificate', () => {
+    const withFlag = (value: any) => mockPlaylist.orgDetails.mockReturnValue({ showCompetencyCertificate: value })
+
+    it('[positive] true when the flag is boolean true', () => {
+      withFlag(true)
+      expect(comp.showCompetencyCertificate).toBe(true)
+    })
+
+    it('[positive] true when the flag is the string "true"', () => {
+      withFlag('true')
+      expect(comp.showCompetencyCertificate).toBe(true)
+    })
+
+    it('[negative] false for false, "false", other strings and numbers', () => {
+      for (const v of [false, 'false', 'TRUE', 1, null]) {
+        withFlag(v)
+        expect(comp.showCompetencyCertificate).toBe(false)
+      }
+    })
+
+    it('[negative] false when the flag is missing or form config has not loaded', () => {
+      mockPlaylist.orgDetails.mockReturnValue({})
+      expect(comp.showCompetencyCertificate).toBe(false)
+      mockPlaylist.orgDetails.mockReturnValue('')
+      expect(comp.showCompetencyCertificate).toBe(false)
+      mockPlaylist.orgDetails.mockReturnValue(undefined)
+      expect(comp.showCompetencyCertificate).toBe(false)
     })
   })
 })

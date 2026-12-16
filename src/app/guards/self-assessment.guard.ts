@@ -269,7 +269,13 @@ export class SelfAssessmentGuard {
       this.logger.error('Self assessment: no course hierarchy available, cannot navigate')
       return
     }
-    const firstPlayableContent = this.contentSvc.getFirstChildInHierarchy(this.content)
+    // A level already passed (possibly in another language's course) is not repeated: open this course at the
+    // child whose `index` is the level to resume at (the same index the assessment records as its level).
+    const startLevel = Number(_.get(this.eventData, 'startLevel'))
+    const levelChild = startLevel > 1
+      ? _.find(this.content.children, (child: any) => Number(child?.index) === startLevel)
+      : undefined
+    const firstPlayableContent = this.contentSvc.getFirstChildInHierarchy(levelChild || this.content)
     this.resumeDataLink = viewerRouteGenerator(
       _.get(firstPlayableContent, 'identifier'),
       _.get(firstPlayableContent, 'mimeType'),
