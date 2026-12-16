@@ -23,7 +23,8 @@ import { of, Subscription, EMPTY } from 'rxjs'
 import { catchError, delay } from 'rxjs/operators'
 import { ViewerDataService } from '../../viewer-data.service'
 import { ViewerUtilService } from '../../viewer-util.service'
-import { isNull, isEmpty } from 'lodash-es'
+import { isNull, isEmpty, get } from 'lodash-es'
+import { orderTreeByIndex } from 'src/app/utils/content-index-order.util'
 import { PlayerStateService, buildPlayerStateForResource } from '../../player-state.service'
 import { saveAs } from 'file-saver'
 import { ConfirmmodalComponent } from 'project/ws/viewer/src/lib/plugins/quiz/confirm-modal-component'
@@ -42,6 +43,7 @@ interface IViewerTocCard {
   children: null | IViewerTocCard[]
   artifactUrl: string
   showDownloadBtn: string
+  index?: number
 }
 import { HttpClient } from '@angular/common/http'
 import { IndexedDBService } from 'src/app/services/online-indexed-db.service'
@@ -491,7 +493,7 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
       }
       this.resourceContentTypeFunct(content.mimeType, content.packageType)
       this.collectionCard = this.createCollectionCard(content)
-      const viewerTocCardContent = this.convertContentToIViewerTocCard(content)
+      const viewerTocCardContent = this.orderChildrenByIndex(this.convertContentToIViewerTocCard(content))
       return viewerTocCardContent
     } catch (err: any) {
       switch (err.status) {
@@ -532,7 +534,7 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
       const content: NsContent.IContent = playlistFetchResponse.data
       this.resourceContentTypeFunct(content.mimeType, content.packageType)
       this.collectionCard = this.createCollectionCard(content)
-      const viewerTocCardContent = this.convertContentToIViewerTocCard(content)
+      const viewerTocCardContent = this.orderChildrenByIndex(this.convertContentToIViewerTocCard(content))
       return viewerTocCardContent
     } catch (err: any) {
       switch (err.status) {
@@ -561,6 +563,10 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
     }
   }
 
+  private orderChildrenByIndex(card: IViewerTocCard): IViewerTocCard {
+    return orderTreeByIndex(card)
+  }
+
   private convertContentToIViewerTocCard(content: NsContent.IContent): IViewerTocCard {
     this.resourceContentTypeFunct(content.mimeType, content.packageType)
     return {
@@ -575,6 +581,7 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
       complexity: content.complexityLevel,
       artifactUrl: content.artifactUrl,
       showDownloadBtn: content.showDownloadBtn || 'No',
+      index: get(content, 'index'),
       // tslint:disable
       completionPercentage: content.completionPercentage!,
       completionStatus: content.completionStatus!,

@@ -10,6 +10,7 @@ import { LanguageService } from '../../../../../../src/app/services/language.ser
 import { LoggerService } from '../../../../utils/src/public-api'
 import { API_END_POINTS } from '../../../../../../src/app/constants/apiConstants'
 import { CourseHierarchyCacheService } from './course-hierarchy-cache.service'
+import { orderChildrenByIndex } from '../../../../../../src/app/utils/content-index-order.util'
 
 @Injectable({
   providedIn: 'root',
@@ -316,7 +317,8 @@ export class WidgetContentService {
       content.contentType === 'Learning Path' &&
       !(content.artifactUrl && content.artifactUrl.length)
     ) {
-      const child = content.children[0]
+      // Picks the child by `index` now; earlier it was children[0].
+      const child = orderChildrenByIndex(content.children)[0]
       return this.getFirstChildInHierarchy(child)
     }
     if (
@@ -326,7 +328,7 @@ export class WidgetContentService {
     ) {
       return content
     }
-    const firstChild = content.children[0]
+    const firstChild = orderChildrenByIndex(content.children)[0]
     const resultContent = this.getFirstChildInHierarchy(firstChild)
     return resultContent
   }
