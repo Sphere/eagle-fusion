@@ -378,4 +378,35 @@ describe('SelfAssessmentGuard', () => {
       expect(guard.levelsDetaisl).toBeUndefined()
     })
   })
+
+  describe('startFromFirstResource - resume at a level', () => {
+    const level = (index: number) => ({ identifier: `quiz-${index}`, index, mimeType: 'application/json', children: [] })
+    const run = (eventData: any) => {
+      guard.eventData = { contentId: 'do_en', contentType: 'Course', ...eventData }
+      guard.content = { identifier: 'do_en', children: [1, 2, 3, 4, 5].map(level) }
+      mockContentSvc.getFirstChildInHierarchy.mockImplementation((c: any) => c)
+      guard.startFromFirstResource('b1')
+      return mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0]
+    }
+
+    it('[positive] startLevel 3 opens this course at its level 3 resource', () => {
+      expect(run({ startLevel: '3' }).identifier).toBe('quiz-3')
+    })
+
+    it('[negative] no startLevel starts from the course, as before', () => {
+      expect(run({}).identifier).toBe('do_en')
+    })
+
+    it('[negative] startLevel 1 starts from the course', () => {
+      expect(run({ startLevel: 1 }).identifier).toBe('do_en')
+    })
+
+    it('[negative] a startLevel with no matching child falls back to the course', () => {
+      guard.eventData = { contentId: 'do_en', startLevel: 9 }
+      guard.content = { identifier: 'do_en', children: [level(1)] }
+      mockContentSvc.getFirstChildInHierarchy.mockClear()
+      guard.startFromFirstResource('b1')
+      expect(mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0].identifier).toBe('do_en')
+    })
+  })
 })
