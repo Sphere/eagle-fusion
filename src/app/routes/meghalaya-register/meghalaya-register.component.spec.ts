@@ -336,8 +336,53 @@ describe('MeghalayaRegisterComponent', () => {
       expect(component.buildFormValues()).toEqual({
         firstName: 'Ibanri', lastName: 'Kharkongor', phone: 9876543210, dob: '07/04/1990', district: 'East Khasi Hills',
         block: 'Mylliem', facilityType: 'Sub Centre', facilityName: 'SC Mawlai', facilityCode: 'IN1710000001',
+        blockOthers: '', facilityTypeOthers: '', facilityNameOthers: '',
         serviceType: 'Regular', appointedBy: '', ...MEGHALAYA_ANM_FIXED_VALUES,
       })
+    })
+
+    it('sends a typed block, facility type and facility with the Others flags and no HFR id', () => {
+      fillValid(component)
+      component.form.controls.block.setValue(OTHER_OPTION)
+      expect(component.blockOtherPicked).toBe(true)
+      // A typed block has no facility list: every facility type is offered and the facility is typed.
+      expect(component.facilityTypes).toEqual(FACILITY_TYPES)
+      expect(component.form.valid).toBe(false)
+      component.form.controls.blockOther.setValue('New   Block ')
+      component.form.controls.facilityType.setValue(OTHER_OPTION)
+      expect(component.facilityTypeOtherPicked).toBe(true)
+      component.form.controls.facilityTypeOther.setValue('Urban PHC')
+      expect(component.facilityListed).toBe(false)
+      component.form.controls.facilityName.setValue('UPHC Nongpoh')
+      expect(component.form.valid).toBe(true)
+      expect(component.buildFormValues()).toEqual(expect.objectContaining({
+        block: 'New Block', blockOthers: 'Others', facilityType: 'Urban PHC', facilityTypeOthers: 'Others',
+        facilityName: 'UPHC Nongpoh', facilityNameOthers: 'Others', facilityCode: '',
+      }))
+    })
+
+    it('types only the facility type when a listed block is kept', () => {
+      fillValid(component)
+      component.form.controls.facilityType.setValue(OTHER_OPTION)
+      expect(component.facilities).toEqual([])
+      expect(component.facilityTyped).toBe(true)
+      component.form.controls.facilityTypeOther.setValue('Urban PHC')
+      component.form.controls.facilityName.setValue('UPHC Shillong')
+      expect(component.buildFormValues()).toEqual(expect.objectContaining({
+        block: 'Mylliem', blockOthers: '', facilityType: 'Urban PHC', facilityTypeOthers: 'Others',
+        facilityNameOthers: 'Others', facilityCode: '',
+      }))
+    })
+
+    it('requires the typed value once Others is picked, and drops it when a listed value is picked again', () => {
+      fillValid(component)
+      component.form.controls.block.setValue(OTHER_OPTION)
+      expect(component.form.controls.blockOther.hasError('required')).toBe(true)
+      component.form.controls.blockOther.setValue('New Block')
+      component.form.controls.block.setValue('Mylliem')
+      expect(component.blockOtherPicked).toBe(false)
+      expect(component.form.controls.blockOther.value).toBe('')
+      expect(component.form.controls.blockOther.valid).toBe(true)
     })
 
     it('always sends the ANM_MEGHALAYA designation', () => {
