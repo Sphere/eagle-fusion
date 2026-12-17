@@ -682,9 +682,39 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
         ],
       },
     }
-    this.quizService.updatePassbook(formatedData).subscribe(() => {
+    const passbookTelemetryData = {
+      competencyId: competency_meta_data.competencyId?.toString(),
+      competencyLevelId,
+      courseId: this.assesmentdata.generalData.collectionId,
+      contentId: this.assesmentdata.generalData.identifier,
+      passbookEntry: formatedData.request.competencyDetails[0],
+    }
+    this.generatePassbookTelemetry('passbook-update-initiated', passbookTelemetryData)
+    this.quizService.updatePassbook(formatedData).subscribe({
+      next: () => this.generatePassbookTelemetry('passbook-update-success', passbookTelemetryData),
+      error: (err: any) => {
+        this.logger.error('Update passbook failed:', err)
+        this.generatePassbookTelemetry('passbook-update-failed', {
+          ...passbookTelemetryData,
+          errorMessage: err?.error?.params?.errmsg || err?.message || '',
+        })
+      },
     })
     this.updateNextResourses()
+  }
+
+  // Passbook update telemetry: 'passbook-update-initiated' before the PATCH, then 'passbook-update-success'
+  // or 'passbook-update-failed' once it responds. Same object shape as the competency-submit event.
+  private generatePassbookTelemetry(mode: string, passbookTelemetryData: Record<string, any>): void {
+    const { courseId, contentId } = passbookTelemetryData
+    this.telemetrySvc.interact(
+      'passbook',
+      mode,
+      'player',
+      { id: contentId, type: 'competency', version: '', rollup: { l1: courseId, l2: contentId } },
+      undefined,
+      { values: [passbookTelemetryData] },
+    )
   }
 
   private recordAshaAssessmentResult(userId: string, sanitizedRequestData: any): void {

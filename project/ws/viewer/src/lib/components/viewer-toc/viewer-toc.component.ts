@@ -17,6 +17,7 @@ import {
   ConfigurationsService,
   LoggerService,
   SafeResourceUrlService,
+  TelemetryService,
   UtilityService,
 } from '@ws-widget/utils'
 import { of, Subscription, EMPTY } from 'rxjs'
@@ -101,7 +102,8 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
     public quizService: QuizService,
     private readonly cdr: ChangeDetectorRef,
     private readonly ngZone: NgZone,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    private readonly telemetrySvc: TelemetryService,
   ) {
     this.nestedTreeControl = new NestedTreeControl<IViewerTocCard>(this._getChildren)
     this.nestedDataSource = new MatTreeNestedDataSource()
@@ -1552,18 +1554,46 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
         ],
       },
     }
+    const passbookTelemetryData = {
+      competencyId: competency.competencyId?.toString(),
+      competencyLevelId: competency.competencyLevel,
+      courseId: data.courseId,
+      passbookEntry: formatedData.request.competencyDetails[0],
+    }
+    this.generatePassbookTelemetry('passbook-update-initiated', passbookTelemetryData)
     this.quizService
       .updatePassbook(formatedData)
       .pipe(
         catchError(error => {
           this.logger.error('Update passbook failed:', error)
-          return of(null)
+          this.generatePassbookTelemetry('passbook-update-failed', {
+            ...passbookTelemetryData,
+            errorMessage: error?.error?.params?.errmsg || error?.message || '',
+          })
+          // EMPTY, not of(null): the subscribe below is the success path, and of(null) also ran it
+          // after a failure, logging "Passbook updated successfully" for an update that failed.
+          return EMPTY
         })
       )
       .subscribe(res => {
         this.logger.log('Passbook updated successfully', res)
+        this.generatePassbookTelemetry('passbook-update-success', passbookTelemetryData)
       })
 
+  }
+
+  // Passbook update telemetry for course completion: 'passbook-update-initiated' before the PATCH, then
+  // 'passbook-update-success' or 'passbook-update-failed'. Same shape as the assessment modal's events.
+  private generatePassbookTelemetry(mode: string, passbookTelemetryData: Record<string, any>): void {
+    const { courseId } = passbookTelemetryData
+    this.telemetrySvc.interact(
+      'passbook',
+      mode,
+      'player',
+      { id: courseId, type: 'competency', version: '', rollup: { l1: courseId } },
+      undefined,
+      { values: [passbookTelemetryData] },
+    )
   }
 
   /** Row label. html-archive is 'HTML' for an HTML package (packageType "html"), else 'Scrom' (SCORM shares the mimeType). */
