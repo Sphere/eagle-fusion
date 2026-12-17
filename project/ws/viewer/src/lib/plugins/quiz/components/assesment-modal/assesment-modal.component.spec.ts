@@ -71,6 +71,7 @@ describe('AssesmentModalComponent', () => {
       impression: jest.fn(),
       start: jest.fn(),
       end: jest.fn(),
+      interact: jest.fn(),
     }
     mockViewerSvc = { realTimeProgressUpdateV3: jest.fn().mockReturnValue(of({})) }
     mockPlayerStateService = { playerState: new Subject() }
@@ -370,6 +371,65 @@ describe('AssesmentModalComponent', () => {
     jest.advanceTimersByTime(4000)
     jest.useRealTimers()
     localStorage.removeItem('competency_meta_data')
+  })
+
+  describe('passbook update telemetry', () => {
+    const metaData = [{ competencyId: 106, competencyName: 'Comp', competencyIds: [{ identifier: 'id1', competencyId: 1 }] }]
+    const passbookCalls = () => (mockTelemetrySvc.interact as jest.Mock).mock.calls.filter(c => c[0] === 'passbook')
+
+    beforeEach(() => {
+      localStorage.setItem('competency_meta_data', JSON.stringify(metaData))
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.advanceTimersByTime(4000)
+      jest.useRealTimers()
+      localStorage.removeItem('competency_meta_data')
+    })
+
+    it('raises initiated then success with the competency object and passbook values', () => {
+      component.submitCompetencyQuizV2({ courseId: 'c1', batchId: 'b1', contentId: 'id1' })
+      expect(passbookCalls().map(c => c[1])).toEqual(['passbook-update-initiated', 'passbook-update-success'])
+      const [type, mode, pageid, object, actor, extras] = passbookCalls()[1]
+      expect([type, mode, pageid, actor]).toEqual(['passbook', 'passbook-update-success', 'player', undefined])
+      expect(object).toEqual({ id: 'id1', type: 'competency', version: '', rollup: { l1: 'c1', l2: 'id1' } })
+      const sentPassbookBody = mockQuizService.updatePassbook.mock.calls[0][0]
+      expect(extras).toEqual({
+        values: [{
+          competencyId: '106',
+          competencyLevelId: component.competencyLevelId,
+          courseId: 'c1',
+          contentId: 'id1',
+          passbookEntry: sentPassbookBody.request.competencyDetails[0],
+        }],
+      })
+    })
+
+    it('raises initiated then failed with the error message when the update errors', () => {
+      mockQuizService.updatePassbook.mockReturnValue(throwError(() => ({ error: { params: { errmsg: 'Failed to update passbook details' } } })))
+      component.submitCompetencyQuizV2({ courseId: 'c1', batchId: 'b1', contentId: 'id1' })
+      expect(passbookCalls().map(c => c[1])).toEqual(['passbook-update-initiated', 'passbook-update-failed'])
+      expect(passbookCalls()[1][5].values[0].errorMessage).toBe('Failed to update passbook details')
+      expect(mockLogger.error).toHaveBeenCalledWith('Update passbook failed:', expect.anything())
+    })
+
+    it('falls back to the error message, then an empty string, when errmsg is absent', () => {
+      mockQuizService.updatePassbook.mockReturnValueOnce(throwError(() => new Error('network down')))
+      component.submitCompetencyQuizV2({ courseId: 'c1', batchId: 'b1', contentId: 'id1' })
+      expect(passbookCalls()[1][5].values[0].errorMessage).toBe('network down')
+
+      ;(mockTelemetrySvc.interact as jest.Mock).mockClear()
+      mockQuizService.updatePassbook.mockReturnValueOnce(throwError(() => ({})))
+      component.submitCompetencyQuizV2({ courseId: 'c1', batchId: 'b1', contentId: 'id1' })
+      expect(passbookCalls()[1][5].values[0].errorMessage).toBe('')
+    })
+
+    it('raises nothing when the result is below the pass mark (no passbook update)', () => {
+      mockQuizService.competencySubmitQuizV2.mockReturnValue(of({ correct: 0, inCorrect: 1, blank: 0, passPercent: 90, result: 10 }))
+      component.submitCompetencyQuizV2({ courseId: 'c1', batchId: 'b1', contentId: 'id1' })
+      expect(passbookCalls()).toEqual([])
+    })
   })
 
   it('submitCompetencyQuizV2 should disableNext when result below pass', () => {
