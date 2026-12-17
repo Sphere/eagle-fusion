@@ -136,6 +136,9 @@ export class QuizComponent implements OnChanges, OnDestroy {
   private currentAttempt: IQuizAttempt | null = null
   private overviewTimer: ReturnType<typeof setTimeout> | null = null
   private destroyed = false
+  /** Consecutive failed question loads; the overview is reopened for a retry at most MAX_LOAD_RETRIES times. */
+  private questionLoadFailures = 0
+  private static readonly MAX_LOAD_RETRIES = 3
   private readonly snackBar = inject(MatSnackBar)
   private readonly translate = inject(TranslateService)
   /*
@@ -236,11 +239,15 @@ export class QuizComponent implements OnChanges, OnDestroy {
         return
       }
       if (!this.hasRealQuestions(res)) {
+        this.questionLoadFailures += 1
         this.loggerSvc.warn('Quiz questions could not be loaded for', snapshot.identifier)
         this.snackBar.open(this.translate.instant('QUIZ_LOAD_ERR'), undefined, { duration: 3000 })
-        this.openOverviewDialog()
+        if (this.questionLoadFailures < QuizComponent.MAX_LOAD_RETRIES) {
+          this.openOverviewDialog()
+        }
         return
       }
+      this.questionLoadFailures = 0
       // Build a fresh quiz object for this attempt instead of mutating the @Input object.
       // Metadata (pass %, time limit, isAssessment) comes from the route's load when it
       // succeeded, otherwise from the file just fetched.
@@ -322,6 +329,7 @@ export class QuizComponent implements OnChanges, OnDestroy {
     // Inputs changed: an attempt pinned to the previous resource no longer applies.
     if (changes.identifier || changes.artifactUrl) {
       this.currentAttempt = null
+      this.questionLoadFailures = 0
     }
     if (this.viewState === 'initial') {
       this.clearOverviewTimer()
