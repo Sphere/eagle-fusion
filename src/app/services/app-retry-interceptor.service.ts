@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core'
-import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpErrorResponse } from '@angular/common/http'
+import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpErrorResponse, HttpContextToken } from '@angular/common/http'
 import { Observable, throwError, timer } from 'rxjs'
 import { retryWhen, mergeMap } from 'rxjs/operators'
+
+/**
+ * Set on requests that must never be sent twice (e.g. assessment submit). A 502/504 from the
+ * gateway does not mean the server did nothing: the assessment submit writes its row before
+ * scoring, so a retry stores a second attempt. Lives on the request context, never on the wire.
+ */
+export const SKIP_RETRY = new HttpContextToken<boolean>(() => false)
 
 @Injectable({
   providedIn: 'root',
@@ -10,7 +17,7 @@ export class AppRetryInterceptorService implements HttpInterceptor {
   // private maxAttempts = 1
   private readonly scalingDuration = 5000
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    if (req.body && req.body.excludeRetry) {
+    if (req.context.get(SKIP_RETRY) || (req.body && req.body.excludeRetry)) {
       return next.handle(req)
     }
     return next.handle(req).pipe(retryWhen(this.genericRetryStrategy()))
