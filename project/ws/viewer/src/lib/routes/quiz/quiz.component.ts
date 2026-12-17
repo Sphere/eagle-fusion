@@ -22,12 +22,19 @@ export class QuizComponent implements OnInit, OnDestroy {
   quizData: NsContent.IContent | null = null
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
-  quizJson: NSQuiz.IQuiz = {
-    timeLimit: 0,
-    questions: [],
-    isAssessment: false,
-    passPercentage: 60
+  quizJson: NSQuiz.IQuiz = QuizComponent.emptyQuiz()
+  /** Incremented per route emission so a slow load for a previous resource cannot overwrite the current one. */
+  private loadToken = 0
+
+  private static emptyQuiz(): NSQuiz.IQuiz {
+    return {
+      timeLimit: 0,
+      questions: [],
+      isAssessment: false,
+      passPercentage: 60,
+    }
   }
+
   constructor(
     private readonly activatedRoute: ActivatedRoute,
     private readonly http: HttpClient,
@@ -46,7 +53,11 @@ export class QuizComponent implements OnInit, OnDestroy {
           // its overview can open on a stale snapshot (e.g. the previous resource's
           // subtitle/name) before the new inputs finish binding. Resetting forces a fresh
           // recreate once BOTH quizData (name) and quizJson are ready in the finally block.
+          const token = ++this.loadToken
           this.isFetchingDataComplete = false
+          // Never carry the previous resource's questions into the next one: if this load
+          // fails, the plugin must start from an empty quiz and fetch its own questions.
+          this.quizJson = QuizComponent.emptyQuiz()
           this.cdr.detectChanges()
           try {
             this.quizData = data.content.data
@@ -57,7 +68,13 @@ export class QuizComponent implements OnInit, OnDestroy {
               await this.setS3Cookie(this.quizData.identifier)
             }
             if (this.quizData) {
-              this.quizJson = await this.transformQuiz(this.quizData)
+              const quizJson = await this.transformQuiz(this.quizData)
+              if (token !== this.loadToken) {
+                return
+              }
+              if (quizJson) {
+                this.quizJson = quizJson
+              }
             }
             if (this.quizData) {
               this.oldData = this.quizData
@@ -67,8 +84,11 @@ export class QuizComponent implements OnInit, OnDestroy {
           } catch (_e) {
             // transformQuiz can fail if the quiz artifact URL is unreachable; keep going so the quiz shell renders
           } finally {
-            this.isFetchingDataComplete = true
-            this.cdr.detectChanges()
+            // A newer navigation owns the view now; let its load finish the render.
+            if (token === this.loadToken) {
+              this.isFetchingDataComplete = true
+              this.cdr.detectChanges()
+            }
           }
         })()
       },
@@ -109,10 +129,13 @@ export class QuizComponent implements OnInit, OnDestroy {
     this.eventSvc.dispatchEvent(event)
   }
 
-  private async transformQuiz(content: NsContent.IContent): Promise<NSQuiz.IQuiz> {
+  private async transformQuiz(content: NsContent.IContent): Promise<NSQuiz.IQuiz | undefined> {
     if (this.activatedRoute.snapshot.queryParams.competency) {
       const artifactUrl = this.buildCompetencyArtifactUrl(content)
       const quizJSON = await this.fetchAndNormalizeQuiz(artifactUrl)
+      if (!quizJSON) {
+        return undefined
+      }
       if (!quizJSON.hasOwnProperty('passPercentage') || quizJSON.passPercentage === 0) {
         quizJSON.passPercentage = 60
       }
@@ -123,6 +146,9 @@ export class QuizComponent implements OnInit, OnDestroy {
         ? this.viewSvc.getAuthoringUrl(content.artifactUrl)
         : this.viewSvc.getCompetencyAuthoringUrl(content.artifactUrl.split('/content')[1])
       const res = await this.fetchAndNormalizeQuiz(artifactUrl)
+      if (!res) {
+        return undefined
+      }
       res.isAssessment = content.isAssessment ?? true
       return res
     }

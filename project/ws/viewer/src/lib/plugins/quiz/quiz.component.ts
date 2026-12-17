@@ -7,6 +7,7 @@ import {
   QueryList,
   SimpleChanges,
   ViewChild, ViewChildren,
+  inject,
 } from '@angular/core'
 import { Location } from '@angular/common'
 import { MatDialog } from '@angular/material/dialog'
@@ -42,6 +43,21 @@ import {
 import moment from 'moment'
 import _ from 'lodash'
 import { HttpClient } from '@angular/common/http'
+import { MatSnackBar } from '@angular/material/snack-bar'
+import { TranslateService } from '@ngx-translate/core'
+
+/** The resource an overview / attempt belongs to, captured when the overview opens. */
+interface IQuizResourceSnapshot {
+  identifier: string
+  artifactUrl: string
+  name: string
+  collectionId: string
+}
+
+/** One attempt: the resource plus the questions fetched for it. */
+interface IQuizAttempt extends IQuizResourceSnapshot {
+  quiz: any
+}
 // import { SearchApiService } from '../../../../../app/src/lib/routes/search/apis/search-api.service'
 @Component({
   standalone: false,
@@ -90,6 +106,8 @@ export class QuizComponent implements OnChanges, OnDestroy {
   isCompleted = false
   isIdeal = false
   isSubmitted = false
+  /** True from the first inline submit until it fails or the quiz restarts; timer expiry and the confirm dialog cannot both submit. */
+  private submitInProgress = false
   markedQuestions = new Set([])
   numCorrectAnswers = 0
   numIncorrectAnswers = 0
@@ -114,6 +132,15 @@ export class QuizComponent implements OnChanges, OnDestroy {
   castResourceSubscribe: any
   // **CRITICAL**: Store assessment progress to avoid redundant fetches
   private assessmentCurrentProgress: any = null
+  /** Attempt pinned when Start was pressed; resume paths reopen this, never the latest inputs. */
+  private currentAttempt: IQuizAttempt | null = null
+  private overviewTimer: ReturnType<typeof setTimeout> | null = null
+  private destroyed = false
+  /** Consecutive failed question loads; the overview is reopened for a retry at most MAX_LOAD_RETRIES times. */
+  private questionLoadFailures = 0
+  private static readonly MAX_LOAD_RETRIES = 3
+  private readonly snackBar = inject(MatSnackBar)
+  private readonly translate = inject(TranslateService)
   /*
 * to unsubscribe the observable
 */
@@ -142,6 +169,9 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   openOverviewDialog() {
+    if (this.destroyed) {
+      return
+    }
     this.overviewData = {
       learningObjective: this.learningObjective,
       complexityLevel: this.complexityLevel,
@@ -165,21 +195,71 @@ export class QuizComponent implements OnChanges, OnDestroy {
         data: this.overviewData,
       })
 
-      this.dialogOverview.afterClosed().subscribe(async (result: any) => {
+      // Pin the resource this overview belongs to. Questions fetched after Start must be
+      // submitted under the same identifier they were fetched for.
+      const snapshot = this.captureResource()
+      this.dialogOverview.afterClosed().pipe(takeUntil(this.unsubscribe)).subscribe(async (result: any) => {
         this.dialogOverview = null
-        await this.handleOverviewDialogClose(result)
+        await this.handleOverviewDialogClose(result, snapshot)
       })
     }
   }
 
-  private async handleOverviewDialogClose(result: any): Promise<void> {
+  private captureResource(): IQuizResourceSnapshot {
+    return {
+      identifier: this.identifier,
+      artifactUrl: this.artifactUrl,
+      name: this.name,
+      collectionId: this.collectionId,
+    }
+  }
+
+  /** False once the plugin is destroyed or its inputs now point at another resource. */
+  private isCurrent(snapshot: IQuizResourceSnapshot): boolean {
+    return !this.destroyed
+      && !!snapshot.identifier
+      && snapshot.identifier === this.identifier
+      && snapshot.artifactUrl === this.artifactUrl
+  }
+
+  private hasRealQuestions(quiz: any): boolean {
+    return Array.isArray(quiz?.questions) && quiz.questions.some((q: NSQuiz.IQuestion) => !!q?.questionId)
+  }
+
+  private async handleOverviewDialogClose(result: any, snapshot: IQuizResourceSnapshot): Promise<void> {
+    if (!result) {
+      return
+    }
     if (result.event !== 'close-overview') {
-      let res = await this.transformQuiz(this.artifactUrl)
-      this.quizJson.questions = res.questions
+      if (!this.isCurrent(snapshot)) {
+        return
+      }
+      const res = await this.transformQuiz(snapshot.artifactUrl)
+      if (!this.isCurrent(snapshot)) {
+        return
+      }
+      if (!this.hasRealQuestions(res)) {
+        this.questionLoadFailures += 1
+        this.loggerSvc.warn('Quiz questions could not be loaded for', snapshot.identifier)
+        this.snackBar.open(this.translate.instant('QUIZ_LOAD_ERR'), undefined, { duration: 3000 })
+        if (this.questionLoadFailures < QuizComponent.MAX_LOAD_RETRIES) {
+          this.openOverviewDialog()
+        }
+        return
+      }
+      this.questionLoadFailures = 0
+      // Build a fresh quiz object for this attempt instead of mutating the @Input object.
+      // Metadata (pass %, time limit, isAssessment) comes from the route's load when it
+      // succeeded, otherwise from the file just fetched.
+      const base = this.hasRealQuestions(this.quizJson)
+        ? this.quizJson
+        : { ...res, isAssessment: res.isAssessment ?? true, passPercentage: res.passPercentage || 60 }
+      this.quizJson = { ...base, questions: res.questions }
+      this.currentAttempt = { ...snapshot, quiz: this.quizJson }
       if (get(this.quizJson, 'isAssessment')) {
-        this.openAssesmentDialog()
+        this.openAssesmentDialog(this.currentAttempt)
       } else {
-        this.openQuizDialog()
+        this.openQuizDialog(this.currentAttempt)
       }
       return
     }
@@ -211,7 +291,10 @@ export class QuizComponent implements OnChanges, OnDestroy {
       this.router.navigate([data.nextResource], { queryParamsHandling: 'preserve' })
     })
   }
-  private async transformQuiz(url: string): Promise<NSQuiz.IQuiz> {
+  private async transformQuiz(url: string): Promise<NSQuiz.IQuiz | undefined> {
+    if (!url || url.indexOf('/content') === -1) {
+      return undefined
+    }
     const artifactUrl = this.viewSvc.getCompetencyAuthoringUrl(url.split('/content')[1])
     let quizJSON: NSQuiz.IQuiz = await this.http
       .get<any>(artifactUrl || '')
@@ -243,8 +326,15 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    // Inputs changed: an attempt pinned to the previous resource no longer applies.
+    if (changes.identifier || changes.artifactUrl) {
+      this.currentAttempt = null
+      this.questionLoadFailures = 0
+    }
     if (this.viewState === 'initial') {
-      setTimeout(() => {
+      this.clearOverviewTimer()
+      this.overviewTimer = setTimeout(() => {
+        this.overviewTimer = null
         this.openOverviewDialog()
       }, 500)
     }
@@ -278,7 +368,17 @@ export class QuizComponent implements OnChanges, OnDestroy {
     }
   }
 
+  private clearOverviewTimer(): void {
+    if (this.overviewTimer) {
+      clearTimeout(this.overviewTimer)
+      this.overviewTimer = null
+    }
+  }
+
   ngOnDestroy() {
+    this.destroyed = true
+    this.clearOverviewTimer()
+    this.currentAttempt = null
     if (this.castResourceSubscribe) {
       this.castResourceSubscribe.unsubscribe()
     }
@@ -288,6 +388,12 @@ export class QuizComponent implements OnChanges, OnDestroy {
     if (this.telemetrySubscription) {
       this.telemetrySubscription.unsubscribe()
     }
+    // Close this resource's overview so its Start button cannot fire for the next resource.
+    if (this.dialogOverview) {
+      this.dialogOverview.close()
+      this.dialogOverview = null
+    }
+    this.unsubscribe.next()
     this.unsubscribe.complete()
 
     this.startTime = 0
@@ -312,7 +418,17 @@ export class QuizComponent implements OnChanges, OnDestroy {
     })
   }
 
-  openAssesmentDialog() {
+  /** The attempt to (re)open: the pinned one if it still matches the inputs, else one built from the inputs. */
+  private resolveAttempt(attempt?: IQuizAttempt | null): IQuizAttempt {
+    const candidate = attempt || this.currentAttempt
+    if (candidate && this.isCurrent(candidate)) {
+      return candidate
+    }
+    return { ...this.captureResource(), quiz: this.quizJson }
+  }
+
+  openAssesmentDialog(attempt?: IQuizAttempt | null) {
+    const current = this.resolveAttempt(attempt)
     // **CRITICAL**: Fetch current progress before opening modal
     let userId = ''
     if (this.configSvc.userProfile) {
@@ -324,59 +440,53 @@ export class QuizComponent implements OnChanges, OnDestroy {
       request: {
         userId,
         batchId: batchId || undefined,
-        courseId: this.collectionId,
-        contentIds: [this.identifier],
+        courseId: current.collectionId,
+        contentIds: [current.identifier],
         fields: ['progressdetails'],
       },
     }
 
-    this.contentSvc.fetchContentHistoryV2(req).subscribe(
+    const open = (currentProgress: any, withResourceMeta: boolean) => {
+      // The learner may have moved to another resource while progress was loading.
+      if (!this.isCurrent(current)) {
+        return
+      }
+      this.dialogAssesment = this.dialog.open(AssesmentModalComponent, {
+        panelClass: 'assesment-modal',
+        disableClose: true,
+        data: {
+          questions: current.quiz,
+          generalData: {
+            identifier: current.identifier,
+            artifactUrl: current.artifactUrl,
+            name: current.name,
+            collectionId: current.collectionId,
+            gating: this.viewerDataSvc.gatingEnabled,
+            ...(withResourceMeta ? {
+              mimeType: this.viewerDataSvc?.resource?.mimeType,
+              isCorrectAnswerPopUp: this.viewerDataSvc?.resource?.isCorrectAnswerPopUp || undefined,
+            } : {}),
+          },
+          // **CRITICAL**: Pass existing progress data to modal so it doesn't reset completed assessments
+          currentProgress,
+        },
+      })
+      this.handleAssesmentDialogClose()
+    }
+
+    this.contentSvc.fetchContentHistoryV2(req).pipe(takeUntil(this.unsubscribe)).subscribe(
       (data: any) => {
         const currentProgress = data?.result?.contentList?.find((item: any) =>
-          item.contentId === this.identifier
+          item.contentId === current.identifier
         )
         // **CRITICAL**: Store the progress for use in close handler to avoid redundant fetch
         this.assessmentCurrentProgress = currentProgress || null
-        this.dialogAssesment = this.dialog.open(AssesmentModalComponent, {
-          panelClass: 'assesment-modal',
-          disableClose: true,
-          data: {
-            questions: this.quizJson,
-            generalData: {
-              identifier: this.identifier,
-              artifactUrl: this.artifactUrl,
-              name: this.name,
-              collectionId: this.collectionId,
-              gating: this.viewerDataSvc.gatingEnabled,
-              mimeType: this.viewerDataSvc?.resource?.mimeType,
-              isCorrectAnswerPopUp: this.viewerDataSvc?.resource?.isCorrectAnswerPopUp || undefined,
-
-            },
-            // **CRITICAL**: Pass existing progress data to modal so it doesn't reset completed assessments
-            currentProgress: this.assessmentCurrentProgress,
-          },
-        })
-        this.handleAssesmentDialogClose()
+        open(this.assessmentCurrentProgress, true)
       },
       error => {
         this.loggerSvc.warn('Failed to fetch progress before opening assessment:', error)
         // On error, still open modal without progress data
-        this.dialogAssesment = this.dialog.open(AssesmentModalComponent, {
-          panelClass: 'assesment-modal',
-          disableClose: true,
-          data: {
-            questions: this.quizJson,
-            generalData: {
-              identifier: this.identifier,
-              artifactUrl: this.artifactUrl,
-              name: this.name,
-              collectionId: this.collectionId,
-              gating: this.viewerDataSvc.gatingEnabled,
-            },
-            currentProgress: null,
-          },
-        })
-        this.handleAssesmentDialogClose()
+        open(null, false)
       }
     )
   }
@@ -540,27 +650,31 @@ export class QuizComponent implements OnChanges, OnDestroy {
 
             // Update if: first attempt (previousCompletion === 0) OR new result is better than previous
             if (previousCompletion === 0 || userResult > previousCompletion) {
+              // A failed attempt is never complete. buildProgressUpdateReq ignores `status` (only
+              // `statusOverride` is read; application/json otherwise becomes 2) and turns anything
+              // above 95% into 100% + status 2, so cap the percentage and force "in progress".
+              const failedPercentage = Math.min(userResult, 95)
               const data2 = {
-                current: userResult,
+                current: failedPercentage,
                 max_size: 100,
                 mime_type: "application/json",
-                completionPercentage: userResult,
-                status: userResult >= 100 ? 2 : 1,  // status 2 only if 100%, otherwise 1
+                completionPercentage: failedPercentage,
+                statusOverride: 1,
               }
               this.viewerSvc.realTimeProgressUpdateV3(Id, data2, collectionId, batchId).subscribe(
                 () => {
                   const messageData = {
                     contentList: [{
                       contentId: Id,
-                      completionPercentage: userResult,
-                      status: userResult >= 100 ? 2 : 1,  // Consistent with API call
+                      completionPercentage: failedPercentage,
+                      status: 1,  // Consistent with API call
                     }],
                     type: 'assessment',
                   }
                   this.viewerSvc.generateInteractTelemetry('progress-update-success', {
                     contentId: Id,
-                    completionPercentage: userResult,
-                    status: userResult >= 100 ? 2 : 1,  // Consistent with API call
+                    completionPercentage: failedPercentage,
+                    status: 1,  // Consistent with API call
                     mimeType: 'assessment',
                     batchId: batchId || '',
                   })
@@ -729,7 +843,8 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   /*open quiz dialog*/
-  openQuizDialog() {
+  openQuizDialog(attempt?: IQuizAttempt | null) {
+    const current = this.resolveAttempt(attempt)
     // **CRITICAL**: Fetch current progress before opening modal
     let userId = ''
     if (this.configSvc.userProfile) {
@@ -741,54 +856,47 @@ export class QuizComponent implements OnChanges, OnDestroy {
       request: {
         userId,
         batchId: batchId || undefined,
-        courseId: this.collectionId,
-        contentIds: [this.identifier],
+        courseId: current.collectionId,
+        contentIds: [current.identifier],
         fields: ['progressdetails'],
       },
     }
 
-    this.contentSvc.fetchContentHistoryV2(req).subscribe(
+    const open = (currentProgress: any) => {
+      // The learner may have moved to another resource while progress was loading.
+      if (!this.isCurrent(current)) {
+        return
+      }
+      this.dialogQuiz = this.dialog.open(QuizModalComponent, {
+        panelClass: 'quiz-modal',
+        disableClose: true,
+        data: {
+          questions: current.quiz,
+          generalData: {
+            identifier: current.identifier,
+            artifactUrl: current.artifactUrl,
+            name: current.name,
+            collectionId: current.collectionId,
+            gating: this.viewerDataSvc.gatingEnabled,
+          },
+          // **CRITICAL**: Pass existing progress data to modal so it doesn't reset ongoing quizzes
+          currentProgress,
+        },
+      })
+      this.handleQuizDialogClose()
+    }
+
+    this.contentSvc.fetchContentHistoryV2(req).pipe(takeUntil(this.unsubscribe)).subscribe(
       (data: any) => {
         const currentProgress = data?.result?.contentList?.find((item: any) =>
-          item.contentId === this.identifier
+          item.contentId === current.identifier
         )
-        this.dialogQuiz = this.dialog.open(QuizModalComponent, {
-          panelClass: 'quiz-modal',
-          disableClose: true,
-          data: {
-            questions: this.quizJson,
-            generalData: {
-              identifier: this.identifier,
-              artifactUrl: this.artifactUrl,
-              name: this.name,
-              collectionId: this.collectionId,
-              gating: this.viewerDataSvc.gatingEnabled,
-            },
-            // **CRITICAL**: Pass existing progress data to modal so it doesn't reset ongoing quizzes
-            currentProgress: currentProgress || null,
-          },
-        })
-        this.handleQuizDialogClose()
+        open(currentProgress || null)
       },
       error => {
         this.loggerSvc.warn('Failed to fetch progress before opening quiz:', error)
         // On error, still open modal without progress data
-        this.dialogQuiz = this.dialog.open(QuizModalComponent, {
-          panelClass: 'quiz-modal',
-          disableClose: true,
-          data: {
-            questions: this.quizJson,
-            generalData: {
-              identifier: this.identifier,
-              artifactUrl: this.artifactUrl,
-              name: this.name,
-              collectionId: this.collectionId,
-              gating: this.viewerDataSvc.gatingEnabled,
-            },
-            currentProgress: null,
-          },
-        })
-        this.handleQuizDialogClose()
+        open(null)
       }
     )
   }
@@ -990,6 +1098,7 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   startQuiz() {
+    this.submitInProgress = false
     this.sidenavOpenDefault = true
     setTimeout(() => { this.sidenavOpenDefault = false }, 500)
     this.viewState = 'attempt'
@@ -1076,9 +1185,17 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   submitQuiz() {
+    if (this.submitInProgress) {
+      return
+    }
+    this.submitInProgress = true
     this.raiseTelemetry('quiz', null, 'submit')
     this.isSubmitted = true
-    this.ngOnDestroy()
+    // Stop the attempt's timers only. Calling ngOnDestroy() here would mark the plugin destroyed
+    // and close its subscriptions while it is still on screen.
+    this.stopAttemptTimers()
+    this.startTime = 0
+    this.timeLeft = 0
     if (!this.quizJson.isAssessment) {
       this.viewState = 'review'
       this.calculateResults()
@@ -1154,8 +1271,20 @@ export class QuizComponent implements OnChanges, OnDestroy {
       },
       (_error: any) => {
         this.fetchingResultsStatus = 'error'
+        this.submitInProgress = false
       },
     )
+  }
+
+  private stopAttemptTimers(): void {
+    if (this.timerSubscription) {
+      this.timerSubscription.unsubscribe()
+      this.timerSubscription = null
+    }
+    if (this.telemetrySubscription) {
+      this.telemetrySubscription.unsubscribe()
+      this.telemetrySubscription = null
+    }
   }
 
   showAnswers() {

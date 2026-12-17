@@ -5,6 +5,7 @@ const path = require('path')
 const fs = require('fs')
 const compression = require('compression')
 const { buildPreview, createCourseLookup, injectPreviewTags, isCourseId, isPreviewBot } = require('./course-preview')
+const { pagePreviewHtml } = require('./page-previews')
 
 const app = express()
 
@@ -192,7 +193,16 @@ app.get('*', (req, res) => {
       return res.sendFile(prerenderIndexPath)
     }
 
-    // 3. SPA fallback for all other routes (auth-protected, dynamic pages)
+    // 3. Shared SPA pages with their own link-preview tags (page-previews.js)
+    spaIndexHtml = spaIndexHtml || fs.readFileSync(spaIndexPath, 'utf8')
+    const previewHtml = pagePreviewHtml(spaIndexHtml, req.path, req.get('host'))
+    if (previewHtml) {
+      console.log(`Page preview tags for: ${req.path}`)
+      res.set(noCache)
+      return res.type('html').send(previewHtml)
+    }
+
+    // 4. SPA fallback for all other routes (auth-protected, dynamic pages)
     console.log(`SPA fallback for: ${req.path}`)
     res.set(noCache)
     return res.sendFile(spaIndexPath)

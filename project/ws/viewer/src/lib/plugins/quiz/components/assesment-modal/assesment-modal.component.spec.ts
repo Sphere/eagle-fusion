@@ -372,17 +372,18 @@ describe('AssesmentModalComponent', () => {
     expect(spy).toHaveBeenCalled()
   })
 
-  it('submitQuiz should submit non-competency quiz via submitQuizV2', () => {
+  // submitQuiz is async: it checks the questions against the artifact before submitting.
+  it('submitQuiz should submit non-competency quiz via submitQuizV2', async () => {
     mockRoute.snapshot.queryParams = {}
     const spy = jest.spyOn(component, 'submitQuizV2').mockImplementation()
-    component.submitQuiz()
+    await component.submitQuiz()
     expect(spy).toHaveBeenCalled()
   })
 
-  it('submitQuiz should submit competency quiz via submitCompetencyQuizV2', () => {
+  it('submitQuiz should submit competency quiz via submitCompetencyQuizV2', async () => {
     mockRoute.snapshot.queryParams = { competency: 'true' }
     const spy = jest.spyOn(component, 'submitCompetencyQuizV2').mockImplementation()
-    component.submitQuiz()
+    await component.submitQuiz()
     expect(spy).toHaveBeenCalled()
   })
 
@@ -696,26 +697,31 @@ describe('AssesmentModalComponent', () => {
       expect(mockDialog.open).not.toHaveBeenCalled()
     })
 
-    it('should map fetched options onto the matching questionId and leave unmatched questions untouched', async () => {
+    it('should show fetched options for the matching questionId without changing the attempt\'s questions', async () => {
       // q1's user-side options carry isCorrect: false; the fetched quizJSON has the real answer for q1
       // only — q2 has no match in the fetched set and must keep its original options unchanged.
       component.assesmentdata.questions.questions = [
         { questionId: 'q1', questionType: 'mcq-sca', options: [{ optionId: 'o1', isCorrect: false }] },
         { questionId: 'q2', questionType: 'mcq-sca', options: [{ optionId: 'o2', isCorrect: false }] },
       ]
-      mockHttp.get.mockReturnValue({
-        toPromise: jest.fn().mockResolvedValue({
-          questions: [
-            { questionId: 'q1', options: [{ optionId: 'o1', isCorrect: true }] },
-          ],
-        }),
-      })
+      component.assesmentdata.generalData.artifactUrl = 'https://host/content/id1/artifact/quiz.json'
+      mockHttp.get.mockReturnValue(of({
+        questions: [
+          { questionId: 'q1', options: [{ optionId: 'o1', isCorrect: true }] },
+        ],
+      }))
       component.result = 80
 
       await component.retakeQuiz()
 
-      expect(component.assesmentdata.questions.questions).toEqual([
+      // View Answers gets the answer key...
+      expect(mockDialog.open.mock.calls[0][1].data.questions).toEqual([
         { questionId: 'q1', questionType: 'mcq-sca', options: [{ optionId: 'o1', isCorrect: true }] },
+        { questionId: 'q2', questionType: 'mcq-sca', options: [{ optionId: 'o2', isCorrect: false }] },
+      ])
+      // ...but the attempt's own questions (shared with the quiz plugin) keep isCorrect: false
+      expect(component.assesmentdata.questions.questions).toEqual([
+        { questionId: 'q1', questionType: 'mcq-sca', options: [{ optionId: 'o1', isCorrect: false }] },
         { questionId: 'q2', questionType: 'mcq-sca', options: [{ optionId: 'o2', isCorrect: false }] },
       ])
     })
