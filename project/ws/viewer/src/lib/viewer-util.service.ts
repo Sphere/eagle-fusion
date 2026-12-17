@@ -236,8 +236,9 @@ export class ViewerUtilService {
       ? Number.parseFloat(request.current[0] || '0')
       : request.current
     // **CRITICAL**: Status code for API (2 = completed when 100%)
-    // `statusOverride` (opt-in; only the HTML content player sends it): getStatus() treats every html-archive
-    // (ZIP) update as completed, which would mark a 20% milestone as done.
+    // `statusOverride` (opt-in): getStatus() treats every html-archive (ZIP) and application/json update as
+    // completed. The HTML content player sends it so a 20% milestone is not marked done; the assessment modal
+    // sends 1 for its attempt-start and next-resource updates. A plain `status` field on the request is ignored.
     const statusCode = percentage === 100
       ? 2
       : (request.statusOverride ?? this.getStatus(currentNumeric, request.max_size, request.mime_type))

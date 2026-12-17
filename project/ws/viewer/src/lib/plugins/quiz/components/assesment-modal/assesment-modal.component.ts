@@ -2,12 +2,12 @@ import { AfterViewInit, ChangeDetectorRef, Component, Inject, NgZone, OnDestroy,
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute } from '@angular/router'
-import { interval, Subject, Subscription } from 'rxjs'
-import { first, map, takeUntil } from 'rxjs/operators'
+import { firstValueFrom, interval, Subject, Subscription } from 'rxjs'
+import { first, map, takeUntil, timeout } from 'rxjs/operators'
 import { NSQuiz } from '../../quiz.model'
 import { QuizService } from '../../quiz.service'
 declare let $: any
-import { round, forEach, isNull } from 'lodash'
+import { round, forEach, isNull, cloneDeep } from 'lodash'
 import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import { ViewerDataService } from '../../../../viewer-data.service'
 import {
@@ -23,6 +23,15 @@ import { ViewAnswerComponent } from '../view-answer/view-answer.component'
 import { PlaylistService } from '../../../../../../../../../src/app/services/playlist.service'
 import { TranslateService } from '@ngx-translate/core'
 import { HttpClient } from '@angular/common/http'
+
+/**
+ * Resources whose last submit was blocked by the question check. A second mismatch in a row
+ * for the same resource is let through: the reload after the first block fixes a stale
+ * attempt, so a repeat means the file and the served quiz differ, and the learner must not
+ * be stuck in a loop.
+ */
+const questionMismatchBlocked = new Set<string>()
+
 @Component({
   standalone: false,
   selector: 'viewer-assesment-modal',
@@ -50,6 +59,8 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
   isCompleted = false
   isCompetencyComplted = false
   fetchingResultsStatus: NSQuiz.FetchStatus = 'none'
+  /** True from the first Submit until the attempt fails; blocks double-clicks and re-taps while the request is in flight. */
+  submitInProgress = false
   questionAnswerHash: any = {}
   timerSubscription: Subscription | null = null
   tabActive = false
@@ -171,7 +182,10 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
             mime_type: NsContent.EMimeTypes.APPLICATION_JSON,
             user_id_type: 'uuid',
             completionPercentage: 0,
-            status: 1,
+            // In progress. buildProgressUpdateReq reads `statusOverride`, not `status`; without it
+            // getStatus() returns 2 for every application/json update and the attempt is recorded
+            // as completed before the learner answers anything.
+            statusOverride: 1,
           }
 
           this.viewerSvc.realTimeProgressUpdateV3(
@@ -291,14 +305,14 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
 
   async retakeQuiz() {
     if (this.canShowViewAnswers()) {
-      await this.populateAnswersFromArtifact()
+      const questionsWithAnswers = await this.buildQuestionsWithAnswers()
       this.dialog.open(ViewAnswerComponent, {
         width: '90vw',
         maxWidth: '800px',
         maxHeight: '90vh',
         panelClass: 'view-answer-dialog',
         data: {
-          questions: this.assesmentdata.questions.questions,
+          questions: questionsWithAnswers,
           userInput: this.questionAnswerHash,
         },
       })
@@ -308,24 +322,62 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   /**
-   * Fetches the answer key from the resource's artifact and copies the correct-answer
-   * options onto the matching question (by questionId) in assesmentdata.questions.questions —
-   * the user's answer set has isCorrect always false, so it can't drive the view-answers
-   * dialog on its own. Questions with no match in the fetched set are left untouched.
+   * Fetches the answer key from the resource's artifact and returns a COPY of this attempt's
+   * questions with the correct-answer options from the file (matched by questionId) — the
+   * user's answer set has isCorrect always false, so it can't drive the view-answers dialog
+   * on its own. Questions with no match in the fetched set are returned as they are.
+   *
+   * Works on a copy: the attempt's question objects are shared with the quiz plugin, and
+   * writing the answer key into them would carry isCorrect: true into a later submit.
    */
-  private async populateAnswersFromArtifact(): Promise<void> {
-    const artifactUrl = this.assesmentdata.generalData.artifactUrl
-    const quizJSON: any = await this.http
-      .get<any>(artifactUrl || '')
-      .toPromise()
-      .catch((_err: any) => {
-      })
-    const quizQuestions = quizJSON && quizJSON.questions ? quizJSON.questions : []
-    this.assesmentdata.questions.questions.forEach((question: any) => {
+  private async buildQuestionsWithAnswers(): Promise<any[]> {
+    const quizQuestions = (await this.fetchArtifactQuestions()) || []
+    const questions: any[] = cloneDeep(this.assesmentdata.questions.questions || [])
+    questions.forEach((question: any) => {
       const matchedQuestion = quizQuestions.find((qq: any) => qq.questionId === question.questionId)
       if (matchedQuestion) {
-        question.options = matchedQuestion.options
+        question.options = cloneDeep(matchedQuestion.options)
       }
+    })
+    return questions
+  }
+
+  /** Questions in this resource's artifact file, or null when the file cannot be read. */
+  private async fetchArtifactQuestions(): Promise<any[] | null> {
+    const artifactUrl = this.assesmentdata?.generalData?.artifactUrl
+    if (!artifactUrl) {
+      return null
+    }
+    try {
+      const quizJSON: any = await firstValueFrom(this.http.get<any>(artifactUrl).pipe(timeout(10000)))
+      return Array.isArray(quizJSON?.questions) ? quizJSON.questions : null
+    } catch (_err) {
+      return null
+    }
+  }
+
+  /**
+   * False only when the artifact file was read and this attempt holds a question the file
+   * does not have, or one whose option count differs: the attempt was loaded for another
+   * resource. If the file cannot be read the submit is allowed, so a network blip never
+   * blocks a learner.
+   */
+  private async questionsMatchArtifact(): Promise<boolean> {
+    const fileQuestions = await this.fetchArtifactQuestions()
+    if (!fileQuestions || !fileQuestions.length) {
+      return true
+    }
+    const byId = new Map<string, any>()
+    fileQuestions.forEach((q: any) => byId.set(q.questionId, q))
+    const attemptQuestions: any[] = this.assesmentdata?.questions?.questions || []
+    return attemptQuestions.every((q: any) => {
+      const fileQuestion = byId.get(q.questionId)
+      if (!fileQuestion) {
+        return false
+      }
+      const attemptOptions = Array.isArray(q.options) ? q.options.length : 0
+      const fileOptions = Array.isArray(fileQuestion.options) ? fileQuestion.options.length : 0
+      return attemptOptions === fileOptions
     })
   }
 
@@ -482,36 +534,65 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
     })
   }
 
-  submitQuiz() {
+  async submitQuiz() {
+    if (this.submitInProgress) {
+      return
+    }
+    this.submitInProgress = true
     this.ngOnDestroy()
-    if (!this.assesmentdata.questions.isAssessment) {
-      this.calculateResults()
-    }
-
-    const submitQuizJson = JSON.parse(JSON.stringify(this.assesmentdata.questions))
     this.fetchingResultsStatus = 'fetching'
-    const requestData: NSQuiz.IQuizSubmitRequest = this.quizService.createAssessmentSubmitRequest(
-      this.assesmentdata.generalData.identifier,
-      this.assesmentdata.generalData.name,
-      {
-        ...submitQuizJson,
-        timeLimit: this.assesmentdata.questions.timeLimit * 1000,
-      },
-      this.questionAnswerHash,
-    )
-
-    const sanitizedRequestData: NSQuiz.IQuizSubmitRequest = this.quizService.sanitizeAssessmentSubmitRequest(requestData)
-    sanitizedRequestData['artifactUrl'] = this.assesmentdata.generalData.artifactUrl
-    sanitizedRequestData['contentId'] = this.assesmentdata.generalData.identifier
-    sanitizedRequestData['courseId'] = this.assesmentdata.generalData.collectionId
-    sanitizedRequestData['batchId'] = this.route.snapshot.queryParams.batchId
-    sanitizedRequestData['userId'] = localStorage.getItem('userUUID')
-    if (this.route.snapshot.queryParams.competency) {
-      this.submitCompetencyQuizV2(sanitizedRequestData)
+    const resourceId: string = this.assesmentdata?.generalData?.identifier || ''
+    if (await this.questionsMatchArtifact()) {
+      questionMismatchBlocked.delete(resourceId)
+    } else if (questionMismatchBlocked.has(resourceId)) {
+      questionMismatchBlocked.delete(resourceId)
+      this.logger.warn('Assessment questions still differ from the artifact after a reload; submitting', resourceId)
     } else {
-      this.submitQuizV2(sanitizedRequestData)
+      // The questions on screen belong to another resource. Do not record them under this
+      // resource's id: send the learner back to the overview, which loads this resource afresh.
+      questionMismatchBlocked.add(resourceId)
+      this.logger.warn('Assessment questions do not match the artifact of', resourceId)
+      this.fetchingResultsStatus = 'none'
+      this.submitInProgress = false
+      this.openSnackbar(this.translate.instant('QUIZ_QUESTIONS_MISMATCH_ERR'))
+      this.dialogRef.close({ event: 'RETAKE_QUIZ' })
+      return
     }
+    try {
+      if (!this.assesmentdata.questions.isAssessment) {
+        this.calculateResults()
+      }
 
+      const submitQuizJson = JSON.parse(JSON.stringify(this.assesmentdata.questions))
+      this.fetchingResultsStatus = 'fetching'
+      const requestData: NSQuiz.IQuizSubmitRequest = this.quizService.createAssessmentSubmitRequest(
+        this.assesmentdata.generalData.identifier,
+        this.assesmentdata.generalData.name,
+        {
+          ...submitQuizJson,
+          timeLimit: this.assesmentdata.questions.timeLimit * 1000,
+        },
+        this.questionAnswerHash,
+      )
+
+      const sanitizedRequestData: NSQuiz.IQuizSubmitRequest = this.quizService.sanitizeAssessmentSubmitRequest(requestData)
+      sanitizedRequestData['artifactUrl'] = this.assesmentdata.generalData.artifactUrl
+      sanitizedRequestData['contentId'] = this.assesmentdata.generalData.identifier
+      sanitizedRequestData['courseId'] = this.assesmentdata.generalData.collectionId
+      sanitizedRequestData['batchId'] = this.route.snapshot.queryParams.batchId
+      sanitizedRequestData['userId'] = localStorage.getItem('userUUID')
+      if (this.route.snapshot.queryParams.competency) {
+        this.submitCompetencyQuizV2(sanitizedRequestData)
+      } else {
+        this.submitQuizV2(sanitizedRequestData)
+      }
+    } catch (err) {
+      // Never leave Submit disabled after a failure the learner can retry.
+      this.logger.error('Assessment submit could not be built', err)
+      this.openSnackbar(this.translate.instant('SUBMIT_ERR'))
+      this.fetchingResultsStatus = 'error'
+      this.submitInProgress = false
+    }
   }
   submitQuizV2(sanitizedRequestData: any) {
     this.quizService.submitQuizV2(sanitizedRequestData).subscribe(
@@ -560,6 +641,7 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
       (_error: any) => {
         this.openSnackbar(this.translate.instant("SUBMIT_ERR"))
         this.fetchingResultsStatus = 'error'
+        this.submitInProgress = false
       },
     )
   }
@@ -569,6 +651,7 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
       (_error: any) => {
         this.openSnackbar(this.translate.instant("SUBMIT_ERR"))
         this.fetchingResultsStatus = 'error'
+        this.submitInProgress = false
       },
     )
   }
@@ -864,6 +947,11 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
       max_size: 0,
       mime_type: NsContent.EMimeTypes.APPLICATION_JSON,
       user_id_type: 'uuid',
+      // Unlock the next resource as "in progress" (1), not "completed" (2): without these,
+      // calculatePercent/getStatus treat an application/json update as complete, and the server
+      // never lowers a status, so the next level would stay marked done without being attempted.
+      completionPercentage: 0,
+      statusOverride: 1,
     }
     this.playerStateService.playerState.pipe(first(), takeUntil(this.unsubscribe)).subscribe((data: any) => {
       if (!isNull(data.nextResource)) {
@@ -876,14 +964,14 @@ export class AssesmentModalComponent implements OnInit, AfterViewInit, OnDestroy
               contentList: [{
                 contentId: data.nextContentId,
                 completionPercentage: 0,
-                status: 0,
+                status: 1,
               }],
               type: 'application/json',
             }
             this.viewerSvc.generateInteractTelemetry('progress-update-success', {
               contentId: data.nextContentId,
               completionPercentage: 0,
-              status: 0,
+              status: 1,
               mimeType: 'application/json',
               batchId: this.route.snapshot.queryParams.batchId || '',
             })

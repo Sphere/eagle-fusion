@@ -8,6 +8,9 @@ jest.mock('@ws-widget/utils', () => ({
 }))
 
 import { of, throwError, Subject } from 'rxjs'
+import { TestBed } from '@angular/core/testing'
+import { MatSnackBar } from '@angular/material/snack-bar'
+import { TranslateService } from '@ngx-translate/core'
 import { QuizComponent } from './quiz.component'
 
 describe('QuizComponent', () => {
@@ -59,7 +62,13 @@ describe('QuizComponent', () => {
     mockHttp = { get: jest.fn().mockReturnValue(of({})), post: jest.fn().mockReturnValue(of({})) }
     mockViewSvc = { getCompetencyAuthoringUrl: jest.fn().mockReturnValue('/authoring/url') }
 
-    component = new QuizComponent(
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MatSnackBar, useValue: { open: jest.fn() } },
+        { provide: TranslateService, useValue: { instant: jest.fn((key: string) => key) } },
+      ],
+    })
+    component = TestBed.runInInjectionContext(() => new QuizComponent(
       mockEvents,
       mockDialog,
       mockQuizSvc,
@@ -74,7 +83,7 @@ describe('QuizComponent', () => {
       mockConfigSvc,
       mockHttp,
       mockViewSvc
-    )
+    ))
     component.identifier = 'id1'
     component.collectionId = 'c1'
     component.name = 'Quiz'

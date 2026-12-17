@@ -925,6 +925,8 @@
   "FEEDBACK_SUCCESS": "Thank You for your feedback!",
   "ERROR_MSG1": "An error occurred, please try again later!",
   "SUBMIT_ERR": "Something went wrong! Unable to submit.",
+  "QUIZ_LOAD_ERR": "Unable to load the questions. Please try again.",
+  "QUIZ_QUESTIONS_MISMATCH_ERR": "The questions have changed. Please start the assessment again.",
   "USER_UPDATE_SUCCESS": "User profile details updated successfully!",
   "ENTER_VALID_MAIL_PHONE": "Please enter a valid email or phone number",
   "User successfully created": "User successfully created",
