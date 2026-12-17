@@ -59,7 +59,11 @@ describe('QuizComponent', () => {
     }
     mockLoggerSvc = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
     mockConfigSvc = { userProfile: { userId: 'u1' } }
-    mockHttp = { get: jest.fn().mockReturnValue(of({})), post: jest.fn().mockReturnValue(of({})) }
+    // Start re-fetches the questions from the artifact; return a real question so the attempt opens.
+    mockHttp = {
+      get: jest.fn().mockReturnValue(of({ questions: [{ questionId: 'q1', questionType: 'mcq-sca', options: [{ optionId: 'o1' }] }] })),
+      post: jest.fn().mockReturnValue(of({})),
+    }
     mockViewSvc = { getCompetencyAuthoringUrl: jest.fn().mockReturnValue('/authoring/url') }
 
     TestBed.configureTestingModule({
@@ -85,6 +89,7 @@ describe('QuizComponent', () => {
       mockViewSvc
     ))
     component.identifier = 'id1'
+    component.artifactUrl = 'https://host/content/id1/artifact/quiz.json'
     component.collectionId = 'c1'
     component.name = 'Quiz'
     component.quizJson = {
@@ -852,7 +857,7 @@ describe('QuizComponent', () => {
         closeAssesmentWith({ event: 'DONE', result: 40, passPercentage: 60 })
 
         expect(mockViewerSvc.realTimeProgressUpdateV3).toHaveBeenCalledWith(
-          'id1', expect.objectContaining({ completionPercentage: 40, status: 1 }), 'c1', undefined,
+          'id1', expect.objectContaining({ completionPercentage: 40, statusOverride: 1 }), 'c1', undefined,
         )
         expect(mockContentSvc.changeMessage).toHaveBeenCalled()
         expect(navSpy).toHaveBeenCalled()
@@ -865,12 +870,13 @@ describe('QuizComponent', () => {
         expect(mockViewerSvc.realTimeProgressUpdateV3).toHaveBeenCalled()
       })
 
-      it('should mark a perfect-but-failing score as complete', () => {
+      it('should never mark a failed attempt as complete, even with a high score', () => {
         jest.spyOn(component as any, 'navigateAfterAssessment').mockImplementation(() => { })
         component.assessmentCurrentProgress = null as any
         closeAssesmentWith({ event: 'DONE', result: 100, passPercentage: 150 })
+        // capped below the 95% the progress builder rounds up to 100% / status 2
         expect(mockViewerSvc.realTimeProgressUpdateV3).toHaveBeenCalledWith(
-          'id1', expect.objectContaining({ status: 2 }), 'c1', undefined,
+          'id1', expect.objectContaining({ completionPercentage: 95, statusOverride: 1 }), 'c1', undefined,
         )
       })
 
