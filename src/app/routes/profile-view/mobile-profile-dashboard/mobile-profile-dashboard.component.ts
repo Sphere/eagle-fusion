@@ -283,6 +283,10 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
         this.loadCertificates()
         setWindow('certificates')
         break
+
+      case 'myPassbook':
+        this.openPassbook()
+        return
     }
     this.cdr.detectChanges()
 
@@ -762,6 +766,14 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
       this.leaderboardData = res?.result?.content?.leaderboardList || []
       this.currentUser = res?.result?.content?.activeUserDetails
     })
+  }
+
+  openPassbook(): void {
+    localStorage.setItem('isOnlyPassbook', 'true')
+    this.telemetrySvc.getTelemetryConfig()
+    const userId = this.userInfo?.profileDetails?.profileReq?.id
+    this.telemetrySvc.interact('clicked', 'passbook', 'profile', {}, { id: userId, type: 'user', version: '', rollup: {} })
+    this.router.navigate(['app/user/passbook'])
   }
 
   openCompetencyDashboard(event: Event): void {

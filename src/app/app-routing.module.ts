@@ -279,6 +279,19 @@ const routes: Routes = [
     canActivate: [GeneralGuard, EmptyRouteGuard],
   },
   {
+    // Same competency dashboard, shown passbook-only via the 'isOnlyPassbook' flag
+    path: 'app/user/passbook',
+    loadChildren: () =>
+      import('./routes/competency/competency.module').then(u => u.CompetencyModule),
+    canActivate: [GeneralGuard, EmptyRouteGuard],
+  },
+  {
+    // Target of the passbook library's Back button
+    path: 'profile-dashboard',
+    redirectTo: 'app/profile-view',
+    pathMatch: 'full',
+  },
+  {
     path: 'app/user/my_courses',
     component: MyCoursesComponent,
     canActivate: [GeneralGuard, EmptyRouteGuard],
