@@ -298,6 +298,21 @@ describe('MobileProfileDashboardComponent', () => {
     })
   })
 
+  describe('changeFunction - myPassbook', () => {
+    it('opens the passbook-only view', () => {
+      localStorage.setItem('isOnlyPassbook', 'false')
+      component.changeFunction({ name: 'myPassbook', data: null, text: 'My Passbook' })
+      expect(localStorage.getItem('isOnlyPassbook')).toBe('true')
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/user/passbook'])
+      expect(mockTelemetrySvc.interact).toHaveBeenCalledWith('clicked', 'passbook', 'profile', {}, expect.anything())
+    })
+
+    it('does not throw when user info is not loaded yet', () => {
+      (component as any).userInfo = undefined
+      expect(() => component.changeFunction({ name: 'myPassbook' })).not.toThrow()
+    })
+  })
+
   describe('rcCertiface', () => {
     it('should return empty array when no sunbirdRcCertificates', () => {
       const result = component.rcCertiface({ generalCertificates: [], sunbirdRcCertificates: [] })
@@ -348,6 +363,7 @@ describe('MobileProfileDashboardComponent', () => {
     it('should navigate to competency', () => {
       component.openCompetencyDashboard({})
       expect(mockRouter.navigate).toHaveBeenCalledWith(['app/user/competency'])
+      expect(localStorage.getItem('isOnlyPassbook')).toBe('false')
     })
   })
 
