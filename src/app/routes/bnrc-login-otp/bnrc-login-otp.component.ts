@@ -54,6 +54,7 @@ export class BnrcLoginOtpComponent implements OnInit {
     request = {
       phone: this.loginData.value.phone,
       otp: this.loginOtpForm.value.code,
+      ...this.ehrmsOtpParams(),
     }
     const currentUrl = this.router.url
     this.logger.log("url", currentUrl.includes('uttarpradesh/register'))
@@ -93,11 +94,23 @@ export class BnrcLoginOtpComponent implements OnInit {
 
   }
 
+  /**
+   * UP Government ANMs only see their e-HRMS mobile number masked; with the e-HRMS code the server
+   * sends and checks the OTP on the real number.
+   */
+  private ehrmsOtpParams(): { hrmsId?: string } {
+    const value = this.loginData?.value || {}
+    const isEhrmsAnm = this.router.url.includes('uttarpradesh/register')
+      && value.role === 'ANM-UP' && value.roleForInService === 'Government' && !!value.hrmsId
+    return isEhrmsAnm ? { hrmsId: String(value.hrmsId) } : {}
+  }
+
   resendOTP() {
     this.isLoading = true
     this.disableSubmit = false
     const request = {
       phone: this.loginData.value.phone,
+      ...this.ehrmsOtpParams(),
     }
     const currentUrl = this.router.url
     this.logger.log("url", currentUrl.includes('uttarpradesh/register'))

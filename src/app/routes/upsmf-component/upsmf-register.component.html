@@ -12,74 +12,8 @@
     <p>Note - Please fill up this form in English only/ कृपया यह फॉर्म केवल अंग्रेजी में भरें</p>
 
     <form [formGroup]="anmRegistrationForm" class="mt-3 mb-10">
-      <!-- Common Information -->
-      <div class="form-section">
-        <label i18n for="firstName-inservice" style="display: block;">First Name / नाम <span class="red-icon">*</span></label>
-        <div class="form-group input-box">
-          <input id="firstName-inservice" pattern="^[A-Za-z][A-Za-z\s]*$" type="text" name="firstName" formControlName="firstName"
-            class="form-control" placeholder="First Name" autocomplete="off">
-        </div>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('firstName')?.hasError('required') && anmRegistrationForm.get('firstName')?.touched">
-          First Name is required.
-        </mat-error>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('firstName')?.hasError('pattern') && anmRegistrationForm.get('firstName')?.touched">
-          First Name should be in English and should not start with a space.
-        </mat-error>
-
-        <label i18n for="lastName-inservice" style="display: block;">Last Name / उपनाम <span class="red-icon">*</span></label>
-        <div class="form-group input-box">
-          <input id="lastName-inservice" pattern="^[A-Za-z][A-Za-z\s]*$" type="text" name="lastName" formControlName="lastName"
-            class="form-control" placeholder="Last Name" autocomplete="off">
-        </div>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('lastName')?.hasError('pattern') && anmRegistrationForm.get('lastName')?.touched">
-          Last Name should be in English and should not start with a space.
-        </mat-error>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('lastName')?.hasError('required') && anmRegistrationForm.get('lastName')?.touched">
-          Last Name is required.
-        </mat-error>
-
-        <label i18n for="phone-inservice" style="display: block;">Phone Number / मोबाइल नंबर <span
-            class="red-icon">*</span></label>
-        <div class="form-group input-box">
-          <input id="phone-inservice" type="text" name="phone" formControlName="phone" class="form-control" placeholder="Phone Number"
-            autocomplete="off">
-        </div>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('phone')?.hasError('required') && anmRegistrationForm.get('phone')?.touched">
-          Phone Number is required
-        </mat-error>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('phone')?.hasError('pattern') && anmRegistrationForm.get('phone')?.touched">
-          Phone number is invalid
-        </mat-error>
-
-        <label i18n for="dob" style="display: block;">Date of Birth / जन्म की तारीख <span
-            class="red-icon">*</span></label>
-        <div class="form-group">
-          <ws-dropdown-dob (dobValue)="onDobChange($event)" [dob]="anmRegistrationForm.get('dob')?.value">
-          </ws-dropdown-dob>
-        </div>
-        <mat-error *ngIf="anmRegistrationForm.get('dob')?.invalid && anmRegistrationForm.get('dob')?.touched">
-          Date of Birth is required.
-        </mat-error>
-
-        <label for="regNurseRegMidwifeNumber" i18n>Nursing Registration Number / नर्सिंग पंजीकरण संख्या <span
-            class="red-icon">*</span></label>
-        <div class="form-group input-box">
-          <input id="regNurseRegMidwifeNumber" type="text" formControlName="regNurseRegMidwifeNumber" class="form-control"
-            placeholder="Nursing Registration Number" autocomplete="off">
-        </div>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('regNurseRegMidwifeNumber')?.invalid && anmRegistrationForm.get('regNurseRegMidwifeNumber')?.touched">
-          Nursing Registration Number is required.
-        </mat-error>
-      </div>
-
-      <!-- Employment Type -->
+      <!-- Employment Type: hidden while Private ANMs are off (UP, Dec 2026); the form opens on Government -->
+      @if (privateAnmEnabled) {
       <div class="form-section">
         <label i18n for="roleForInService" style="display: block;">Employment Type / रोजगार का प्रकार <span
             class="red-icon">*</span></label>
@@ -95,77 +29,147 @@
           Employment Type is required.
         </mat-error>
       </div>
+      }
 
-      <!-- Government Employee Section -->
-      <div *ngIf="isGovernmentEmployee" class="form-section">
-        <label i18n for="serviceType" style="display: block;">Type of Service / सेवा का प्रकार <span
-            class="red-icon">*</span></label>
-        <mat-form-field appearance="outline" class="field-fullwidth" style="width: 100%;">
-          <mat-select id="serviceType" formControlName="serviceType" placeholder="Type of Service">
-            <mat-option value="Regular">Regular</mat-option>
-            <mat-option value="Contractual">Contractual</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('serviceType')?.invalid && anmRegistrationForm.get('serviceType')?.touched">
-          Type of Service is required.
-        </mat-error>
+      @if (isPrivateEmployee) {
+        <!-- Common Information -->
+        <div class="form-section">
+          <label i18n for="firstName-inservice" style="display: block;">First Name / नाम <span class="red-icon">*</span></label>
+          <div class="form-group input-box">
+            <input id="firstName-inservice" pattern="^[A-Za-z][A-Za-z\s]*$" type="text" name="firstName" formControlName="firstName"
+              class="form-control" placeholder="First Name" autocomplete="off">
+          </div>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('firstName')?.hasError('required') && anmRegistrationForm.get('firstName')?.touched">
+            First Name is required.
+          </mat-error>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('firstName')?.hasError('pattern') && anmRegistrationForm.get('firstName')?.touched">
+            First Name should be in English and should not start with a space.
+          </mat-error>
 
-        <label for="hrmsId-gov" i18n>eHRMS Number / eHRMS संख्या <span class="red-icon">*</span></label>
-        <div class="form-group input-box">
-          <input id="hrmsId-gov" type="text" formControlName="hrmsId" class="form-control" placeholder="eHRMS Number (5-8 digits)"
-            autocomplete="off">
+          <label i18n for="lastName-inservice" style="display: block;">Last Name / उपनाम <span class="red-icon">*</span></label>
+          <div class="form-group input-box">
+            <input id="lastName-inservice" pattern="^[A-Za-z][A-Za-z\s]*$" type="text" name="lastName" formControlName="lastName"
+              class="form-control" placeholder="Last Name" autocomplete="off">
+          </div>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('lastName')?.hasError('pattern') && anmRegistrationForm.get('lastName')?.touched">
+            Last Name should be in English and should not start with a space.
+          </mat-error>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('lastName')?.hasError('required') && anmRegistrationForm.get('lastName')?.touched">
+            Last Name is required.
+          </mat-error>
+
+          <label i18n for="phone-inservice" style="display: block;">Phone Number / मोबाइल नंबर <span
+              class="red-icon">*</span></label>
+          <div class="form-group input-box">
+            <input id="phone-inservice" type="text" name="phone" formControlName="phone" class="form-control" placeholder="Phone Number"
+              autocomplete="off">
+          </div>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('phone')?.hasError('required') && anmRegistrationForm.get('phone')?.touched">
+            Phone Number is required
+          </mat-error>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('phone')?.hasError('pattern') && anmRegistrationForm.get('phone')?.touched">
+            Phone number is invalid
+          </mat-error>
+
+          <label i18n for="dob" style="display: block;">Date of Birth / जन्म की तारीख <span
+              class="red-icon">*</span></label>
+          <div class="form-group">
+            <ws-dropdown-dob (dobValue)="onDobChange($event)" [dob]="anmRegistrationForm.get('dob')?.value">
+            </ws-dropdown-dob>
+          </div>
+          <mat-error *ngIf="anmRegistrationForm.get('dob')?.invalid && anmRegistrationForm.get('dob')?.touched">
+            Date of Birth is required.
+          </mat-error>
+
+          <label for="regNurseRegMidwifeNumber" i18n>Nursing Registration Number / नर्सिंग पंजीकरण संख्या <span
+              class="red-icon">*</span></label>
+          <div class="form-group input-box">
+            <input id="regNurseRegMidwifeNumber" type="text" formControlName="regNurseRegMidwifeNumber" class="form-control"
+              placeholder="Nursing Registration Number" autocomplete="off">
+          </div>
+          <mat-error
+            *ngIf="anmRegistrationForm.get('regNurseRegMidwifeNumber')?.invalid && anmRegistrationForm.get('regNurseRegMidwifeNumber')?.touched">
+            Nursing Registration Number is required.
+          </mat-error>
         </div>
-        <mat-error *ngIf="anmRegistrationForm.get('hrmsId')?.invalid && anmRegistrationForm.get('hrmsId')?.touched">
-          <span *ngIf="anmRegistrationForm.get('hrmsId')?.hasError('required')">eHRMS Number is required.</span>
-          <span *ngIf="anmRegistrationForm.get('hrmsId')?.hasError('pattern')">eHRMS Number must be 5-8
-            digits.</span>
-        </mat-error>
 
-        <label i18n for="district-gov" style="display: block;">District / ज़िला <span class="red-icon">*</span></label>
-        <mat-form-field appearance="outline" class="field-fullwidth" style="width: 100%;">
-          <mat-select id="district-gov" formControlName="district" placeholder="District">
-            <mat-option [value]="district" *ngFor="let district of districts">{{district}}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-error *ngIf="anmRegistrationForm.get('district')?.invalid && anmRegistrationForm.get('district')?.touched">
-          District is required.
-        </mat-error>
+      }
 
-        <label i18n for="block" style="display: block;">Block / ब्लॉक <span class="red-icon">*</span></label>
-        <mat-form-field appearance="outline" class="field-fullwidth" style="width: 100%;">
-          <mat-select id="block" formControlName="block" placeholder="Block">
-            <mat-option [value]="block" *ngFor="let block of blocks">{{block}}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-error *ngIf="anmRegistrationForm.get('block')?.invalid && anmRegistrationForm.get('block')?.touched">
-          Block is required.
-        </mat-error>
+      <!-- Government Employee Section: details come from e-HRMS -->
+      @if (isGovernmentEmployee) {
+        <div class="ehrms">
+          <label for="hrmsId-gov" class="ehrms-label">{{ 'UP_EHRMS_CODE_LABEL' | translate }} <span class="red-icon">*</span></label>
+          <div class="ehrms-lookup">
+            <input id="hrmsId-gov" type="text" inputmode="numeric" maxlength="8" formControlName="hrmsId" class="form-control"
+              [placeholder]="'UP_EHRMS_CODE_PLACEHOLDER' | translate" autocomplete="off" aria-describedby="hrmsId-status"
+              (input)="onEhrmsCodeInput()">
+            @if (ehrmsState === 'loading') {
+              <mat-spinner diameter="20" class="ehrms-lookup__spinner"></mat-spinner>
+            } @else if (ehrmsState === 'found') {
+              <mat-icon class="ehrms-lookup__ok" aria-hidden="true">check_circle</mat-icon>
+            }
+          </div>
+          <p class="ehrms-status" id="hrmsId-status" aria-live="polite">
+            @if (ehrmsState === 'loading') {
+              {{ 'UP_EHRMS_FETCHING' | translate }}
+            }
+          </p>
+          @if (anmRegistrationForm.get('hrmsId')?.touched && anmRegistrationForm.get('hrmsId')?.hasError('required')) {
+            <mat-error>{{ 'UP_EHRMS_CODE_REQUIRED' | translate }}</mat-error>
+          }
+          @if (anmRegistrationForm.get('hrmsId')?.touched && anmRegistrationForm.get('hrmsId')?.hasError('pattern')) {
+            <mat-error>{{ 'UP_EHRMS_CODE_PATTERN' | translate }}</mat-error>
+          }
 
-        <label i18n for="facilityType" style="display: block;">Facility Type / सुविधा का प्रकार <span
-            class="red-icon">*</span></label>
-        <mat-form-field appearance="outline" class="field-fullwidth" style="width: 100%;">
-          <mat-select id="facilityType" formControlName="facilityType" placeholder="Facility Type">
-            <mat-option [value]="facilityType" *ngFor="let facilityType of facilityTypes">{{facilityType}}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('facilityType')?.invalid && anmRegistrationForm.get('facilityType')?.touched">
-          Facility Type is required.
-        </mat-error>
+          @if (ehrmsState === 'error' && ehrmsErrorKey) {
+            <div class="ehrms-alert" role="alert">
+              <mat-icon class="ehrms-alert__icon" aria-hidden="true">error_outline</mat-icon>
+              <div>
+                <p>{{ ehrmsErrorKey | translate }}</p>
+                @if (ehrmsMissingFieldKeys.length) {
+                  <p class="ehrms-alert__missing">
+                    {{ 'UP_EHRMS_MISSING_FIELDS' | translate }}
+                    @for (key of ehrmsMissingFieldKeys; track key; let last = $last) {
+                      {{ key | translate }}@if (!last) {, }
+                    }
+                  </p>
+                }
+              </div>
+            </div>
+          }
 
-        <label i18n for="facilityName-gov" style="display: block;">Posting Facility / पोस्टिंग सुविधा <span
-            class="red-icon">*</span></label>
-        <mat-form-field appearance="outline" class="field-fullwidth" style="width: 100%;">
-          <mat-select id="facilityName-gov" formControlName="facilityName" placeholder="Posting Facility">
-            <mat-option [value]="facility" *ngFor="let facility of availableFacilities">{{facility.name}}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-error
-          *ngIf="anmRegistrationForm.get('facilityName')?.invalid && anmRegistrationForm.get('facilityName')?.touched">
-          Posting Facility is required.
-        </mat-error>
-      </div>
+          @if (ehrmsState === 'found' && ehrmsRecord) {
+            <section class="ehrms-card" aria-labelledby="ehrms-card-name">
+              <div class="ehrms-card__head">
+                <span class="ehrms-card__avatar" aria-hidden="true">{{ ehrmsInitials }}</span>
+                <div class="ehrms-card__who">
+                  <h2 id="ehrms-card-name">{{ ehrmsFullName }}</h2>
+                  <p>{{ 'UP_EHRMS_CODE_SHORT' | translate }} {{ ehrmsRecord.ehrmsCode }}</p>
+                </div>
+              </div>
+              <dl class="ehrms-card__rows">
+                @for (item of ehrmsSummary; track item.labelKey) {
+                  <div class="ehrms-card__row">
+                    <dt>{{ item.labelKey | translate }}</dt>
+                    <dd>{{ item.value }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+            <p class="ehrms-check" role="note">
+              <mat-icon class="ehrms-check__icon" aria-hidden="true">info_outline</mat-icon>
+              <span>{{ 'UP_EHRMS_CHECK_NOTE' | translate }}</span>
+            </p>
+
+          }
+        </div>
+      }
 
       <!-- Private Employee Section -->
       <div *ngIf="isPrivateEmployee" class="form-section">
@@ -191,8 +195,12 @@
       </div>
 
       <div style="margin: 10px 0px; display: flex; justify-content: center;">
-        <button [disabled]="isSubmitting" type="submit" (click)="onSubmitInService()" class="save-btn"
-          i18n>Submit</button>
+        @if (isGovernmentEmployee) {
+          <button [disabled]="isSubmitting || ehrmsState === 'loading'" type="submit" (click)="onSubmitInService()"
+            class="ehrms-submit">{{ (ehrmsState === 'found' ? 'UP_EHRMS_CONFIRM_SUBMIT' : 'UP_EHRMS_SUBMIT') | translate }}</button>
+        } @else {
+          <button [disabled]="isSubmitting" type="submit" (click)="onSubmitInService()" class="save-btn" i18n>Submit</button>
+        }
       </div>
     </form>
   </div>

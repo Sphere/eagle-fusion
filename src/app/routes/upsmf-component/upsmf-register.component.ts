@@ -1,15 +1,47 @@
-import { ChangeDetectorRef, Component, OnInit, ElementRef, ViewChild } from '@angular/core'
+import { ChangeDetectorRef, Component, OnInit, ElementRef, ViewChild, inject } from '@angular/core'
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { HttpClient } from '@angular/common/http'
 import { ActivatedRoute } from '@angular/router'
+import { TranslateService } from '@ngx-translate/core'
 
 import { ConfigurationsService, LoggerService, ValueService } from '../../../../library/ws-widget/utils/src/public-api'
 import { UserProfileService } from '../../../../project/ws/app/src/lib/routes/user-profile/services/user-profile.service'
 import { LoaderService } from '../../../../project/ws/author/src/public-api'
 import { BnrcmodalComponent } from '../bnrc-popup/bnrc-modal-component'
 import { S3_END_POINTS } from '../../constants/apiConstants'
+import { EhrmsLookupService, IEhrmsLookupResult, IEhrmsRecord, splitEhrmsName } from './ehrms-lookup.service'
+
+export type EhrmsState = 'idle' | 'loading' | 'found' | 'error'
+
+/** Translation key of each e-HRMS field, for the read-only summary and the missing-fields list. */
+export const EHRMS_FIELD_LABELS: Partial<Record<keyof IEhrmsRecord, string>> = {
+  phone: 'UP_EHRMS_FIELD_PHONE',
+  name: 'UP_EHRMS_FIELD_NAME',
+  dob: 'UP_EHRMS_FIELD_DOB',
+  serviceType: 'UP_EHRMS_FIELD_SERVICE_TYPE',
+  district: 'UP_EHRMS_FIELD_DISTRICT',
+  block: 'UP_EHRMS_FIELD_BLOCK',
+  facilityType: 'UP_EHRMS_FIELD_FACILITY_TYPE',
+  facilityName: 'UP_EHRMS_FIELD_FACILITY_NAME',
+  facilityCode: 'UP_EHRMS_FIELD_FACILITY_CODE',
+}
+
+const EHRMS_ERROR_KEYS: Record<string, string> = {
+  notFound: 'UP_EHRMS_ERR_INVALID',
+  alreadyRegistered: 'UP_EHRMS_ERR_ALREADY_REGISTERED',
+  incomplete: 'UP_EHRMS_ERR_INCOMPLETE',
+  unavailable: 'UP_EHRMS_ERR_UNAVAILABLE',
+}
+
+const NAME_PATTERN = /^[A-Za-z][A-Za-z\s]*$/
+
+/**
+ * UP asked (Dec 2026) to remove the Private ANM option: every in-service ANM registers as Government
+ * through e-HRMS. The Private form is kept; set this to true to offer it again.
+ */
+export const UP_PRIVATE_ANM_ENABLED = false
 
 @Component({
     standalone: false,
@@ -36,12 +68,25 @@ export class UpsmfRegisterComponent implements OnInit {
   // Employment type flags for in-service
   isGovernmentEmployee = false
   isPrivateEmployee = false
+  readonly privateAnmEnabled = UP_PRIVATE_ANM_ENABLED
   isEkshamata = true // Flag for DOB component
 
   // Form submission flags
   isSubmitting = false
   otpPage = false
   showbackButton = false
+
+  // e-HRMS lookup (government ANMs)
+  ehrmsState: EhrmsState = 'idle'
+  ehrmsErrorKey = ''
+  ehrmsMissingFieldKeys: string[] = []
+  ehrmsRecord: IEhrmsRecord | null = null
+  ehrmsSummary: { labelKey: string, value: string }[] = []
+  private ehrmsRequestId = 0
+  /** Code of the last lookup, so pressing Submit again does not repeat a search whose answer cannot change. */
+  private ehrmsLastCode = ''
+  private readonly ehrmsSvc = inject(EhrmsLookupService)
+  private readonly translate = inject(TranslateService)
 
   // Dropdown data
   districts: string[] = []
@@ -105,6 +150,16 @@ export class UpsmfRegisterComponent implements OnInit {
     this.loadDistrictData()
     this.setupFormSubscriptions()
     this.setupResponsiveLayout()
+    this.selectDefaultEmploymentType()
+  }
+
+  /** With the Private option off there is nothing to choose: the in-service form opens on e-HRMS. */
+  private selectDefaultEmploymentType(): void {
+    if (this.privateAnmEnabled) {
+      return
+    }
+    this.anmRegistrationForm.get('roleForInService')?.setValue('Government')
+    this.onEmploymentTypeChange('Government')
   }
 
   private createInServiceFormGroup(): FormGroup {
@@ -262,17 +317,176 @@ export class UpsmfRegisterComponent implements OnInit {
 
   onEmploymentTypeChange(roleForInService: string): void {
     this.resetFormValidation()
+    this.resetEhrmsLookup()
+    this.clearPersonalDetails()
 
     if (roleForInService === 'Government') {
       this.isGovernmentEmployee = true
       this.isPrivateEmployee = false
       this.setGovernmentValidators()
+      this.setPersonalDetailValidators(false)
     } else if (roleForInService === 'Private') {
       this.isGovernmentEmployee = false
       this.isPrivateEmployee = true
       this.setPrivateValidators()
+      this.setPersonalDetailValidators(true)
       this.anmRegistrationForm.get('serviceType')?.setValue('Private')
     }
+  }
+
+  /**
+   * Switching employment type starts the form afresh: details fetched from e-HRMS must not carry over into
+   * the manual form (or the reverse), and errors from an earlier Submit must not show on the new fields.
+   */
+  private clearPersonalDetails(): void {
+    const form = this.anmRegistrationForm
+    ;['firstName', 'lastName', 'phone', 'dob', 'regNurseRegMidwifeNumber', 'hrmsId']
+      .forEach(name => form.get(name)?.setValue('', { emitEvent: false }))
+    Object.keys(form.controls)
+      .filter(name => name !== 'roleForInService')
+      .forEach(name => form.get(name)?.markAsUntouched())
+  }
+
+  /**
+   * Private ANMs type their own details, so names must be English letters and the nursing registration
+   * number is required. Government ANMs get them from e-HRMS: names may hold dots or initials, and the
+   * registration number is not part of the e-HRMS record.
+   */
+  private setPersonalDetailValidators(isManualEntry: boolean): void {
+    const form = this.anmRegistrationForm
+    const nameValidators = isManualEntry ? [Validators.required, Validators.pattern(NAME_PATTERN)] : [Validators.required]
+    form.get('firstName')?.setValidators(nameValidators)
+    // e-HRMS names can be one word ("RAMKALI"), which leaves no last name.
+    form.get('lastName')?.setValidators(isManualEntry ? nameValidators : [])
+    form.get('regNurseRegMidwifeNumber')?.setValidators(isManualEntry ? [Validators.required] : [])
+    // e-HRMS sends the mobile number masked; the server sends the OTP to the real one.
+    form.get('phone')?.setValidators([Validators.required, Validators.pattern(isManualEntry ? /^[6-9]\d{9}$/ : /^([6-9]\d{9}|\*{6}\d{4})$/)])
+    if (!isManualEntry) {
+      form.get('regNurseRegMidwifeNumber')?.setValue('')
+    }
+    ;['firstName', 'lastName', 'phone', 'regNurseRegMidwifeNumber'].forEach(name => form.get(name)?.updateValueAndValidity())
+  }
+
+  // ---- e-HRMS lookup ----------------------------------------------------------------------------
+
+  get isEhrmsPreview(): boolean {
+    return !!this.ehrmsSvc?.isMock
+  }
+
+  /**
+   * Looks the code up. Called only from Submit, so the e-HRMS API is hit once per deliberate press,
+   * never while typing. A code that was not found, is incomplete or is already registered gives the same
+   * answer again, so pressing Submit again for it does nothing; only "service unavailable" is retried.
+   */
+  fetchEhrmsDetails(): void {
+    const codeControl = this.anmRegistrationForm.get('hrmsId')
+    codeControl?.markAsTouched()
+    if (!codeControl || codeControl.invalid || this.ehrmsState === 'loading' || this.ehrmsState === 'found') {
+      return
+    }
+    const code = String(codeControl.value).trim()
+    const isRetryable = this.ehrmsErrorKey === 'UP_EHRMS_ERR_UNAVAILABLE'
+    if (this.ehrmsState === 'error' && code === this.ehrmsLastCode && !isRetryable) {
+      return
+    }
+    this.ehrmsLastCode = code
+    this.clearEhrmsResult()
+    this.ehrmsState = 'loading'
+    // A slow answer for a code the user has since changed must not fill in the form.
+    const requestId = ++this.ehrmsRequestId
+    this.ehrmsSvc.lookup(codeControl.value).subscribe({
+      next: result => {
+        if (requestId === this.ehrmsRequestId) {
+          this.applyEhrmsResult(result)
+        }
+      },
+      error: () => {
+        if (requestId === this.ehrmsRequestId) {
+          this.applyEhrmsResult({ status: 'unavailable' })
+        }
+      },
+    })
+  }
+
+  /** Editing the code discards fetched details, so they always match the code shown. No API call here. */
+  onEhrmsCodeInput(): void {
+    if (this.ehrmsState !== 'idle') {
+      this.ehrmsRequestId++
+      this.clearEhrmsResult()
+      this.ehrmsState = 'idle'
+    }
+    this.ehrmsLastCode = ''
+  }
+
+  get ehrmsFullName(): string {
+    return this.ehrmsRecord?.name || ''
+  }
+
+  get ehrmsInitials(): string {
+    return this.ehrmsFullName.split(' ').slice(0, 2).map(part => part.charAt(0).toUpperCase()).join('')
+  }
+
+  private applyEhrmsResult(result: IEhrmsLookupResult): void {
+    if (result.status === 'found' && result.record) {
+      this.ehrmsRecord = result.record
+      this.ehrmsState = 'found'
+      this.fillFormFromEhrms(result.record)
+    } else {
+      this.ehrmsState = 'error'
+      this.ehrmsErrorKey = EHRMS_ERROR_KEYS[result.status] || EHRMS_ERROR_KEYS.unavailable
+      this.ehrmsMissingFieldKeys = (result.missingFields || [])
+        .map(field => EHRMS_FIELD_LABELS[field])
+        .filter((key): key is string => !!key)
+    }
+    this.cdr.detectChanges()
+  }
+
+  private fillFormFromEhrms(record: IEhrmsRecord): void {
+    // emitEvent: false - the district/block/facility drop-down listeners would otherwise reset the
+    // fields that follow them as each one is set.
+    this.anmRegistrationForm.patchValue({
+      hrmsId: record.ehrmsCode,
+      phone: record.phone,
+      ...splitEhrmsName(record.name),
+      dob: record.dob,
+      serviceType: record.serviceType,
+      district: record.district,
+      block: record.block,
+      facilityType: record.facilityType,
+      facilityName: record.facilityName,
+      facilityCode: record.facilityCode,
+    }, { emitEvent: false })
+    this.anmRegistrationForm.updateValueAndValidity({ emitEvent: false })
+    this.ehrmsSummary = (['phone', 'dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName'] as const)
+      .map(field => ({ labelKey: EHRMS_FIELD_LABELS[field] as string, value: record[field] }))
+  }
+
+  private clearEhrmsResult(): void {
+    this.ehrmsErrorKey = ''
+    this.ehrmsMissingFieldKeys = []
+    this.ehrmsRecord = null
+    this.ehrmsSummary = []
+    const form = this.anmRegistrationForm
+    ;['phone', 'firstName', 'lastName', 'dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName', 'facilityCode']
+      .forEach(name => form.get(name)?.setValue('', { emitEvent: false }))
+  }
+
+  private resetEhrmsLookup(): void {
+    this.ehrmsRequestId++
+    this.ehrmsState = 'idle'
+    this.ehrmsErrorKey = ''
+    this.ehrmsMissingFieldKeys = []
+    this.ehrmsRecord = null
+    this.ehrmsSummary = []
+  }
+
+  /**
+   * Preview only: stands in for OTP + createUser, which must not run against sample data. A phone that already
+   * has an account is not blocked here: createUser migrates it to UP if needed and updates its profile.
+   */
+  private submitEhrmsPreview(): void {
+    this.openSnackbar(this.translate.instant('UP_EHRMS_PREVIEW_SUBMITTED'))
+    this.showSuccessDialog()
   }
 
   onDobChange(dobValue: string): void {
@@ -399,12 +613,28 @@ export class UpsmfRegisterComponent implements OnInit {
   onSubmitInService(): void {
     this.anmRegistrationForm.markAllAsTouched()
 
+    if (this.isGovernmentEmployee) {
+      if (this.ehrmsState !== 'found') {
+        // First press looks the code up; the user reviews the details and presses Submit again.
+        this.fetchEhrmsDetails()
+        return
+      }
+      // Pressing "Confirm & Submit" on the shown details is the user's confirmation.
+      if (this.isEhrmsPreview && this.anmRegistrationForm.valid) {
+        this.submitEhrmsPreview()
+        return
+      }
+    }
+
     if (this.anmRegistrationForm.valid) {
 
       this.loader.changeLoad.next(true)
       this.isSubmitting = true
 
-      const phone = { phone: this.anmRegistrationForm.value.phone }
+      // Government ANMs only see the masked number: the server sends the OTP to the e-HRMS one.
+      const phone = this.isGovernmentEmployee
+        ? { phone: this.anmRegistrationForm.value.phone, hrmsId: this.anmRegistrationForm.value.hrmsId }
+        : { phone: this.anmRegistrationForm.value.phone }
 
       this.userProfileSvc.upsmfSendOtp(phone).subscribe(
         (res: any) => {
@@ -540,10 +770,11 @@ export class UpsmfRegisterComponent implements OnInit {
 
   createUser(event: any): void {
     this.logger.log("event", event)
-    if (this.isGovernmentEmployee) {
-      const code = this.anmRegistrationForm.value.facilityName.code
-      this.anmRegistrationForm.get('facilityName')?.setValue(this.anmRegistrationForm.value.facilityName.name)
-      this.anmRegistrationForm.get('facilityCode')?.setValue(String(code))
+    // The old drop-down stored the facility as { name, code }; e-HRMS fills name and code as text.
+    const facility = this.anmRegistrationForm.value.facilityName
+    if (this.isGovernmentEmployee && facility && typeof facility === 'object') {
+      this.anmRegistrationForm.get('facilityName')?.setValue(facility.name)
+      this.anmRegistrationForm.get('facilityCode')?.setValue(String(facility.code))
     }
 
     // Determine which form data to use
@@ -591,6 +822,8 @@ export class UpsmfRegisterComponent implements OnInit {
       this.anmRegistrationForm = this.createInServiceFormGroup()
       this.isGovernmentEmployee = false
       this.isPrivateEmployee = false
+      this.resetEhrmsLookup()
+      this.selectDefaultEmploymentType()
     } else if (this.isPreService) {
       this.preServiceForm.reset()
       this.preServiceForm = this.createPreServiceFormGroup()
