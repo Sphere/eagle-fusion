@@ -5,7 +5,7 @@
 | **Build branch deployed**    | `release-5.3.0` (Jenkins deploy source)                                               |
 | **Tag**                      | `v5.3.0` (immutable marker + GitHub Release)                                          |
 | **Baseline (previous prod)** | `v5.2.9`                                                                              |
-| **Commits**                  | 2 (non-merge): the feature and these notes (`feature/up-anm-ehrms-registration`)      |
+| **Commits**                  | 3 (non-merge): the feature and two notes commits (`feature/up-anm-ehrms-registration`) |
 | **Author**                   | Likhith Thammegowda                                                                   |
 
 ## Summary
