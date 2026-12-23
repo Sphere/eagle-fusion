@@ -290,3 +290,221 @@ label {
 :host-context(.dark-theme) ::ng-deep .mat-pseudo-checkbox {
   --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--theme-on-accent, #08131b);
 }
+// ---- e-HRMS lookup (government ANMs) --------------------------------------------------------------
+// Colours come from the theme variables or translucent tints so the block reads in light and dark.
+
+.ehrms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ehrms-label {
+  display: block;
+  margin: 6px 0 0;
+}
+
+.ehrms-help {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+.ehrms-lookup {
+  position: relative;
+
+  .form-control {
+    width: 100%;
+    padding-right: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+
+  &__spinner,
+  &__ok {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+  }
+
+  &__ok {
+    color: #2e7d32;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.ehrms-status {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.ehrms-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid rgba(211, 47, 47, 0.4);
+  border-radius: 10px;
+  background-color: rgba(211, 47, 47, 0.07);
+  font-size: 14px;
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    color: #d32f2f;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+  }
+
+  &__missing {
+    margin-top: 6px !important;
+    font-weight: 500;
+  }
+}
+
+.ehrms-card {
+  margin-top: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background-color: rgba(46, 100, 145, 0.08);
+  }
+
+  &__avatar {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: var(--theme-accent, #2E6491);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  &__who {
+    min-width: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      opacity: 0.7;
+    }
+  }
+
+  &__rows {
+    margin: 0;
+    padding: 4px 16px;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    dt {
+      flex: 0 1 45%;
+      font-size: 13px;
+      font-weight: 400;
+      opacity: 0.7;
+    }
+
+    dd {
+      flex: 1 1 55%;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    // Narrow phones: label above value, so long facility names keep the full width.
+    @include ws-mixins.breakpoint-xs {
+      flex-direction: column;
+      gap: 2px;
+
+      dd {
+        text-align: left;
+      }
+    }
+  }
+}
+
+.ehrms-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(178, 106, 0, 0.08);
+  font-size: 13px;
+  line-height: 1.5;
+
+  &__icon {
+    flex: 0 0 auto;
+    color: #b26a00;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+  }
+}
+
+.ehrms-submit {
+  min-width: 160px;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 50px;
+  background-color: var(--theme-accent, #2E6491);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:disabled {
+    background-color: #bcc2c6;
+    color: #0e0d0d;
+    cursor: progress;
+  }
+
+  @include ws-mixins.breakpoint-xs {
+    width: 100%;
+  }
+}

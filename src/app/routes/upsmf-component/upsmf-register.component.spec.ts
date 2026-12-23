@@ -24,6 +24,9 @@ jest.mock('../../constants/apiConstants', () => ({
 }))
 
 import { FormBuilder } from '@angular/forms'
+import { TestBed } from '@angular/core/testing'
+import { TranslateService } from '@ngx-translate/core'
+import { EhrmsLookupService } from './ehrms-lookup.service'
 import { of, BehaviorSubject } from 'rxjs'
 import { UpsmfRegisterComponent } from './upsmf-register.component'
 
@@ -36,8 +39,10 @@ describe('UpsmfRegisterComponent', () => {
   let mockLogger: any
   let mockRoute: any
   let queryParamsSubject: BehaviorSubject<any>
+  let mockEhrms: any
 
   beforeEach(() => {
+    mockEhrms = { isMock: true, lookup: jest.fn() }
     queryParamsSubject = new BehaviorSubject({})
     mockHttp = { get: jest.fn().mockReturnValue(of([])) }
     mockSnackBar = { open: jest.fn() }
@@ -46,7 +51,13 @@ describe('UpsmfRegisterComponent', () => {
     mockLogger = { log: jest.fn() }
     mockRoute = { queryParams: queryParamsSubject.asObservable() }
 
-    component = new UpsmfRegisterComponent(
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: EhrmsLookupService, useValue: mockEhrms },
+        { provide: TranslateService, useValue: { instant: jest.fn((key: string) => key) } },
+      ],
+    })
+    component = TestBed.runInInjectionContext(() => new UpsmfRegisterComponent(
       {} as any,
       { isXSmall$: { subscribe: jest.fn() } } as any,
       { upsmfSendOtp: jest.fn(), upsmfRegistration: jest.fn() } as any,
@@ -58,7 +69,7 @@ describe('UpsmfRegisterComponent', () => {
       mockRoute,
       mockLogger,
       { detectChanges: jest.fn() } as any,
-    )
+    ))
   })
 
   afterEach(() => {
@@ -487,6 +498,98 @@ describe('UpsmfRegisterComponent', () => {
       component.userProfileSvc = { upsmfSendOtp: mockSendOtp } as any
       component.onSubmitMedicalOfficer()
       expect(mockSendOtp).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('e-HRMS registration (Government ANM)', () => {
+    const found = {
+      status: 'found',
+      record: {
+        ehrmsCode: '1234567', phone: '******3210', name: 'KM SUNITA VERMA', dob: '**/**/1988',
+        serviceType: 'Contractual', district: 'AGRA', block: 'Barauli Ahir', facilityType: 'SC',
+        facilityName: 'NAGLA DEV SC', facilityCode: 'FC9001',
+      },
+    }
+
+    const lookUp = (code: string, result: any) => {
+      mockEhrms.lookup.mockReturnValue(of(result))
+      component.anmRegistrationForm.get('hrmsId')?.setValue(code)
+      component.fetchEhrmsDetails()
+    }
+
+    beforeEach(() => {
+      component.ngOnInit()
+    })
+
+    it('opens on the Government ANM path', () => {
+      expect(component.isGovernmentEmployee).toBe(true)
+      expect(component.anmRegistrationForm.get('role')?.value).toBe('ANM-UP')
+    })
+
+    it('fills the form from the record, keeping the masked phone and splitting the name', () => {
+      lookUp('1234567', found)
+      const value = component.anmRegistrationForm.value
+      expect(component.ehrmsState).toBe('found')
+      expect(value.phone).toBe('******3210')
+      expect(value.firstName).toBe('SUNITA')
+      expect(value.lastName).toBe('VERMA')
+      expect(value.facilityCode).toBe('FC9001')
+      expect(component.anmRegistrationForm.valid).toBe(true)
+    })
+
+    it('accepts a one-word name (no last name)', () => {
+      lookUp('123456', { ...found, record: { ...found.record, name: 'REKHA' } })
+      expect(component.anmRegistrationForm.value.lastName).toBe('')
+      expect(component.anmRegistrationForm.valid).toBe(true)
+    })
+
+    it('sends the e-HRMS code with the OTP request, so the OTP goes to the e-HRMS number', () => {
+      mockEhrms.isMock = false
+      const upsmfSendOtp = jest.fn().mockReturnValue(of({ status: 'success', message: 'OTP sent' }))
+      component.userProfileSvc = { upsmfSendOtp } as any
+      lookUp('1234567', found)
+      component.onSubmitInService()
+      expect(upsmfSendOtp).toHaveBeenCalledWith({ phone: '******3210', hrmsId: '1234567' })
+      expect(component.otpPage).toBe(true)
+    })
+
+    it('does not send an OTP in preview mode', () => {
+      const upsmfSendOtp = jest.fn()
+      component.userProfileSvc = { upsmfSendOtp } as any
+      lookUp('1234567', found)
+      component.onSubmitInService()
+      expect(upsmfSendOtp).not.toHaveBeenCalled()
+      expect(mockDialog.open).toHaveBeenCalled()
+    })
+
+    it('looks the code up on the first Submit instead of sending an OTP', () => {
+      mockEhrms.isMock = false
+      const upsmfSendOtp = jest.fn()
+      component.userProfileSvc = { upsmfSendOtp } as any
+      mockEhrms.lookup.mockReturnValue(of(found))
+      component.anmRegistrationForm.get('hrmsId')?.setValue('1234567')
+      component.onSubmitInService()
+      expect(mockEhrms.lookup).toHaveBeenCalledWith('1234567')
+      expect(upsmfSendOtp).not.toHaveBeenCalled()
+    })
+
+    it('shows "not found" for an unknown code', () => {
+      lookUp('11111', { status: 'notFound' })
+      expect(component.ehrmsState).toBe('error')
+      expect(component.ehrmsErrorKey).toBe('UP_EHRMS_ERR_INVALID')
+    })
+
+    it('lists the missing fields of an incomplete record', () => {
+      lookUp('1000003', { status: 'incomplete', record: { ...found.record, phone: '' }, missingFields: ['phone'] })
+      expect(component.ehrmsErrorKey).toBe('UP_EHRMS_ERR_INCOMPLETE')
+      expect(component.ehrmsMissingFieldKeys).toEqual(['UP_EHRMS_FIELD_PHONE'])
+    })
+
+    it('clears the fetched details when the code is edited', () => {
+      lookUp('1234567', found)
+      component.onEhrmsCodeInput()
+      expect(component.ehrmsState).toBe('idle')
+      expect(component.anmRegistrationForm.value.phone).toBe('')
     })
   })
 })

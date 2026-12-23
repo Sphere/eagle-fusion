@@ -1,94 +1,125 @@
 @use 'ws-common';
 @use 'ws-mixins';
 
+// Shared by the BNRC, MP, UP and Meghalaya registrations. Meghalaya restyles .login-page-content and
+// .login-card from its own stylesheet, so the card look lives on .login-card (no extra wrapper).
 .login-page-content {
   box-sizing: border-box;
-  // padding: $size-m;
-  @extend %page-center;
-  @extend %height-mat-toolbar-sibling;
-  padding: 0;
-
-  @include ws-common.breakpoint-gt-s {
-    max-width: 30%;
-  }
-
-  @include ws-common.breakpoint-s {
-    max-width: 50%;
-    padding: 12px;
-  }
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
 
   @include ws-common.breakpoint-xs {
-    max-width: 90%;
-    margin: auto;
+    padding: 24px 16px 48px;
   }
 }
 
 .login-card {
+  box-sizing: border-box;
   margin: 0;
-  //padding: 20px 20px 30px 20px;
-  // Theme colours (fallbacks = the old fixed light values): black text was unreadable in dark theme.
-  color: var(--theme-text, #000);
+  padding: 32px 28px 28px;
+  border: 1px solid var(--theme-border, #e4e7ec);
+  border-radius: 16px;
+  background: var(--theme-surface, #fff);
+  box-shadow: 0 4px 24px rgb(16 24 40 / 6%);
+  // Theme colours (fallbacks = light values): black text was unreadable in dark theme.
+  color: var(--theme-text, #101828);
   font-size: 14px;
-  line-height: 17px;
+  line-height: 20px;
+  text-align: center;
+
+  @include ws-common.breakpoint-xs {
+    padding: 24px 20px;
+  }
+}
+
+.otp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: rgb(46 100 145 / 10%);
+  color: var(--theme-accent, #2e6491);
 }
 
 .check-email-text {
-  font-size: 32px;
-  line-height: 38px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
 }
 
 .enter-code-text {
-  font-size: 24px;
-  line-height: 29px;
+  margin: 4px 0 24px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--theme-text-soft, #5f6b7a);
 }
 
 .img-box {
-  //width: 90%;
-  //margin: auto;
   text-align: center;
 }
 
 // In normal flow (was position: absolute): the absolute block gave the page no height, so anything
-// after this screen (the Meghalaya form's "Edit details") was hidden under it. inline-block keeps
-// the same shrink-to-content width the absolute version had.
+// after this screen (the Meghalaya form's "Edit details") was hidden under it.
 .input-content {
   position: relative;
-  display: inline-block;
-  max-width: 100%;
+  display: block;
+  width: 100%;
+}
+
+.form-group {
+  margin-bottom: 0;
 }
 
 .input-box {
-  width: 295px;
-  max-width: 100%;
+  width: 100%;
   box-sizing: border-box;
-  height: 35px;
-  padding: 4px 12px;
-  font-size: 16px;
-  line-height: 19px;
-  box-shadow: 0px 0px 2px rgb(0 0 0 / 8%);
-  border-radius: 6px;
-  border: 1px solid var(--theme-border, #bbb);
+  height: 52px;
+  padding: 8px 16px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.3em;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--theme-border, #d0d5dd);
   background: var(--theme-surface, #fff);
-  color: var(--theme-text, #000);
+  color: var(--theme-text, #101828);
+  box-shadow: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--theme-inactive, #98a2b3);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--theme-accent, #2e6491);
+    box-shadow: 0 0 0 3px rgb(46 100 145 / 15%);
+  }
 }
 
-.login-button {
-  width: 98px;
-  height: 38px;
-  background: var(--theme-accent);
-  border-radius: 50px;
-  color: #fff;
-  border: 0;
-  font-size: 16px;
-  line-height: 19px;
-  // Right-aligned under the input in normal flow; absolutely positioned it ran past the screen edge
-  // on phones and the page scrolled sideways.
-  display: block;
-  margin-left: auto;
+.resend-row {
+  margin: 16px 0 24px;
+  font-size: 14px;
+  color: var(--theme-text-soft, #5f6b7a);
 }
 
 .resend-text {
-  color: #2873b2;
+  color: var(--theme-accent, #2873b2);
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
 }
 
 .cursor-pointer {
@@ -96,25 +127,18 @@
 }
 
 .login-button {
+  display: block;
   width: 100%;
-}
-
-@media screen and (min-width:600px) {
-  .img-box {
-    width: 90%;
-  }
-}
-
-// Phones: input and Submit span the card's full width (they were 88% wide and a 98px button pushed
-// right, so nothing lined up).
-@media screen and (max-width:600px) {
-  .input-content {
-    display: block;
-  }
-
-  .input-box {
-    width: 100%;
-  }
+  height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 50px;
+  background: var(--theme-accent, #2e6491);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  transition: opacity 0.15s ease;
 }
 
 .overlay {
@@ -184,4 +208,5 @@
 
 button:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
 }
