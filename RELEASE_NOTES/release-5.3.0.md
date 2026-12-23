@@ -54,7 +54,7 @@ _None._
 ## ✅ Pre-deploy checklist
 
 - [x] `feature/up-anm-ehrms-registration`: `yarn test` 317/317 suites, 7123 tests.
-- [ ] Production build passes (pre-push hook).
+- [x] Production build (`yarn run build:local`) passes.
 - [ ] ui-proxies `release-6.0.20` deployed.
 - [ ] Smoke test after deploy: `/uttarpradesh/register` → enter a known e-HRMS ID → details card with masked mobile; an unknown ID → "not found"; the OTP screen shows the new card.
 - [ ] Jenkins build of `release-5.3.0` passes.
