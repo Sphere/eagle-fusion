@@ -17,6 +17,8 @@ import {
   FACILITY_TYPES,
   MEGHALAYA_ANM_FIXED_VALUES,
   MEGHALAYA_FORMS,
+  MEGHALAYA_HELPLINE,
+  MEGHALAYA_REGISTRATION_CLOSED,
   MeghalayaRegisterComponent,
   OTHER_OPTION,
   ageOn,
@@ -140,10 +142,46 @@ describe('MeghalayaRegisterComponent', () => {
       ],
     })
     component = TestBed.runInInjectionContext(() => new MeghalayaRegisterComponent())
+    // Registration is closed in production; these specs cover the form as it works when reopened.
+    ;(component as { registrationClosed: boolean }).registrationClosed = false
     component.ngOnInit()
   })
 
   afterEach(() => component.ngOnDestroy())
+
+  describe('registration closed', () => {
+    let closed: MeghalayaRegisterComponent
+
+    beforeEach(() => {
+      http.get.mockClear()
+      closed = TestBed.runInInjectionContext(() => new MeghalayaRegisterComponent())
+      closed.ngOnInit()
+    })
+
+    afterEach(() => closed.ngOnDestroy())
+
+    it('is closed and shows the helpline', () => {
+      expect(MEGHALAYA_REGISTRATION_CLOSED).toBe(true)
+      expect(closed.registrationClosed).toBe(true)
+      expect(closed.helpline).toBe(MEGHALAYA_HELPLINE)
+      expect(MEGHALAYA_HELPLINE).toBe('8730934442')
+    })
+
+    it('keeps the light theme but does not load the facility file', () => {
+      expect(theme.forceLightTheme).toHaveBeenCalledWith(true)
+      expect(http.get).not.toHaveBeenCalled()
+    })
+
+    it('sends no OTP and creates no account, even with a complete form', () => {
+      closed.applyDistrictData(parseDistrictData(FILE))
+      fillValid(closed)
+      closed.onSubmit()
+      closed.createUser()
+      expect(userProfileSvc.meghalayaSendOtp).not.toHaveBeenCalled()
+      expect(userProfileSvc.meghalayaRegistration).not.toHaveBeenCalled()
+      expect(closed.otpPage).toBe(false)
+    })
+  })
 
   describe('branding and theme', () => {
     it('shows the NHM Meghalaya logo (light file)', () => {

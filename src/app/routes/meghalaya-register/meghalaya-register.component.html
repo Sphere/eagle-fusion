@@ -5,7 +5,19 @@
 
 <ng-template #required><span class="mr-required" aria-hidden="true">*</span></ng-template>
 
-@if (!otpPage) {
+@if (registrationClosed) {
+  <main class="mr-page mr-closed-page">
+    <section class="mr-closed" role="status" aria-labelledby="mr-closed-title">
+      <mat-icon class="mr-closed-icon" aria-hidden="true">info</mat-icon>
+      <h1 id="mr-closed-title" class="mr-closed-title">{{ 'MEGHALAYA_REGISTRATION_CLOSED_TITLE' | translate }}</h1>
+      <p class="mr-closed-text">{{ 'MEGHALAYA_REGISTRATION_CLOSED_MESSAGE' | translate }}</p>
+      <a class="mr-closed-helpline" [href]="'tel:+91' + helpline">
+        <mat-icon aria-hidden="true">call</mat-icon>
+        <span>{{ 'HELPLINE_NUMBER' | translate }}: {{ helpline }}</span>
+      </a>
+    </section>
+  </main>
+} @else if (!otpPage) {
   <main class="mr-page">
     <h1 class="mr-title">{{ formConfig.titleKey | translate }}</h1>
     <p class="mr-note">{{ 'FORM_ENGLISH_ONLY_NOTE' | translate }}</p>
