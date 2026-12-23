@@ -333,3 +333,77 @@ input[type='date'].mr-input {
   margin-top: var(--ds-space-2, 8px);
   text-align: center;
 }
+
+// Registration closed: a single centred notice with the helpline in place of the form.
+.mr-closed-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 81px); // below the logo bar
+}
+
+.mr-closed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-3, 12px);
+  width: 100%;
+  padding: var(--ds-space-8, 32px) var(--ds-space-6, 24px);
+  border: 1px solid var(--theme-border, #d0d5dd);
+  border-radius: var(--ds-radius-lg, 12px);
+  background: var(--theme-surface, #fff);
+  box-shadow: var(--ds-elevation-1);
+  box-sizing: border-box;
+  text-align: center;
+
+  @media only screen and (max-width: 599px) {
+    padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px);
+  }
+}
+
+.mr-closed-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  color: var(--theme-primary, #1c5d95);
+}
+
+.mr-closed-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl, 24px);
+  font-weight: var(--ds-weight-semibold, 600);
+  line-height: var(--ds-leading-tight, 1.25);
+  text-wrap: balance;
+}
+
+.mr-closed-text {
+  margin: 0;
+  max-width: 420px;
+  font-size: var(--ds-text-md, 16px);
+  line-height: 1.5;
+  color: var(--theme-text-soft, #5f6b7a);
+}
+
+.mr-closed-helpline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2, 8px);
+  margin-top: var(--ds-space-2, 8px);
+  padding: var(--ds-space-3, 12px) var(--ds-space-6, 24px);
+  border-radius: 999px;
+  background: var(--theme-primary, #1c5d95);
+  color: #fff;
+  font-size: var(--ds-text-lg, 18px);
+  font-weight: var(--ds-weight-semibold, 600);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--theme-primary, #1c5d95);
+    outline-offset: 3px;
+  }
+}
