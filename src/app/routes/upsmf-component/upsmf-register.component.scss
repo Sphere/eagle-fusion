@@ -466,6 +466,22 @@ label {
   }
 }
 
+.ehrms-phone {
+  .form-control {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+
+  &__hint {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.75;
+  }
+}
+
 .ehrms-check {
   display: flex;
   gap: 8px;

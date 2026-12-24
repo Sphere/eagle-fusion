@@ -1126,5 +1126,10 @@
   "UP_EHRMS_CODE_SHORT": "e-HRMS",
   "UP_EHRMS_SUBMIT": "Submit / सबमिट करें",
   "UP_EHRMS_CONFIRM_SUBMIT": "Confirm & Submit / पुष्टि करें और सबमिट करें",
-  "UP_EHRMS_CHECK_NOTE": "Please check your details. If the name is wrong, do not continue and re-check your e-HRMS code. If any other detail is wrong, get it corrected in e-HRMS from the district CMO office. / कृपया अपना विवरण जाँच लें। यदि नाम गलत है, तो आगे न बढ़ें और अपना e-HRMS कोड दोबारा जाँचें। यदि कोई अन्य विवरण गलत है, तो जनपद के मुख्य चिकित्सा अधिकारी (CMO) कार्यालय से e-HRMS में ठीक करवाएँ।"
+  "UP_EHRMS_CHECK_NOTE": "Please check your details. If the name is wrong, do not continue and re-check your e-HRMS code. If any other detail is wrong, get it corrected in e-HRMS from the district CMO office. / कृपया अपना विवरण जाँच लें। यदि नाम गलत है, तो आगे न बढ़ें और अपना e-HRMS कोड दोबारा जाँचें। यदि कोई अन्य विवरण गलत है, तो जनपद के मुख्य चिकित्सा अधिकारी (CMO) कार्यालय से e-HRMS में ठीक करवाएँ।",
+  "UP_EHRMS_PHONE_LABEL": "Mobile Number (OTP will be sent here) / मोबाइल नंबर (OTP इस नंबर पर भेजा जाएगा)",
+  "UP_EHRMS_PHONE_HINT_EHRMS": "This is your mobile number in e-HRMS. If you use a different number, tap the box and enter it. / यह e-HRMS में दर्ज आपका मोबाइल नंबर है। यदि आप कोई दूसरा नंबर उपयोग करती हैं, तो बॉक्स पर टैप करके उसे दर्ज करें।",
+  "UP_EHRMS_PHONE_HINT_NONE": "There is no mobile number in e-HRMS. Please enter your mobile number. / e-HRMS में कोई मोबाइल नंबर दर्ज नहीं है। कृपया अपना मोबाइल नंबर दर्ज करें।",
+  "UP_EHRMS_PHONE_REQUIRED": "Mobile number is required. / मोबाइल नंबर आवश्यक है।",
+  "UP_EHRMS_PHONE_INVALID": "Enter a valid 10-digit mobile number. / सही 10 अंकों का मोबाइल नंबर दर्ज करें।"
 }

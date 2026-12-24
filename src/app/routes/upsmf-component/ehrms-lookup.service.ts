@@ -34,9 +34,12 @@ export interface IEhrmsLookupResult {
   missingFields?: (keyof IEhrmsRecord)[]
 }
 
-/** Every field the registration needs. All come from e-HRMS; the user cannot type or correct any of them. */
+/**
+ * Fields the registration needs from e-HRMS; the user cannot type or correct any of them. The mobile number
+ * is not one: the form pre-fills it from e-HRMS and the ANM can type a different one.
+ */
 export const EHRMS_REQUIRED_FIELDS: (keyof IEhrmsRecord)[] = [
-  'phone', 'name', 'dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName', 'facilityCode',
+  'name', 'dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName', 'facilityCode',
 ]
 
 /** Titles written before e-HRMS names ("KM POOJA YADAV" = Kumari Pooja Yadav); not part of the name. */
@@ -78,6 +81,7 @@ const MOCK_RECORDS: Record<string, Omit<IEhrmsRecord, 'ehrmsCode'>> = {
     phone: '******0001', name: 'REKHA  ', dob: '**/**/1985', serviceType: 'Regular',
     district: 'ALIGARH', block: 'Khair', facilityType: 'PHC', facilityName: 'Phc Khair', facilityCode: 'FC9002',
   },
+  // No mobile number in e-HRMS: the ANM types one.
   '1000003': {
     phone: '', name: 'KM MEENA YADAV', dob: '**/**/1990', serviceType: 'Regular',
     district: 'AMBEDKAR NAGAR', block: 'Akbarpur', facilityType: 'SC', facilityName: 'SC Rampur', facilityCode: 'FC9003',
@@ -94,12 +98,20 @@ export function cleanEhrmsText(value: unknown): string {
   return String(value).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+/** Masked or valid mobile number as sent; anything else is dropped, so the ANM types her number instead. */
+function cleanEhrmsPhone(value: unknown): string {
+  const phone = cleanEhrmsText(value)
+  if (MASKED_PHONE.test(phone)) {
+    return phone
+  }
+  const digits = phone.replace(/\D/g, '').slice(-10)
+  return VALID_PHONE.test(digits) ? digits : ''
+}
+
 export function cleanEhrmsRecord(raw: Partial<IEhrmsRecord>, ehrmsCode: string): IEhrmsRecord {
   return {
     ehrmsCode: cleanEhrmsText(ehrmsCode),
-    phone: MASKED_PHONE.test(cleanEhrmsText(raw.phone))
-      ? cleanEhrmsText(raw.phone)
-      : cleanEhrmsText(raw.phone).replace(/\D/g, '').slice(-10),
+    phone: cleanEhrmsPhone(raw.phone),
     name: cleanEhrmsText(raw.name),
     dob: cleanEhrmsText(raw.dob),
     serviceType: cleanEhrmsText(raw.serviceType),
@@ -112,12 +124,11 @@ export function cleanEhrmsRecord(raw: Partial<IEhrmsRecord>, ehrmsCode: string):
 }
 
 /**
- * Turns a cleaned record into a result: 'incomplete' when any required field is empty. A phone that is not
- * a valid mobile number counts as missing: it cannot receive the OTP and the user cannot correct it here.
+ * Turns a cleaned record into a result: 'incomplete' when any required field is empty. A missing mobile
+ * number does not count: the ANM types one on the form.
  */
 export function toLookupResult(record: IEhrmsRecord): IEhrmsLookupResult {
-  const missingFields = EHRMS_REQUIRED_FIELDS.filter(field => !record[field]
-    || (field === 'phone' && !VALID_PHONE.test(record.phone) && !MASKED_PHONE.test(record.phone)))
+  const missingFields = EHRMS_REQUIRED_FIELDS.filter(field => !record[field])
   return missingFields.length ? { status: 'incomplete', record, missingFields } : { status: 'found', record }
 }
 
