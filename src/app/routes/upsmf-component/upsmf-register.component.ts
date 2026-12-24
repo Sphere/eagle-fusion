@@ -43,6 +43,9 @@ const NAME_PATTERN = /^[A-Za-z][A-Za-z\s]*$/
  */
 export const UP_PRIVATE_ANM_ENABLED = false
 
+/** UP helpdesk for ANM (ANM-UP) registration, shown below the form and the OTP step. */
+export const UP_ANM_HELPDESK_NUMBER = '9151895186'
+
 @Component({
     standalone: false,
     selector: 'ws-upsmf-register',
@@ -69,6 +72,7 @@ export class UpsmfRegisterComponent implements OnInit {
   isGovernmentEmployee = false
   isPrivateEmployee = false
   readonly privateAnmEnabled = UP_PRIVATE_ANM_ENABLED
+  readonly helpdeskNumber = UP_ANM_HELPDESK_NUMBER
   isEkshamata = true // Flag for DOB component
 
   // Form submission flags

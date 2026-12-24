@@ -524,3 +524,48 @@ label {
     width: 100%;
   }
 }
+
+// UP helpdesk line below the ANM form and its OTP step.
+.up-helpdesk {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: rgba(46, 100, 145, 0.08);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+
+  &__icon {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: #2e6491;
+  }
+
+  &__number {
+    font-weight: 600;
+    white-space: nowrap;
+    color: #2e6491;
+    text-decoration: none;
+  }
+
+  &--otp {
+    max-width: 440px;
+    margin: 0 auto 24px;
+    box-sizing: border-box;
+  }
+}
+
+:host-context(.dark-theme) .up-helpdesk {
+  background-color: rgba(120, 170, 220, 0.12);
+
+  .up-helpdesk__icon,
+  .up-helpdesk__number {
+    color: #8ec5f0;
+  }
+}

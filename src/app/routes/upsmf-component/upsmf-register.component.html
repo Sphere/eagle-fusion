@@ -219,6 +219,11 @@
           <button [disabled]="isSubmitting" type="submit" (click)="onSubmitInService()" class="save-btn" i18n>Submit</button>
         }
       </div>
+      <p class="up-helpdesk">
+        <mat-icon class="up-helpdesk__icon" aria-hidden="true">call</mat-icon>
+        <span>{{ 'UP_ANM_HELPDESK_LABEL' | translate }}:
+          <a class="up-helpdesk__number" [href]="'tel:+91' + helpdeskNumber">{{ helpdeskNumber }}</a></span>
+      </p>
     </form>
   </div>
 
@@ -530,4 +535,11 @@
   <ws-bnrc-login-otp
     [loginData]="isMedicalOfficerUP ? medicalOfficerForm : (isInService ? anmRegistrationForm : preServiceForm)"
     (redirectToParent)="createUser($event)"></ws-bnrc-login-otp>
+  @if (isInService) {
+    <p class="up-helpdesk up-helpdesk--otp">
+      <mat-icon class="up-helpdesk__icon" aria-hidden="true">call</mat-icon>
+      <span>{{ 'UP_ANM_HELPDESK_LABEL' | translate }}:
+        <a class="up-helpdesk__number" [href]="'tel:+91' + helpdeskNumber">{{ helpdeskNumber }}</a></span>
+    </p>
+  }
 </div>
