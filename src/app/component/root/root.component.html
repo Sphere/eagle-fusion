@@ -68,7 +68,8 @@
   </mat-progress-bar>
   <ws-app-nav-bar class="top-nav-bar" *ngIf="isNavBarRequired&&isLoggedIn && !showProgramDet()" [hidden]="!showNavbar"
     [mode]="'top'"></ws-app-nav-bar>
-  <router-outlet *ngIf="appOnline"></router-outlet>
+  <!-- One router-outlet only (inside .height-adjust below): a second one rendered pages twice when this block
+       appeared after navigation had finished. -->
   <div class="height-adjust" [ngClass]="{'height-on-bottom custom-scroll':isXSmall$ && showNavbar,'height-adjust-setup' : isSetupPage,
         'height-on-top':!isXSmall$ && showNavbar && isNavBarRequired && !showProgramDet()}">
     <ws-dashboard [isEkshamata]="isEkshamata" class="mb-6"
