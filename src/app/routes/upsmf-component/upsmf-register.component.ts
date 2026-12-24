@@ -73,6 +73,8 @@ export class UpsmfRegisterComponent implements OnInit {
   isPrivateEmployee = false
   readonly privateAnmEnabled = UP_PRIVATE_ANM_ENABLED
   readonly helpdeskNumber = UP_ANM_HELPDESK_NUMBER
+  /** Government of Uttar Pradesh logo beside the Aastrika one (same file as the UP demo videos page). */
+  readonly upLogo = S3_END_POINTS.UP_GOV_LOGO
   isEkshamata = true // Flag for DOB component
 
   // Form submission flags

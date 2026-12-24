@@ -1,7 +1,8 @@
-<nav class="navbar navbar-expand-sm light">
+<nav class="navbar navbar-expand-sm light up-nav">
   <a class="navbar-brand cursor-pointer">
-    <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/icons/aastrika-foundation-logo.svg">
+    <img alt="Aastrika Foundation" width="125" height="65" src="./../../../fusion-assets/icons/aastrika-foundation-logo.svg">
   </a>
+  <img class="up-state-logo" [alt]="'UP_GOV_LOGO_ALT' | translate" width="170" height="65" [src]="upLogo">
 </nav>
 
 <div *ngIf="!otpPage" class="content bnrc-page-content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
