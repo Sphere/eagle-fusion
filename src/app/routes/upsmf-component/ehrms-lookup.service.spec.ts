@@ -95,8 +95,8 @@ describe('ehrms-lookup helpers', () => {
       expect(result.missingFields).toEqual(['serviceType', 'block'])
     })
 
-    it('counts an invalid phone as missing', () => {
-      expect(toLookupResult(record({ phone: '12345' })).missingFields).toEqual(['phone'])
+    it('does not count a missing phone: the ANM types one', () => {
+      expect(toLookupResult(record({ phone: '' }))).toEqual({ status: 'found', record: record({ phone: '' }) })
     })
   })
 
@@ -202,12 +202,12 @@ describe('EhrmsLookupService', () => {
       expect(result?.record?.phone).toBe('******3210')
     }))
 
-    it('reports a sample record without a phone as incomplete', fakeAsync(() => {
+    it('finds a sample record without a phone, leaving the phone for the ANM to type', fakeAsync(() => {
       let result: IEhrmsLookupResult | undefined
       service.lookup('1000003').subscribe(res => (result = res))
       tick(700)
-      expect(result?.status).toBe('incomplete')
-      expect(result?.missingFields).toEqual(['phone'])
+      expect(result?.status).toBe('found')
+      expect(result?.record?.phone).toBe('')
     }))
 
     it('returns notFound for an unknown code and unavailable for the outage code', fakeAsync(() => {

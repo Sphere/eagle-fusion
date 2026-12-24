@@ -95,8 +95,8 @@ export class BnrcLoginOtpComponent implements OnInit {
   }
 
   /**
-   * UP Government ANMs only see their e-HRMS mobile number masked; with the e-HRMS code the server
-   * sends and checks the OTP on the real number.
+   * UP Government ANMs: with the e-HRMS code the server sends and checks the OTP on the number the ANM
+   * typed, or on the real e-HRMS number when the form still shows it masked.
    */
   private ehrmsOtpParams(): { hrmsId?: string } {
     const value = this.loginData?.value || {}

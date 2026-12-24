@@ -11,7 +11,7 @@ import { UserProfileService } from '../../../../project/ws/app/src/lib/routes/us
 import { LoaderService } from '../../../../project/ws/author/src/public-api'
 import { BnrcmodalComponent } from '../bnrc-popup/bnrc-modal-component'
 import { S3_END_POINTS } from '../../constants/apiConstants'
-import { EhrmsLookupService, IEhrmsLookupResult, IEhrmsRecord, splitEhrmsName } from './ehrms-lookup.service'
+import { EhrmsLookupService, IEhrmsLookupResult, IEhrmsRecord, MASKED_PHONE, splitEhrmsName } from './ehrms-lookup.service'
 
 export type EhrmsState = 'idle' | 'loading' | 'found' | 'error'
 
@@ -457,8 +457,30 @@ export class UpsmfRegisterComponent implements OnInit {
       facilityCode: record.facilityCode,
     }, { emitEvent: false })
     this.anmRegistrationForm.updateValueAndValidity({ emitEvent: false })
-    this.ehrmsSummary = (['phone', 'dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName'] as const)
+    // The phone is not in the summary: it has its own field, the only one the ANM can change.
+    this.ehrmsSummary = (['dob', 'serviceType', 'district', 'block', 'facilityType', 'facilityName'] as const)
       .map(field => ({ labelKey: EHRMS_FIELD_LABELS[field] as string, value: record[field] }))
+  }
+
+  /** True while the phone field still holds the masked e-HRMS number (the OTP then goes to that number). */
+  get isEhrmsPhoneMasked(): boolean {
+    return MASKED_PHONE.test(String(this.anmRegistrationForm.get('phone')?.value || ''))
+  }
+
+  /** Tapping the masked e-HRMS number clears it, so the ANM can type a different one. */
+  onEhrmsPhoneFocus(): void {
+    if (this.isEhrmsPhoneMasked) {
+      this.anmRegistrationForm.get('phone')?.setValue('')
+    }
+  }
+
+  /** Leaving the field empty puts the e-HRMS number back. */
+  onEhrmsPhoneBlur(): void {
+    const control = this.anmRegistrationForm.get('phone')
+    const ehrmsPhone = this.ehrmsRecord?.phone || ''
+    if (control && !String(control.value || '').trim() && MASKED_PHONE.test(ehrmsPhone)) {
+      control.setValue(ehrmsPhone)
+    }
   }
 
   private clearEhrmsResult(): void {
@@ -631,7 +653,8 @@ export class UpsmfRegisterComponent implements OnInit {
       this.loader.changeLoad.next(true)
       this.isSubmitting = true
 
-      // Government ANMs only see the masked number: the server sends the OTP to the e-HRMS one.
+      // Government ANMs: a number the ANM typed gets the OTP; the masked e-HRMS number means the server
+      // sends it to the real e-HRMS number.
       const phone = this.isGovernmentEmployee
         ? { phone: this.anmRegistrationForm.value.phone, hrmsId: this.anmRegistrationForm.value.hrmsId }
         : { phone: this.anmRegistrationForm.value.phone }

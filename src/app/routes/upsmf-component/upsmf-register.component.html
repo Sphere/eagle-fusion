@@ -162,6 +162,23 @@
                 }
               </dl>
             </section>
+
+            <!-- The only field the ANM can change: her number may differ from (or be missing in) e-HRMS. -->
+            <div class="ehrms-phone">
+              <label for="phone-gov" class="ehrms-label">{{ 'UP_EHRMS_PHONE_LABEL' | translate }} <span class="red-icon">*</span></label>
+              <input id="phone-gov" type="text" inputmode="numeric" maxlength="10" formControlName="phone" class="form-control"
+                autocomplete="tel-national" aria-describedby="phone-gov-hint" (focus)="onEhrmsPhoneFocus()" (blur)="onEhrmsPhoneBlur()">
+              <p class="ehrms-phone__hint" id="phone-gov-hint">
+                {{ (ehrmsRecord.phone ? 'UP_EHRMS_PHONE_HINT_EHRMS' : 'UP_EHRMS_PHONE_HINT_NONE') | translate }}
+              </p>
+              @if (anmRegistrationForm.get('phone')?.touched && anmRegistrationForm.get('phone')?.hasError('required')) {
+                <mat-error>{{ 'UP_EHRMS_PHONE_REQUIRED' | translate }}</mat-error>
+              }
+              @if (anmRegistrationForm.get('phone')?.touched && anmRegistrationForm.get('phone')?.hasError('pattern')) {
+                <mat-error>{{ 'UP_EHRMS_PHONE_INVALID' | translate }}</mat-error>
+              }
+            </div>
+
             <p class="ehrms-check" role="note">
               <mat-icon class="ehrms-check__icon" aria-hidden="true">info_outline</mat-icon>
               <span>{{ 'UP_EHRMS_CHECK_NOTE' | translate }}</span>
