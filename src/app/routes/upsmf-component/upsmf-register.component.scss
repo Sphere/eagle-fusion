@@ -528,21 +528,21 @@ label {
 // UP helpdesk line below the ANM form and its OTP step.
 .up-helpdesk {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
+  gap: 10px;
+  align-items: flex-start;
   margin: 16px 0 0;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: 10px;
   background-color: rgba(46, 100, 145, 0.08);
   font-size: 14px;
   line-height: 1.5;
-  text-align: center;
+  text-align: left; // wraps onto several lines on phones: left-aligned beside the icon reads better
 
   &__icon {
     flex: 0 0 auto;
     width: 20px;
     height: 20px;
+    margin-top: 1px; // level with the first line of text
     font-size: 20px;
     color: #2e6491;
   }
@@ -567,5 +567,26 @@ label {
   .up-helpdesk__icon,
   .up-helpdesk__number {
     color: #8ec5f0;
+  }
+}
+
+// Logo bar: Aastrika on the left, Government of Uttar Pradesh on the right (as on the Meghalaya form).
+.up-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+// Sized by height so the width follows the logo's aspect ratio; max-width keeps both logos on one row on phones.
+.up-state-logo {
+  display: block;
+  height: 64px; // the Aastrika logo's height, as on the Meghalaya form
+  width: auto;
+  max-width: 50%;
+  object-fit: contain;
+
+  @media only screen and (max-width: 599px) {
+    height: 44px;
   }
 }
