@@ -11,15 +11,17 @@
 
     <h2 class="m-0 center-align title" mat-dialog-title>{{"How was your experience?" | translate}}</h2>
     <mat-dialog-content>
-        <form [formGroup]="ratingsForm" [class.has-rating]="selectedRating">
+        <form [formGroup]="ratingsForm" class="rating-form">
             @let ratingLabels = ['RATING_TERRIBLE', 'RATING_POOR', 'RATING_OK', 'RATING_GOOD', 'RATING_EXCELLENT'];
             <div class="center-align">
-                @if (selectedRating) {
-                    <div class="rating-face">
+                <!-- Always rendered so its space is reserved: the face appearing on the first pick used
+                     to push the stars down under the pointer and the next click landed on another star. -->
+                <div class="rating-face">
+                    @if (selectedRating) {
                         <img [src]="'/fusion-assets/icons/rating' + selectedRating + '.png'" alt="">
                         <p class="rating-label">{{ ratingLabels[selectedRating - 1] | translate }}</p>
-                    </div>
-                }
+                    }
+                </div>
                 <div class="star-rating" [ngClass]="selectedRating ? 'rating-' + selectedRating : ''">
                     @for (star of stars; track star) {
                         <button type="button" class="star-btn" [class.active]="star <= selectedRating"

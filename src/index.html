@@ -107,14 +107,16 @@
   </script>
   <script>
     // Startup skeleton (see #boot-skel below). Decided before the first paint:
-    //  - colours follow the saved theme (same rule as ThemeService: saved choice, else the system preference);
+    //  - colours follow the saved theme (same rule as ThemeService: light unless the user chose dark);
     //  - the header shape follows the login state (a signed-in phone shows a 54px bar plus the bottom nav);
     //  - the page shape follows the URL, so it matches the page that renders underneath it.
     (function () {
       var root = document.documentElement
       try {
         var savedTheme = localStorage.getItem('theme')
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        // Dark only when chosen, as in ThemeService.initTheme(): following the device setting here painted a
+        // dark skeleton that flipped to the light page on load for anyone whose computer is in dark mode.
+        if (savedTheme === 'dark') {
           root.classList.add('boot-dark')
         }
         root.setAttribute('data-boot-auth', localStorage.getItem('userUUID') ? 'in' : 'out')
@@ -202,8 +204,8 @@
     #boot-skel .bs-player-side .bs { height: 64px; }
     /* profile (MobileProfileDashboardComponent): profile column beside the details form; on phones a name
        banner and menu rows. Same shape as the page's own loading skeleton. */
-    #boot-skel .bs-prof { display: flex; padding: 0 0 0 61px; }
-    #boot-skel .bs-prof-side { flex: 0 0 333px; display: flex; flex-direction: column; align-items: flex-start;
+    #boot-skel .bs-prof { display: flex; max-width: 1200px; margin: 0 auto; padding: 0 45px 0 61px; box-sizing: border-box; }
+    #boot-skel .bs-prof-side { flex: 0 0 25%; display: flex; flex-direction: column; align-items: flex-start;
       gap: 14px; padding: 24px 24px 0 0; box-sizing: border-box; }
     #boot-skel .bs-prof-avatar { width: 110px; height: 110px; border-radius: 50%; align-self: center; }
     #boot-skel .bs-prof-name { width: 220px; height: 26px; }
@@ -212,7 +214,7 @@
     #boot-skel .bs-prof-main { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 24px 0 0 24px; }
     #boot-skel .bs-prof-title { width: 180px; height: 28px; margin-bottom: 14px; }
     #boot-skel .bs-prof-label { width: 90px; height: 12px; }
-    #boot-skel .bs-prof-input { width: 260px; height: 38px; border-radius: 6px; margin-bottom: 8px; }
+    #boot-skel .bs-prof-input { width: 100%; max-width: 638px; height: 44px; border-radius: 8px; margin-bottom: 8px; }
     #boot-skel .bs-prof-mobile { display: none; }
     #boot-skel .bs-prof-banner { height: 101px; border-radius: 0; }
     #boot-skel .bs-prof-help { width: 246px; height: 35px; border-radius: 999px; margin: 24px auto; }

@@ -456,12 +456,23 @@ export class AppTocDesktopComponent implements OnInit, OnChanges, OnDestroy {
     const matchId = match[0]
     const lastItem = collectionArry[collectionArry.length - 1]
     if (matchId === lastItem && this.optmisticPercentage === 100) {
-      const url1 = `${this.firstResourceLink!.url}?primaryCategory=Learning%20Resource&collectionId=${this.content!.identifier}&collectionType=Course&batchId=${this.enrolledCourse.batchId}`
+      const url1 = `${this.firstResourceLink!.url}?primaryCategory=Learning%20Resource&collectionId=${this.content!.identifier}&collectionType=Course&batchId=${this.restartBatchId(url)}`
       this.logger.log(url1, 'url')
       this.updatedContentFound = url1
     } else {
       this.updatedContentFound = rowData.url
     }
+  }
+
+  /**
+   * Batch for the "Start Again" link of a completed course. enrolledCourse is filled by a separate
+   * request that is often still pending when the resume record arrives; reading .batchId on it then
+   * threw, the link was never rewritten, and "Start Again" reopened the last item (the assessment)
+   * instead of the first lesson. Same fallbacks as the resume flow: enrolment, open batch, resume URL.
+   */
+  private restartBatchId(resumeUrl: string | undefined): string {
+    const fromUrl = (resumeUrl || '').match(/[?&]batchId=([^&]+)/)
+    return this.enrolledCourse?.batchId || this.getBatchId() || (fromUrl ? fromUrl[1] : '')
   }
 
   private applyResumeRecordError(err: any) {
@@ -477,7 +488,7 @@ export class AppTocDesktopComponent implements OnInit, OnChanges, OnDestroy {
     const matchId = match[0]
     const lastItem = collectionArry[collectionArry.length - 1]
     if (matchId === lastItem && this.optmisticPercentage === 100) {
-      const url1 = `${this.firstResourceLink!.url}?primaryCategory=Learning%20Resource&collectionId=${this.content!.identifier}&collectionType=Course&batchId=${this.enrolledCourse.batchId}`
+      const url1 = `${this.firstResourceLink!.url}?primaryCategory=Learning%20Resource&collectionId=${this.content!.identifier}&collectionType=Course&batchId=${this.restartBatchId(this.updatedContentFound)}`
       this.logger.log(url1, 'url')
       this.updatedContentFound = url1
     }
@@ -635,6 +646,22 @@ export class AppTocDesktopComponent implements OnInit, OnChanges, OnDestroy {
     return !!batch?.cert_templates && Object.keys(batch.cert_templates).length > 0
   }
 
+
+  /**
+   * "Start Again" on a completed course opens the first lesson. The link used to be the shared resume
+   * link (updatedContentFound), which several async callbacks write in a race; the IndexedDB resume
+   * record usually landed last and pointed at the final item, so the post-assessment reopened.
+   */
+  startAgain(): void {
+    if (!this.firstResourceLink?.url || !this.content?.identifier) {
+      this.redirectPage(this.updatedContentFound)
+      return
+    }
+    const url = `${this.firstResourceLink.url}?primaryCategory=Learning%20Resource&collectionId=${this.content.identifier}` +
+      `&collectionType=Course&batchId=${this.restartBatchId(this.updatedContentFound)}`
+    this.updatedContentFound = url
+    this.redirectPage(url)
+  }
 
   redirectPage(updatedContentFound: any) {
     this.telemetrySvc.interact('redirect-clicked', 'click', 'toc-page', { id: this.content!.identifier, type: 'course', version: "", rollup: {} })

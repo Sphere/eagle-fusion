@@ -1076,7 +1076,7 @@ export class ViewerTocComponent implements OnInit, OnChanges, OnDestroy, AfterVi
             panelClass: 'overview-modal',
             backdropClass: 'overview-backdrop',
             disableClose: true,
-            data: { request: data, message: 'Congratulations!, you have completed the course' },
+            data: { request: data, message: 'COURSE_COMPLETION_MSG' },
           })
 
           if (confirmdialog) {

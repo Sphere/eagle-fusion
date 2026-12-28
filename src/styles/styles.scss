@@ -1405,3 +1405,10 @@ html.dark-theme {
     color: #ffffff !important;
   }
 }
+
+// The discussions package renders its post/edit/delete modals inside the course
+// page's sticky tab group (z-index 1), so the fixed app header (z-index 1000)
+// sat above the modal's dim backdrop. Lift the tab group only while one is open.
+.toc-links:has(.post_comment_modal) {
+  z-index: 1001 !important;
+}

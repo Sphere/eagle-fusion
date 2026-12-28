@@ -340,3 +340,35 @@ letter-spacing: -2%;
 }
 
 
+
+// Full page (/notification) on tablets and desktop: the same centred 1110px column as My Courses and
+// search, instead of the title at the left edge and the menu at the right edge of a wide screen.
+// Above phone width the component always carries .iswebView (styled for the bell dropdown), so the
+// page is told apart by where it renders: inside the app's <main class="height-adjust">, while the
+// dropdown renders in the CDK overlay. Phones and the dropdown keep their own layout.
+@media only screen and (min-width: 768px) {
+  :host-context(.height-adjust) {
+    .notification-container {
+      max-width: 1110px;
+      margin: 0 auto;
+      padding: 16px 16px 0 !important; // .iswebView sets padding: 0 !important
+      box-sizing: border-box;
+    }
+
+    .notification_header {
+      margin-left: 0;
+      padding: 14px 0;
+    }
+
+    // The pointer triangle belongs to the bell dropdown; on the page it floated under the header.
+    .notification-triangle {
+      display: none;
+    }
+  }
+}
+
+// Phones: the 54px app bar is fixed and <main class="height-on-bottom"> reserves no space for it, so
+// the page title and its menu (Mark all as read / Clear all) sat underneath the bar, out of reach.
+:host-context(.height-on-bottom) .notification-container:not(.iswebView) {
+  padding-top: 54px;
+}

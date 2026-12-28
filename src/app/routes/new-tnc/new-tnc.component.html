@@ -1,7 +1,11 @@
 <nav aria-label="navbar" *ngIf="isXSmall$" class="nav-bar-bg1">
   <a class="navbar-brand cursor-pointer" (click)="homePage()" (keydown.enter)="homePage()"
     (keydown.space)="homePage(); $event.preventDefault()" tabindex="0">
-    <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/images/Sphere_Logo_3.svg">
+    @if (isEkshamata) {
+      <img alt="Aastrika Foundation" width="125px" height="65px" src="/fusion-assets/images/aastrika-foundation-logo.svg">
+    } @else {
+      <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/images/Sphere_Logo_3.svg">
+    }
   </a>
 </nav>
 <div class="tnc-main">

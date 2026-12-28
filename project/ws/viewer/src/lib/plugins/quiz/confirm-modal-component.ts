@@ -47,6 +47,7 @@ export class ConfirmmodalComponent implements OnInit {
     this.ratingsForm = this.formBuilder.group({
       review: ['', Validators.required],
     })
+    this.updateDialogHeight()
     if (
       this.data.request &&
       this.data.request.courseRating &&
@@ -62,9 +63,9 @@ export class ConfirmmodalComponent implements OnInit {
 
         this.selectedRating = firstContent.rating
         this.updateDialogHeight()
-        if (firstContent.rating <= 3 && !firstContent.review) {
-          this.isMandatory = true
-        }
+        // Was only ever set to true here, so a saved 4-5 star rating (or one with a review) reopened
+        // with Submit disabled until a star was clicked again.
+        this.isMandatory = firstContent.rating <= 3 && !firstContent.review
         this.ratingsForm.controls.review.setValue(firstContent.review)
       } else {
         this.logger.error("Missing rating or review in content:", firstContent)
@@ -78,9 +79,13 @@ export class ConfirmmodalComponent implements OnInit {
   redirect() {
     this.dialogRef.close({ event: 'CONFIRMED' })
   }
-  /** The emoji block makes the content taller than the 420px callers open with; let the dialog grow instead of scrolling */
+  /**
+   * The emoji block makes the content taller than the 420px callers open with, so size to the content.
+   * Its space is reserved before any pick, so the height no longer changes when a star is chosen —
+   * switching 420px -> auto on the first pick re-centred the dialog and moved the stars under the pointer.
+   */
   private updateDialogHeight() {
-    this.dialogRef.updateSize('300px', this.selectedRating ? 'auto' : '420px')
+    this.dialogRef.updateSize('300px', 'auto')
   }
 
   setRating(rating: number) {

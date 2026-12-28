@@ -569,7 +569,7 @@ export class QuizComponent implements OnChanges, OnDestroy {
                 height: '420px',
                 panelClass: 'overview-modal',
                 disableClose: true,
-                data: { request: { courseId: this.collectionId }, message: 'Congratulations!, you have completed the course' },
+                data: { request: { courseId: this.collectionId }, message: 'COURSE_COMPLETION_MSG' },
               })
               confirmdialog.afterClosed().subscribe((res: any) => {
                 this.viewerDataSvc.isCourseCompletionFlowActive = false
@@ -983,7 +983,7 @@ export class QuizComponent implements OnChanges, OnDestroy {
                               height: '420px',
                               panelClass: 'overview-modal',
                               disableClose: true,
-                              data: { request: data, message: 'Congratulations!, you have completed the course' },
+                              data: { request: data, message: 'COURSE_COMPLETION_MSG' },
                             })
 
                             confirmdialog.afterClosed().subscribe((res: any) => {

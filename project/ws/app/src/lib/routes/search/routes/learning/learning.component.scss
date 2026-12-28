@@ -269,3 +269,12 @@
     margin-inline: auto;
   }
 }
+
+// Above phone width the result count and language filter sat flush against the header bar
+// (the margins above only apply below 600px). Give them the same breathing room as other pages.
+@media only screen and (min-width: 601px) {
+  .withFilter,
+  .withoutFilter {
+    padding-top: 16px !important; // the template sets padding-top: 0px inline via [ngStyle]
+  }
+}

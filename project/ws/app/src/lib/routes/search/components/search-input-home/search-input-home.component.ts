@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core'
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core'
 import { UntypedFormControl } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { ConfigurationsService } from '@ws-widget/utils/src/public-api'
@@ -15,7 +15,16 @@ import { SearchServService } from '../../services/search-serv.service'
   encapsulation: ViewEncapsulation.None,
 
 })
-export class SearchInputHomeComponent implements OnInit {
+export class SearchInputHomeComponent implements OnInit, OnDestroy {
+  /**
+   * Tablet widths, where the header search box has ~80-180px: the full prompt was cut to "What do y".
+   * Phones hide the header box and desktop has room, so only this range gets the short placeholder.
+   */
+  private readonly compactQuery = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(min-width: 761px) and (max-width: 1099px)')
+    : null
+  compactPlaceholder = !!this.compactQuery?.matches
+  private readonly onCompactChange = (e: MediaQueryListEvent) => { this.compactPlaceholder = e.matches }
   @Input() placeHolder = ''
   @Input() ref = ''
   @Output() closed: EventEmitter<boolean> = new EventEmitter()
@@ -77,7 +86,12 @@ export class SearchInputHomeComponent implements OnInit {
     }
   }
 
+  ngOnDestroy() {
+    this.compactQuery?.removeEventListener?.('change', this.onCompactChange)
+  }
+
   ngOnInit() {
+    this.compactQuery?.addEventListener?.('change', this.onCompactChange)
     this.searchServSvc.getSearchConfig().then(data => {
       this.activated.snapshot.data = {
         searchPageData: { data },

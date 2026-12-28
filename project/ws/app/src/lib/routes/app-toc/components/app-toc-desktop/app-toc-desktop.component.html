@@ -27,12 +27,18 @@
         <img *ngFor="let star of stars; let i = index" [src]="getStarImage(i)" alt="Star">
       </ng-container>
       <span *ngIf="totalRatings>0" class="total-rating">( {{totalRatings}} )</span>
-      <div *ngIf="(content?.completionPercentage === 100 || optmisticPercentage === 100) && averageRating > 0"
+      <div *ngIf="content?.completionPercentage === 100 || optmisticPercentage === 100"
         class="flex flex-col gap-1 justify-content-center align-items-center">
-        <mat-icon class="float-right pencil cursor-pointer" tabindex="0" (click)="openRating(content?.identifier)"
-          (keydown.enter)="openRating(content?.identifier)"
-          (keydown.space)="openRating(content?.identifier); $event.preventDefault()"
-          matTooltip="Edit Rating">edit</mat-icon>
+        @if (averageRating > 0) {
+          <mat-icon class="float-right pencil cursor-pointer" tabindex="0" (click)="openRating(content?.identifier)"
+            (keydown.enter)="openRating(content?.identifier)"
+            (keydown.space)="openRating(content?.identifier); $event.preventDefault()"
+            [matTooltip]="'EDIT_RATING' | translate">edit</mat-icon>
+        } @else {
+          <button type="button" class="rate-course-link" (click)="openRating(content?.identifier)">
+            <mat-icon aria-hidden="true">star_outline</mat-icon>{{ 'RATE_THIS_COURSE' | translate }}
+          </button>
+        }
       </div>
     </div>
     <!-- Enrolment, saved progress and the batch's certificate templates arrive from separate calls.
@@ -171,13 +177,13 @@
             </ng-container>
           </a>
           <a *ngIf="showStart.show && !isPostAssessment && batchData?.enrolled && optmisticPercentage === 100 && content?.completionPercentage !== 100"
-            (click)="redirectPage(updatedContentFound)" class="banner-btn resumeButton cursor-pointer">
+            (click)="startAgain()" class="banner-btn resumeButton cursor-pointer">
             <ng-container>
               {{ 'Start Again' | translate }}
             </ng-container>
           </a>
           <a *ngIf="showStart.show && !isPostAssessment && batchData?.enrolled && content?.completionPercentage === 100 && optmisticPercentage === 100"
-            (click)="redirectPage(updatedContentFound)" class="banner-btn resumeButton cursor-pointer">
+            (click)="startAgain()" class="banner-btn resumeButton cursor-pointer">
             <ng-container>
               {{ 'Start Again' | translate }}
             </ng-container>

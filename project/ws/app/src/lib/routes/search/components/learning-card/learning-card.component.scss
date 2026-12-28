@@ -141,3 +141,15 @@ h1 {
   flex: 1;
   min-width: 1px;
 }
+
+// Meta line (type · duration · last updated): the separator is drawn only between parts that exist.
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  .meta-item + .meta-item::before {
+    content: '|';
+    margin: 0 6px;
+  }
+}

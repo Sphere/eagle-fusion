@@ -384,6 +384,12 @@ mat-progress-bar {
     --mat-progress-bar-track-color: #223541 !important;
   }
 
+  // The light rule paints the buffer #EDEDED directly, so the variable above never showed and the
+  // light "9%" label sat unreadable on a near-white track.
+  ::ng-deep .new-w.mat-mdc-progress-bar .mdc-linear-progress__buffer {
+    background-color: #223541 !important;
+  }
+
   .modal-surface {
     background: var(--theme-bg, #17242d);
   }
@@ -446,4 +452,39 @@ mat-progress-bar {
   width: 100%;
   height: 20px;
   border-radius: 40px;
+}
+
+// Shown to a learner who finished the course when nobody has rated it yet;
+// the bare pencil alone gave no hint of what it did.
+.rate-course-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-accent, #2E6491);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+// The accent blue is ~2.3:1 on the dark surface; use the lighter link blue (as .blue-link does).
+:host-context(.dark-theme) {
+  .rate-course-link,
+  .btn-tittle {
+    color: #5996e6;
+  }
 }

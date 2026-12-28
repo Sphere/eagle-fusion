@@ -48,7 +48,7 @@
           </div>
           <div class="text-center show-more-container" *ngIf="tab?.data?.length > (displayLimit[i] || 10)">
             <button class="outline-btn cursor-pointer" (click)="showMore(i, tab.data.length)">
-              Show More ({{ (displayLimit[i] || 10) }} of {{ tab.data.length }})
+              {{ 'SHOW_MORE_COUNT' | translate: { shown: (displayLimit[i] || 10), total: tab.data.length } }}
             </button>
           </div>
         </ng-template>

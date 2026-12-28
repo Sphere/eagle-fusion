@@ -853,8 +853,20 @@ font-weight: 500;
     height: var(--mat-slide-toggle-state-layer-size, 32px) !important;
 }
 
+// Desktop: one centred column like My Courses, instead of the sidebar pinned to the left edge with an
+// empty right half on wide screens. Phones (< 768px, ValueService.isMobile) keep the full-width layout.
+$profile-shell-max: 1200px;
+
+@media (min-width: 768px) {
+  .profile-dashboard-shell {
+    max-width: $profile-shell-max;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+}
+
 // ── Loading skeleton (replaces the spinner) ───────────────────────────────────
-// Desktop: 16px gutter + 333px profile column + the details form, as on the loaded page.
+// Desktop: the same centred column as the loaded page (25% profile column + the details form).
 // Phone (< 768px): 101px name banner, then 342px-wide rows (help block, 59px menu rows).
 .profile-skeleton {
   width: 100%;
@@ -862,11 +874,14 @@ font-weight: 500;
   .ps-desktop {
     display: flex;
     gap: 0;
-    padding: 0 0 0 61px;
+    max-width: $profile-shell-max;
+    margin: 0 auto;
+    padding: 0 45px 0 61px;
+    box-sizing: border-box;
   }
 
   .ps-side {
-    flex: 0 0 333px;
+    flex: 0 0 25%;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -893,7 +908,7 @@ font-weight: 500;
 
   .ps-title { width: 180px; height: 28px; margin-bottom: 14px; }
   .ps-label { width: 90px; height: 14px; }
-  .ps-input { width: 260px; height: 38px; border-radius: 6px; margin-bottom: 8px; }
+  .ps-input { width: 100%; max-width: 638px; height: 44px; border-radius: 8px; margin-bottom: 8px; }
 
   .ps-mobile { display: none; }
 

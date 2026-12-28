@@ -13,7 +13,7 @@
   </div>
   <form [formGroup]="personalDetailForm" class="mt-3 mb-5" [class.form-read-only]="!isEditableForSphere"
     [hidden]="!profileLoaded">
-    <div style="width: 55%;" [ngStyle]="showbackButton ? {'width': '100%' } : {}">
+    <div class="form-column" [class.form-column--full]="showbackButton">
       <ng-container *ngFor="let field of formConfig">
         <!-- Text Input -->
         <div *ngIf="field.type === 'text' && (isEditableForSphere || personalDetailForm.get(field.key)?.value)"
