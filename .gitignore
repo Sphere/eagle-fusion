@@ -54,6 +54,8 @@ Thumbs.db
 
 /src/assets/*
 !/src/assets/env.js
+# Translations are source files, not generated assets
+!/src/assets/i18n/
 package-lock.json
 yarn.lock
 # Proxy JSON

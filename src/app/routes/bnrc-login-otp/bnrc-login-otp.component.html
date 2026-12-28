@@ -1,12 +1,17 @@
 <div class="login-page-content">
   <div class="login-card">
     <!-- Optional lines from the host page, kept in this card's column (Meghalaya: "OTP sent to ..."). -->
+    <div class="otp-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" focusable="false">
+        <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM7 9h2v2H7V9zm4 0h2v2h-2V9zm4 0h2v2h-2V9z" />
+      </svg>
+    </div>
     <ng-content select="[otpHeader]"></ng-content>
-    <div class="check-email-text mt-6"><span i18n>Check your </span> <span *ngIf="emailPhoneType === 'email'"
+    <div class="check-email-text"><span i18n>Check your </span> <span *ngIf="emailPhoneType === 'email'"
         i18n>email</span>
       <span *ngIf="emailPhoneType === 'phone'" i18n>SMS</span>!
     </div>
-    <div class="enter-code-text mt-2 mb-4"><span i18n>Enter the </span><span *ngIf="emailPhoneType === 'email'"
+    <div class="enter-code-text"><span i18n>Enter the </span><span *ngIf="emailPhoneType === 'email'"
         i18n>Code</span>
       <span *ngIf="emailPhoneType === 'phone'" i18n>OTP</span>
     </div>
@@ -15,10 +20,10 @@
         <form [formGroup]="loginOtpForm" id="form-login" action="" method="post">
           <div class="form-group">
             <input tabindex="0" id="code" i18n class="form-control input-box" formControlName="code" type="text"
-              i18n-placeholder autocomplete="off" placeholder="{{emailPhoneType === 'email'? 'Code' : 'OTP'}}"
+              i18n-placeholder autocomplete="one-time-code" inputmode="numeric" placeholder="{{emailPhoneType === 'email'? 'Code' : 'OTP'}}"
               aria-label="{{emailPhoneType === 'email'? 'Code' : 'OTP'}}">
           </div>
-          <div class="form-group mt-4 mb-4 activeLink">
+          <div class="form-group resend-row activeLink">
             <span i18n>Did not receive a </span><span *ngIf="emailPhoneType === 'phone'" i18n>OTP?</span><span
               *ngIf="emailPhoneType === 'email'" i18n>mail?</span>
             <span class="resend-text cursor-pointer" tabindex="0" role="button" (click)="resendOTP()"
@@ -26,7 +31,7 @@
               resend</span>
           </div>
           <span>
-            <button [disabled]="!loginOtpForm?.valid || isLoading" class="form-group login-button mt-4 cursor-pointer"
+            <button [disabled]="!loginOtpForm?.valid || isLoading" class="form-group login-button cursor-pointer"
               name="login" type="submit" (click)="loginVerifyOtp()" i18n>Submit</button>
           </span>
         </form>

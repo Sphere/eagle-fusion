@@ -34,6 +34,8 @@ export class QuizModalComponent implements OnInit, AfterViewInit, OnDestroy {
   progressbarValue = 0
   isCompleted = false
   fetchingResultsStatus: NSQuiz.FetchStatus = 'none'
+  /** True from the first submit until it fails; a double-click on the last Next must not submit twice. */
+  submitInProgress = false
   questionAnswerHash: any = {}
   timerSubscription: Subscription | null = null
   dialog: any
@@ -163,6 +165,10 @@ export class QuizModalComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   submitQuiz() {
+    if (this.submitInProgress) {
+      return
+    }
+    this.submitInProgress = true
     this.ngOnDestroy()
     this.isCompleted = true
     const submitQuizJson = JSON.parse(JSON.stringify(this.assesmentdata.questions))
@@ -207,6 +213,7 @@ export class QuizModalComponent implements OnInit, AfterViewInit, OnDestroy {
       (_error: any) => {
         this.openSnackbar(this.translate.instant("SUBMIT_ERR"))
         this.fetchingResultsStatus = 'error'
+        this.submitInProgress = false
       },
     )
 

@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core'
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpContext } from '@angular/common/http'
 import { NSQuiz } from './quiz.model'
 import { BehaviorSubject, Observable } from 'rxjs'
 import { get, filter, toLower } from 'lodash-es'
 import { IndexedDBService } from 'src/app/services/online-indexed-db.service'
 import { ConfigurationsService, LoggerService } from '@ws-widget/utils'
 import { API_END_POINTS } from '../../../../../../../src/app/constants/apiConstants'
+import { SKIP_RETRY } from '../../../../../../../src/app/services/app-retry-interceptor.service'
 import { secureRandomInt } from 'library/ws-widget/utils/src/lib/helpers/functions/secureRandom'
 
 
@@ -32,7 +33,10 @@ export class QuizService {
       error => this.onRecordFetchError(error, req),
     )
 
-    return this.http.post<NSQuiz.IQuizSubmitResponse>(API_END_POINTS.ASSESSMENT_SUBMIT_V2, req)
+    // No automatic retry: a submit is not safe to repeat (see SKIP_RETRY).
+    return this.http.post<NSQuiz.IQuizSubmitResponse>(API_END_POINTS.ASSESSMENT_SUBMIT_V2, req, {
+      context: new HttpContext().set(SKIP_RETRY, true),
+    })
   }
 
   private onRecordFetched(record: any, req: any) {
@@ -77,7 +81,9 @@ export class QuizService {
     )
   }
   competencySubmitQuizV2(req: NSQuiz.IQuizSubmitRequest): Observable<NSQuiz.IQuizSubmitResponse> {
-    return this.http.post<NSQuiz.IQuizSubmitResponse>(API_END_POINTS.COMPETENCY_ASSESSMENT_SUBMIT_V2, req)
+    return this.http.post<NSQuiz.IQuizSubmitResponse>(API_END_POINTS.COMPETENCY_ASSESSMENT_SUBMIT_V2, req, {
+      context: new HttpContext().set(SKIP_RETRY, true),
+    })
   }
 
   updatePassbook(passbookBody: any) {

@@ -77,6 +77,14 @@ export const MEGHALAYA_FORMS: Record<string, IMeghalayaFormConfig> = {
 }
 export const DEFAULT_MEGHALAYA_ROLE = 'anm'
 
+/**
+ * Registration through the Meghalaya form is closed at the client's request (23 Dec 2026): the page shows
+ * a notice with the helpline instead of the form, and no OTP or account request is sent.
+ * Set to false to reopen the form.
+ */
+export const MEGHALAYA_REGISTRATION_CLOSED = true
+export const MEGHALAYA_HELPLINE = '8730934442'
+
 /** Route guard: only known roles match, so /meghalaya/register/<unknown> falls through to "not found". */
 export const meghalayaRoleMatch: CanMatchFn = (_route, segments: UrlSegment[]) =>
   Object.prototype.hasOwnProperty.call(MEGHALAYA_FORMS, segments[2]?.path ?? '')
@@ -214,6 +222,8 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   /** Date input bounds: born between MAX_AGE and MIN_AGE years ago. */
   readonly dobMin = isoYearsAgo(MAX_AGE + 1)
   readonly dobMax = isoYearsAgo(MIN_AGE)
+  readonly registrationClosed = MEGHALAYA_REGISTRATION_CLOSED
+  readonly helpline = MEGHALAYA_HELPLINE
   otpPage = false
   isSubmitting = false
 
@@ -254,6 +264,9 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // The form is always light; the user's saved theme comes back when they leave the page.
     this.theme.forceLightTheme(true)
+    if (this.registrationClosed) {
+      return
+    }
     const watch = (field: string, handler: (value: string) => void) =>
       this.form.get(field)?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(handler)
     watch('district', district => this.onDistrictChange(district))
@@ -436,6 +449,9 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
   }
 
   onSubmit(): void {
+    if (this.registrationClosed) {
+      return
+    }
     this.form.markAllAsTouched()
     if (this.form.invalid || this.isSubmitting) {
       if (this.form.invalid) {
@@ -478,6 +494,9 @@ export class MeghalayaRegisterComponent implements OnInit, OnDestroy {
 
   /** Called by ws-bnrc-login-otp once the OTP is verified. */
   createUser(): void {
+    if (this.registrationClosed) {
+      return
+    }
     this.loader.changeLoad.next(true)
     this.userProfileSvc.meghalayaRegistration({ request: { formValues: this.buildFormValues() } })
       .pipe(takeUntil(this.destroy$)).subscribe({
