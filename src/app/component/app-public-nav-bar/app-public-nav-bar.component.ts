@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, Input, HostListener, effect } from '@angu
 import { ConfigurationsService, LoggerService, ValueService } from '@ws-widget/utils'
 import { Subscription } from 'rxjs'
 import { ActivatedRoute, Router } from '@angular/router'
+import { routePath } from '../../constants/routePath'
 import { AuthKeycloakService } from './../../../../library/ws-widget/utils/src/lib/services/auth-keycloak.service'
 import { ThemeService } from '../../services/theme.service'
 @Component({
@@ -54,7 +55,7 @@ export class AppPublicNavBarComponent implements OnInit, OnDestroy {
       const url: any = localStorage.getItem('login_url')
       window.location.href = url
     }
-    if (localStorage.getItem('url_before_login') && this.router.url === '/public/home') {
+    if (localStorage.getItem('url_before_login') && routePath(this.router.url) === '/public/home') {
       localStorage.removeItem('url_before_login')
     }
     this.router.navigateByUrl('/public/login')

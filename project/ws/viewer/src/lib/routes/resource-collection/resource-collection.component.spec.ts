@@ -1,8 +1,5 @@
 jest.mock('@ws-widget/collection', () => ({
   WidgetContentService: class { },
-  NsDiscussionForum: {
-    EDiscussionType: { LEARNING: 'learning' },
-  },
   NsContent: {
     EMimeTypes: {
       COLLECTION_RESOURCE: 'application/vnd.ekstep.resource-collection',
@@ -76,7 +73,6 @@ describe('ResourceCollectionComponent', () => {
       await Promise.resolve()
       expect(component.isFetchingDataComplete).toBe(true)
       expect(component.isErrorOccured).toBe(false)
-      expect(component.discussionForumWidget).toBeTruthy()
       expect(mockEventSvc.dispatchEvent).toHaveBeenCalled()
     })
 
@@ -136,24 +132,6 @@ describe('ResourceCollectionComponent', () => {
 
     it('does nothing when no data and no subscription', () => {
       expect(() => component.ngOnDestroy()).not.toThrow()
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds discussion forum widget config from content', () => {
-      component.formDiscussionForumWidget(baseContent as any)
-      expect(component.discussionForumWidget).toEqual({
-        widgetData: {
-          description: 'desc',
-          id: 'res-1',
-          name: 'learning',
-          title: 'Resource Collection',
-          initialPostCount: 2,
-          isDisabled: component.forPreview,
-        },
-        widgetSubType: 'discussionForum',
-        widgetType: 'discussionForum',
-      })
     })
   })
 

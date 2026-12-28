@@ -664,6 +664,23 @@ describe('RootComponent', () => {
       expect(component.isNavBarRequired).toBe(true)
     })
 
+    it.each([
+      '/page/home?portal=reset',
+      '/page/home?utm_source=whatsapp&utm_medium=share',
+      '/public/home?org=nhsrc',
+      '/page/home#top',
+    ])('keeps isHomePage true for a home url with a query string or fragment: %s', url => {
+      component['subscribeToHomePageState']()
+      routerEvents$.next(new NavigationEnd(1, url, url))
+      expect(component.isHomePage).toBe(true)
+    })
+
+    it('sets isHomePage false for a non-home url with a query string', () => {
+      component['subscribeToHomePageState']()
+      routerEvents$.next(new NavigationEnd(1, '/app/search/learning?q=home', '/app/search/learning?q=home'))
+      expect(component.isHomePage).toBe(false)
+    })
+
     it('sets isHomePage false for other urls (NavigationEnd)', () => {
       component.handleRouterSubscription()
       mocks.mockRouter.url = '/app/search'
@@ -802,9 +819,9 @@ describe('RootComponent', () => {
       expect(component.isNavBarRequired).toBe(false)
     })
 
-    it('sets isNavBarRequired false for /public/register (NavigationStart)', () => {
+    it('sets isNavBarRequired false for /certs (NavigationStart)', () => {
       component.handleRouterSubscription()
-      routerEvents$.next(new NavigationStart(1, '/public/register'))
+      routerEvents$.next(new NavigationStart(1, '/app/certs/abc'))
       expect(component.isNavBarRequired).toBe(false)
     })
 
@@ -1185,13 +1202,33 @@ describe('RootComponent', () => {
       expect(localMocks.mockTelemetrySvc.impression).toHaveBeenCalled()
     })
 
-    it('showNavbarDisplay$ subscribe callback sets showNavbar (with fake timers for delay(500))', async () => {
+    it('showNavbarDisplay$ subscribe callback sets showNavbar on the next tick, not after 500ms', async () => {
       jest.useFakeTimers()
       await localMocks.comp.ngOnInit()
       localShowNavbar$.next(true)
-      jest.advanceTimersByTime(600)
+      jest.advanceTimersByTime(1)
       expect(localMocks.comp.showNavbar).toBe(true)
       jest.useRealTimers()
+    })
+
+    it('ignores the initial header "show" on a lesson opened directly until it has loaded', async () => {
+      const previous = (window as any).location.pathname
+      ;(window as any).location.pathname = '/viewer/video/do_1'
+      jest.useFakeTimers()
+      try {
+        await localMocks.comp.ngOnInit()
+        localMocks.comp.firstNavigationSettled = false
+        localShowNavbar$.next(true)
+        jest.advanceTimersByTime(1)
+        expect(localMocks.comp.showNavbar).toBe(false)
+        localMocks.comp.firstNavigationSettled = true
+        localShowNavbar$.next(true)
+        jest.advanceTimersByTime(1)
+        expect(localMocks.comp.showNavbar).toBe(true)
+      } finally {
+        jest.useRealTimers()
+        ;(window as any).location.pathname = previous
+      }
     })
 
     it('hideHeaderFooter subscribe callback sets hideHeaderFooter', async () => {
@@ -1259,6 +1296,62 @@ describe('RootComponent', () => {
     })
   })
 
+  describe('startup skeleton', () => {
+    const withPath = (path: string, fn: () => void) => {
+      const previous = (window as any).location.pathname
+      ;(window as any).location.pathname = path
+      try {
+        fn()
+      } finally {
+        ;(window as any).location.pathname = previous
+      }
+    }
+    const bootSkeleton = require('../../services/boot-skeleton')
+    const { isPlatformBrowser } = require('@angular/common')
+    let dismissSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      dismissSpy = jest.spyOn(bootSkeleton, 'dismissBootSkeleton').mockImplementation(() => undefined)
+    })
+
+    afterEach(() => {
+      dismissSpy.mockRestore()
+      isPlatformBrowser.mockReturnValue(false)
+    })
+
+    it('recognises lesson pages, where the header waits for the player', () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      withPath('/viewer/video/do_1', () => expect(m.comp.bootSkeletonIsPlayer).toBe(true))
+      withPath('/app/toc/do_1/overview', () => expect(m.comp.bootSkeletonIsPlayer).toBe(false))
+    })
+
+    it('fades the startup skeleton out once, when the first navigation ends', () => {
+      isPlatformBrowser.mockReturnValue(true)
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationEnd(1, '/app/toc/do_1/overview', '/app/toc/do_1/overview'))
+      routerEvents$.next(new NavigationEnd(2, '/page/home', '/page/home'))
+      expect(dismissSpy).toHaveBeenCalledTimes(1)
+      expect(m.comp.firstNavigationSettled).toBe(true)
+    })
+
+    it('also fades it out when the first navigation is cancelled (e.g. a guard redirects)', () => {
+      isPlatformBrowser.mockReturnValue(true)
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationCancel(1, '/app/profile-view', 'guard'))
+      expect(dismissSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('does nothing on the server (prerender)', () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.comp.handleRouterSubscription()
+      routerEvents$.next(new NavigationEnd(1, '/public/home', '/public/home'))
+      expect(dismissSpy).not.toHaveBeenCalled()
+      expect(m.comp.firstNavigationSettled).toBe(true)
+    })
+  })
+
   describe('setUpFormData', () => {
     it('sets orgDetails, footerConfig, and showNavbar on success', async () => {
       const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
@@ -1317,6 +1410,29 @@ describe('RootComponent', () => {
       })
       await m.comp.setUpFormData()
       expect(m.mockLangSvc.applyDefaultLanguage).toHaveBeenCalledWith(undefined)
+    })
+
+    it('keeps the header hidden when the player was opened directly', async () => {
+      const m = buildMocks({ routerEvents$, showNavbarDisplay$, hideHeaderFooter$ })
+      m.mockPlaylistSvc.loadPlaylistData = jest.fn().mockResolvedValue({ ok: true })
+      m.mockPlaylistSvc.orgDetails = jest.fn().mockReturnValue({ name: 'Org' })
+      m.mockPlaylistSvc.headerConfig = jest.fn().mockReturnValue({ logo: 'logo.png' })
+      m.mockPlaylistSvc.sections = jest.fn().mockReturnValue({ homeTab: [{ type: 'banner' }] })
+      m.mockPlaylistSvc.selectedTabConfig = jest.fn().mockReturnValue([])
+      m.mockPlaylistSvc.config = jest.fn().mockReturnValue([])
+      m.mockPlaylistSvc.footerConfig = jest.fn().mockReturnValue({ links: [] })
+      m.comp['playlistSvc'] = m.mockPlaylistSvc
+      m.comp['themeSvc'] = m.mockThemeSvc as any
+      m.comp['downtimeService'] = { themeConfig: jest.fn().mockReturnValue({ defaultTheme: {} }) } as any
+      // window.location is stubbed for this suite (see beforeEach); give the stub a player path
+      const previous = (window as any).location.pathname
+      ;(window as any).location.pathname = '/viewer/video/do_1'
+      try {
+        await m.comp.setUpFormData()
+        expect(m.comp.showNavbar).toBe(false)
+      } finally {
+        ;(window as any).location.pathname = previous
+      }
     })
 
     it('sets hasProgramConfig and resets showDetails when program config exists', async () => {
@@ -1419,6 +1535,26 @@ describe('RootComponent', () => {
       expect(m.mockLogger.warn).toHaveBeenCalledWith(
         'Form data load timeout/failed, using defaults:', expect.any(Error),
       )
+    })
+
+    it('clears the 5 s timeout once the form data has loaded (no pending timer to hold up the prerender)', async () => {
+      jest.useFakeTimers()
+      const m = buildMocks({
+        routerEvents$: new Subject(),
+        showNavbarDisplay$: new Subject(),
+        hideHeaderFooter$: new Subject(),
+      })
+      jest.spyOn(m.comp, 'setUpFormData').mockResolvedValue(undefined)
+      ;(m.comp as any).loadFormDataInBackground()
+      expect(jest.getTimerCount()).toBe(1)
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(jest.getTimerCount()).toBe(0)
+      jest.advanceTimersByTime(6000)
+      await Promise.resolve()
+      jest.useRealTimers()
+      expect(m.mockLogger.warn).not.toHaveBeenCalled()
     })
   })
 

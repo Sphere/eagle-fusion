@@ -9,7 +9,6 @@ jest.mock('@ws-widget/utils', () => ({
 }))
 jest.mock('@ws-widget/collection', () => ({
   NsContent: {},
-  NsDiscussionForum: {},
   WidgetContentService: class {},
 }))
 jest.mock('../../player-state.service', () => ({

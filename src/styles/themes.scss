@@ -359,3 +359,25 @@ $dark-theme-tokens: (
     --mat-progress-bar-active-indicator-color: var(--theme-progress) !important;
     --mat-progress-bar-track-color: rgba(33, 33, 33, .25);
 }
+
+// Course cards (my courses, home strips) hard-code a #EDEDED track with !important and have no
+// dark variant, so an unstarted course showed a bright white bar on the dark card.
+html.dark-theme .mat-mdc-progress-bar {
+  --mdc-linear-progress-track-color: rgba(255, 255, 255, .24) !important;
+
+  .mdc-linear-progress__buffer-bar {
+    background-color: rgba(255, 255, 255, .24) !important;
+  }
+}
+// Native controls (radio, checkbox, select, scrollbars, date pickers) follow the app theme, not the
+// device setting. pdf.js's viewer CSS, loaded globally for the PDF player, sets
+// `:root { color-scheme: light dark }`, so on a computer in dark mode the light theme drew dark
+// native controls: an unselected radio rendered as a solid dark dot and looked selected.
+// ThemeService puts .light-theme / .dark-theme on <html>; html.<class> outranks :root.
+html.light-theme {
+  color-scheme: light;
+}
+
+html.dark-theme {
+  color-scheme: dark;
+}

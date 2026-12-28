@@ -1,12 +1,19 @@
-<div class="content" [ngStyle]="showbackButton ? {'padding': '0' } : {}">
+<div class="content" [class.content--compact]="showbackButton">
   <div>
     <ws-mobile-profile-nav [trigerrNavigation]="trigerrNavigation" [showbackButton]="true"
       [showLogOutIcon]="showLogOutIcon"></ws-mobile-profile-nav>
   </div>
-  <p class="text-2xl mt-3">{{ data.title | translate }}</p>
+  <p class="text-2xl mt-3">{{ data?.title | translate }}</p>
 
-  <form [formGroup]="personalDetailForm" class="mt-3 mb-5" [class.form-read-only]="!isEditableForSphere">
-    <div style="width: 55%;" [ngStyle]="showbackButton ? {'width': '100%' } : {}">
+  <div class="form-skeleton" *ngIf="!profileLoaded" aria-hidden="true">
+    <div class="form-skeleton-row" *ngFor="let row of skeletonRows">
+      <div class="ds-skeleton form-skeleton-label"></div>
+      <div class="ds-skeleton form-skeleton-input"></div>
+    </div>
+  </div>
+  <form [formGroup]="personalDetailForm" class="mt-3 mb-5" [class.form-read-only]="!isEditableForSphere"
+    [hidden]="!profileLoaded">
+    <div class="form-column" [class.form-column--full]="showbackButton">
       <ng-container *ngFor="let field of formConfig">
         <!-- Text Input -->
         <div *ngIf="field.type === 'text' && (isEditableForSphere || personalDetailForm.get(field.key)?.value)"
@@ -21,8 +28,7 @@
           class="form-group input-box">
           <label [attr.for]="field.key">{{ field.label | translate }}</label>
           <select [id]="field.key" [formControlName]="field.key" class="form-control select-box"
-            name="country-input-field" (change)="fieldChange(field.key)"
-            [disabled]="(selectDisable && (field.key === 'state' || field.key === 'distict')) ? 'disabled' : null">
+            name="country-input-field" (change)="fieldChange(field.key)">
             <option [value]=null disabled>{{ field.label | translate }}</option>
             <option *ngFor="let option of getOptions(field)" [value]="option.name">{{ option.name }}</option>
           </select>
@@ -59,5 +65,5 @@
     </div>
   </form>
   <input type="hidden" i18-value i18-aria-value aria-value="User profile details update successful"
-    [value]="data.sucessMsg | translate" #toastSuccess />
+    [value]="data?.sucessMsg | translate" #toastSuccess />
 </div>

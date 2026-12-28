@@ -576,7 +576,6 @@ export class AppTocHomePageComponent implements OnInit, OnDestroy {
         fields: ['progressdetails'],
       },
     }
-    console.log("Progress update api call")
     this.contentSvc.fetchContentHistoryV2(req).pipe(takeUntil(this.destroyed$)).subscribe(
       data => this.handleContinueLearningResponse(data, userId, courseId),
       (error: any) => {

@@ -1,15 +1,11 @@
 @use 'ws-mixins';
 
 /* ── Shimmer animation ───────────────────────────────────────────────────── */
-@keyframes shimmerSlide {
-  0%   { background-position: -600px 0; }
-  100% { background-position: 600px 0; }
-}
 
 %shimmer {
-  background: linear-gradient(90deg, #ececec 0px, #d8d8d8 150px, #ececec 300px);
-  background-size: 600px 100%;
-  animation: shimmerSlide 1.4s infinite linear;
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   border-radius: 6px;
 }
 
@@ -361,8 +357,8 @@ height: 42px;
   .ccl-skeleton__line,
   .ccl-skeleton__chip,
   .ccl-skeleton__progress {
-    background: linear-gradient(90deg, var(--theme-bg) 0px, var(--theme-app-background) 150px, var(--theme-surface) 300px);
-    background-size: 600px 100%;
+    background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+    background-size: 200% 100%;
   }
 
   .ccl-overlay {

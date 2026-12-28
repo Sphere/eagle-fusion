@@ -55,9 +55,16 @@
 <h2 class="pt-6">SUBMISSION HISTORY</h2>
 <mat-card class="mb-5">
   <mat-card-content>
-    <div *ngIf="fetchingStatus === 'fetching'" class="spinner">
-      <mat-progress-spinner mode="indeterminate" diameter="100" stroleWidth="3">
-      </mat-progress-spinner>
+    <!-- Submission rows in the table's shape (#, date, button, feedback) while history loads. -->
+    <div *ngIf="fetchingStatus === 'fetching'" class="submission-skeleton" aria-busy="true">
+      @for (row of [0, 1, 2]; track row) {
+      <div class="submission-skeleton-row" aria-hidden="true">
+        <span class="ds-skeleton submission-skel-index"></span>
+        <span class="ds-skeleton submission-skel-date"></span>
+        <span class="ds-skeleton submission-skel-button"></span>
+        <span class="ds-skeleton submission-skel-feedback"></span>
+      </div>
+      }
     </div>
     <ng-container>
       <table *ngIf="submissionData.length > 0 && fetchingStatus === 'fetched'" mat-table [dataSource]="dataSource"

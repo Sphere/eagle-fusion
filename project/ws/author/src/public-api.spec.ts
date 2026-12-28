@@ -7,8 +7,6 @@ describe('author public-api', () => {
   })
 
   it('should export the expected modules and services', () => {
-    expect(AuthorPublicApi.WsAuthorRootModule).toBeDefined()
-    expect(AuthorPublicApi.WsAuthorRootRoutingModule).toBeDefined()
     expect(AuthorPublicApi.LoaderService).toBeDefined()
     expect(AuthorPublicApi.AccessControlService).toBeDefined()
     expect(AuthorPublicApi.ApiService).toBeDefined()

@@ -34,7 +34,7 @@ import {
   ValueService,
   WsEvents,
 } from '@ws-widget/utils'
-import { delay, filter, map, takeUntil, mapTo } from 'rxjs/operators'
+import { catchError, delay, filter, map, takeUntil, mapTo, shareReplay } from 'rxjs/operators'
 import { Subject, Subscription } from 'rxjs'
 import {
   FeaturedCourse,
@@ -72,6 +72,8 @@ import { ThemeService } from '../../services/theme.service'
 import { LanguageService } from '../../services/language.service'
 import { getPortalHost } from '../../constants/portal'
 import { isStateRegistrationUrl } from '../../constants/state-registration'
+import { isHomeRoute, routePath } from '../../constants/routePath'
+import { dismissBootSkeleton } from '../../services/boot-skeleton'
 
 @Component({
   standalone: false,
@@ -94,6 +96,8 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   featuredCourseIdentifier: string[] = []
   topCertifiedCourse: FeaturedCourse[] = []
   userEnrollCourse!: Signal<any[]>
+  /** True once the enrolment list has answered (or there is no signed-in user). */
+  enrolmentLoaded!: Signal<boolean>
   isProfile = false
   isXSmall$ = false
   routeChangeInProgress = false
@@ -105,6 +109,17 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   isSetupPage = false
   createAcc = false
   isHomePage = false
+  /**
+   * True once the first navigation has settled (ended, cancelled or failed). The footer waits
+   * for it: its config usually arrives before the first route has rendered, and drawing it
+   * straight under the header for a frame, then pushing it away, scored a layout shift of
+   * ~0.95 on every public-home visit.
+   */
+  firstNavigationSettled = false
+
+  get bootSkeletonIsPlayer(): boolean {
+    return (window.location?.pathname || '').startsWith('/viewer/')
+  }
   showNavigation = true
   hideHeaderFooter = false
   hideFooter = false
@@ -162,13 +177,20 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly langSvc: LanguageService
   ) {
     const isBrowser = isPlatformBrowser(this.platformId)
-    this.userEnrollCourse = toSignal(
-      this.configSvc.userProfile
-        ? this.userSvc.fetchUserBatchList(this.configSvc.userProfile.userId || '').pipe(
-          map(res => this.buildEnrolledCourses(res))
-        )
-        : of([]),
-      { initialValue: [] }
+    // One request, shared by both signals below.
+    const enrolledCourses$ = this.configSvc.userProfile
+      ? this.userSvc.fetchUserBatchList(this.configSvc.userProfile.userId || '').pipe(
+        map(res => this.buildEnrolledCourses(res)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      )
+      : of([])
+    this.userEnrollCourse = toSignal(enrolledCourses$, { initialValue: [] })
+    // userEnrollCourse starts as [] either way, so "not loaded yet" looked like "no enrolments": the
+    // home page drew its other sections, then Continue Learning arrived above them and pushed the
+    // page down. Home keeps its skeleton until this is true.
+    this.enrolmentLoaded = toSignal(
+      enrolledCourses$.pipe(map(() => true), catchError(() => of(true))),
+      { initialValue: !this.configSvc.userProfile },
     )
     const t = this.injector.get(TranslateService, null as any)
     this.logger.log('[DEBUG] TranslateService present?', !!t, t ? t.currentLang : 'no service')
@@ -451,14 +473,20 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadFormDataInBackground(): void {
     // Load form data in background without blocking UI rendering
     // Use a timeout to prevent hanging on slow/failed requests
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
     Promise.race([
       this.setUpFormData(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000)),
+      new Promise((_, reject) => { timeoutId = setTimeout(() => reject(new Error('Timeout')), 5000) }),
     ]).catch(err => {
       this.logger.warn('Form data load timeout/failed, using defaults:', err)
       this.orgDetails = {}
       this.footerConfig = {}
       this.changeDetector.markForCheck()
+    }).finally(() => {
+      // Clear the timer once the race is decided. Left pending, it kept the app "unstable" for
+      // 5 s after the form data had already arrived, and the prerender waits for a stable app
+      // before it snapshots each page, so every prerendered page cost at least 5 s.
+      clearTimeout(timeoutId)
     })
   }
 
@@ -494,7 +522,16 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private subscribeToNavbarDisplay(): void {
-    this.rootSvc.showNavbarDisplay$.pipe(delay(500), takeUntil(this.destroy$)).subscribe(display => {
+    // delay(0) keeps the update out of the change-detection pass that triggered it (the viewer
+    // toggles this from its constructor) without the visible lag the old 500ms delay added:
+    // the header lingered half a second when the player opened and appeared late on load.
+    this.rootSvc.showNavbarDisplay$.pipe(delay(0), takeUntil(this.destroy$)).subscribe(display => {
+      // Opened directly on a lesson, the initial "show" arrived before the player could hide the
+      // header again, so the header (and the page under it) jumped in and out. The player sets
+      // this itself once it activates.
+      if (display && !this.firstNavigationSettled && this.bootSkeletonIsPlayer) {
+        return
+      }
       this.showNavbar = display
       this.changeDetector.detectChanges()
     })
@@ -506,7 +543,9 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     // new (never-cleaned) router subscription leaked on every hideHeaderFooter emission.
     this.router.events.pipe(takeUntil(this.destroy$)).subscribe((e: Event) => {
       if (e instanceof NavigationEnd) {
-        this.isHomePage = (e.url === '/page/home' || e.url === '/public/home' || e.url === '/')
+        // Path only: with a query string (?utm_source=, ?org=, ?portal=) an exact match was false
+        // and a logged-in user got an empty home page.
+        this.isHomePage = isHomeRoute(e.urlAfterRedirects)
       }
     })
   }
@@ -580,7 +619,9 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       this.configData = homeTabConfig || this.playlistSvc.selectedTabConfig()
       this.bodyConfig = this.configData
       this.footerConfig = { ...this.playlistSvc.orgDetails(), ...this.playlistSvc.footerConfig() }
-      this.showNavbar = true
+      // The player hides the app header and bottom bar; turning them on here when the player was
+      // opened directly made both flash in and out during its first load.
+      this.showNavbar = !(window.location?.pathname || '').startsWith('/viewer/')
       this.videoData = this.configData?.[this.configData?.length - 1]
       localStorage.setItem('videoData', JSON.stringify(this.videoData))
       this.checkCompetencyConfig(homeTabConfig)
@@ -617,6 +658,15 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
         event instanceof NavigationError
       ) {
         this.routeChangeInProgress = false
+        if (!this.firstNavigationSettled && isPlatformBrowser(this.platformId)) {
+          // The first page is rendering under the startup skeleton (index.html): fade it out.
+          dismissBootSkeleton()
+        }
+        this.firstNavigationSettled = true
+        if (!(event instanceof NavigationEnd)) {
+          // A cancelled or failed navigation (e.g. to the player) must not leave the header hidden.
+          this.showNavbar = this.rootSvc.showNavbarDisplay$.value
+        }
         this.currentUrl = event.url
         this.changeDetector.markForCheck()
       }
@@ -630,14 +680,21 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private applyNavigationEndUiState(event: NavigationEnd): void {
+    // The player hides the site header itself, but only a tick after it has rendered below it,
+    // so the whole player jumped up by the header's height. NavigationEnd fires after the player
+    // is activated and before that first render, so hiding it here lands in the same frame.
+    // (At NavigationStart it was too early: the course page was still on screen and jumped.)
+    if (event.urlAfterRedirects.startsWith('/viewer/')) {
+      this.showNavbar = false
+    }
     this.hideFooter = event.url.includes('/app/org-selective-course')
-    if (this.router.url === '/page/home' && !this.configSvc.unMappedUser) {
+    if (routePath(this.router.url) === '/page/home' && !this.configSvc.unMappedUser) {
       window.location.href = 'public/home'
     }
     if (this.router.url === 'profile-view') {
       this.isProfile = true
     }
-    if (this.router.url === '/public/home' && this.configSvc.unMappedUser) {
+    if (routePath(this.router.url) === '/public/home' && this.configSvc.unMappedUser) {
       window.location.href = 'page/home'
     }
     if (event.url.includes('/setup/')) {
@@ -654,7 +711,7 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
     if (
       this.router.url.includes('/page/home') ||
       this.router.url.includes('/public/home') ||
-      this.router.url === '/'
+      routePath(this.router.url) === '/'
     ) {
       this.isHomePage = true
       this.isNavBarRequired = this.router.url.includes('/page/home') ?? true
@@ -696,7 +753,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       event.url.includes('preview') ||
       event.url.includes('embed') ||
       event.url.includes('/certs') ||
-      event.url.includes('/public/register') ||
       isStateRegistrationUrl(event.url)
     ) {
       this.isNavBarRequired = false
@@ -804,7 +860,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private buildEnrolledCourses(res: any[]): any[] {
     const myCourse: any[] = []
-    console.log('[RootComponent] Raw API response sample:', res?.[0])
     res.forEach((key: any) => {
       if (key?.content?.identifier) {
         myCourse.push({
@@ -823,7 +878,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
         })
       }
     })
-    console.log('[RootComponent] Built enrolled courses:', myCourse.length, 'courses')
     return myCourse
   }
 

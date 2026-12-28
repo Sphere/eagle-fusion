@@ -3,20 +3,18 @@
     <img
       alt
       class="error-image"
-      *ngIf="errorData"
+      *ngIf="errorData?.errorImageLite || errorData?.errorImageDark"
       [src]="isDarkMode ? errorData?.errorImageDark : errorData?.errorImageLite"
     />
-    <div class="error-message ws-mat-primary-text font-weight-bold" i18n>
-      Oops! Something went wrong
-    </div>
+    <div class="error-message ws-mat-primary-text font-weight-bold">{{ 'Oops! Something went wrong' | translate }}</div>
   </div>
   <div class="error-support">
-    <div class="support-message" i18n>We are facing some technical difﬁculties.</div>
-    <div class="support-message" i18n>You might want to:</div>
+    <div class="support-message">{{ 'We are facing some technical difﬁculties.' | translate }}</div>
+    <div class="support-message">{{ 'You might want to:' | translate }}</div>
     <ul>
-      <li i18n>Empty the cache and reload the page.</li>
+      <li>{{ 'Empty the cache and reload the page.' | translate }}</li>
       <li>
-        <ng-container i18n>Do you suspect a site problem? </ng-container>
+        {{ 'Do you suspect a site problem?' | translate }}
       </li>
     </ul>
     <a

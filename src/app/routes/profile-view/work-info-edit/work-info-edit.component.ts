@@ -1,12 +1,12 @@
 import { Component, ElementRef, OnInit, ViewChild, OnDestroy, effect } from '@angular/core'
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms'
-import { ActivatedRoute, Router } from '@angular/router'
+import { ActivatedRoute } from '@angular/router'
 import { ConfigurationsService, LoggerService, ValueService } from '../../../../../library/ws-widget/utils/src/public-api'
 import { UserProfileService } from '../../../../../project/ws/app/src/lib/routes/user-profile/services/user-profile.service'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core'
-import { constructReq } from '../request-util'
-import { AppDateAdapter, APP_DATE_FORMATS, changeformat } from '../../../../../project/ws/app/src/public-api'
+import { constructReq, getDateFromText } from '../request-util'
+import { AppDateAdapter, APP_DATE_FORMATS, changeformat } from '../../../../../project/ws/app/src/lib/routes/user-profile/services/format-datepicker'
 import { UserAgentResolverService } from 'src/app/services/user-agent.service'
 import { WidgetContentService } from '../../../../../library/ws-widget/collection/src/public-api'
 import { DEFAULT_LANGUAGE, LanguageService } from '../../../services/language.service'
@@ -33,12 +33,13 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
   workLog: any
   change: any
   userlang: any
+  /** False until the profile has loaded: the fields show as shimmer and take no input until then. */
+  profileLoaded = false
 
   @ViewChild('toastSuccess', { static: true }) toastSuccess!: ElementRef<any>
   constructor(
     private readonly configSvc: ConfigurationsService,
     private readonly userProfileSvc: UserProfileService,
-    private readonly router: Router,
     private readonly snackBar: MatSnackBar,
     private readonly route: ActivatedRoute,
     private readonly valueSvc: ValueService,
@@ -51,6 +52,10 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
     this.workInfoForm = new UntypedFormGroup({
       organizationName: new UntypedFormControl('', [Validators.required]),
       designation: new UntypedFormControl('', [Validators.required]),
+      // Optional, as the template shows them: they had been commented out here while their inputs
+      // stayed on the page, so they were unbound ("Cannot find control") and never saved.
+      location: new UntypedFormControl(''),
+      doj: new UntypedFormControl(''),
     })
     effect(() => {
       if (this.valueSvc.isMobile()) {
@@ -73,7 +78,6 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
         if (this.workLog) {
           this.getUserDetails()
         }
-        this.logger.log(this.workLog.edit)
       })()
     })
     this.workLog = sessionStorage.getItem('work') || null
@@ -86,8 +90,16 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
       this.workInfoForm.patchValue({
         organizationName: organisation.name,
         designation: organisation.designation,
+        location: organisation.location || '',
+        // Saved as dd-mm-yyyy (changeformat); the date picker needs a Date.
+        doj: organisation.doj ? getDateFromText(organisation.doj) : '',
       })
     }
+  }
+
+  /** Opened for editing: from the profile page's message ({ edit: true }) or a stored 'true'. */
+  private get isEditing(): boolean {
+    return this.workLog === 'true' || this.workLog?.edit === true
   }
 
   getUserDetails() {
@@ -98,7 +110,8 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
             this.logger.log(data.profileDetails.profileReq)
             this.userProfileData = data.profileDetails.profileReq
             this.userlang = data
-            if (this.workLog === 'true' || this.workLog.edit === true) {
+            // workLog is null when the page is opened directly; `.edit` on it threw here.
+            if (this.isEditing) {
               this.logger.log('true')
               this.updateForm()
             } else {
@@ -110,15 +123,27 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
               }
             })
           }
+          this.profileLoaded = true
+        },
+        () => {
+          this.profileLoaded = true
         })
+    } else {
+      this.profileLoaded = true
     }
   }
 
-  onSubmit(form: any) {
-    this.logger.log(form, form.value)
-    if (form.doj) {
-      form.doj = changeformat(new Date(`${form.doj}`))
+  /**
+   * Takes the form group: constructReq reads `form.value.<field>`. The template used to pass
+   * workInfoForm.value (a plain object, no `.value`), so every field fell back to the stored
+   * profile and Save re-sent the old values.
+   */
+  onSubmit(formGroup: UntypedFormGroup) {
+    const values = { ...formGroup.value }
+    if (values.doj) {
+      values.doj = changeformat(new Date(values.doj))
     }
+    const form = { value: values }
     // ✅ Use LanguageService instead of checking location.href
     const local = (this.configSvc.unMappedUser && this.configSvc.unMappedUser!.profileDetails && this.configSvc.unMappedUser!.profileDetails!.preferences && this.configSvc.unMappedUser!.profileDetails!.preferences!.language !== undefined) ? this.configSvc.unMappedUser.profileDetails.preferences.language : this.languageSvc.getCurrentLanguage() || 'en'
     if (this.configSvc.userProfile) {
@@ -153,7 +178,11 @@ export class WorkInfoEditComponent implements OnInit, OnDestroy {
         if (res) {
           this.workInfoForm.reset()
           this.openSnackbar(this.translate.instant("USER_UPDATE_SUCCESS"))
-          this.router.navigate(['/app/workinfo-list'])
+          // Back to the list inside the profile page, the way the education form does it. This used
+          // to navigate to /app/workinfo-list, a route that needs inputs only the profile page
+          // supplies, so a successful save left the learner on a blank page.
+          this.userProfileSvc._updateuser.next('true')
+          this.contentSvc.changeWork({ type: 'work', edit: 'save' })
         }
       })
   }

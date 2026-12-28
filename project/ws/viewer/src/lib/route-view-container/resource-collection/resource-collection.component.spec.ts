@@ -1,6 +1,5 @@
 jest.mock('@ws-widget/collection', () => ({
   NsContent: {},
-  NsDiscussionForum: {},
 }))
 jest.mock('@ws-widget/resolver', () => ({
   NsWidgetResolver: {},

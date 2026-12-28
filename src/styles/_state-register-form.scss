@@ -1,0 +1,315 @@
+// Shared look of the state self-registration pages (Bihar /bnrc/register, Uttar Pradesh
+// /uttarpradesh/register, Madhya Pradesh /madhyapradesh/register), matching the Meghalaya form:
+// a header bar, one 560px column, each form as a white card, 44px fields of one shape with dark
+// labels, and a primary pill Submit. Templates are unchanged apart from the OTP wrapper class.
+//
+// Use in a component stylesheet: `@use 'state-register-form'; @include state-register-form.page;`
+// (Emulated encapsulation keeps every rule on that page.)
+@mixin page {
+  :host {
+    display: block;
+    min-height: 100vh;
+    background: var(--theme-bg, #f8f9fb);
+    color: var(--theme-text, #101828);
+
+    // Material 21 field tokens. The stylesheets these replace set the Material 18 names
+    // (--mdc-outlined-text-field-*), which are no longer read, so dropdowns rendered 56-60px tall
+    // next to 38px text inputs.
+    --mat-form-field-container-height: 44px;
+    --mat-form-field-container-vertical-padding: 10px;
+    --mat-form-field-container-text-size: 16px;
+    --mat-form-field-outlined-container-shape: 8px;
+    --mat-form-field-outlined-outline-color: var(--theme-border, #d0d5dd);
+    --mat-form-field-outlined-hover-outline-color: var(--theme-text-soft, #98a2b3);
+    --mat-form-field-outlined-focus-outline-color: var(--theme-primary, #1c5d95);
+    --mat-form-field-outlined-focus-outline-width: 1px;
+    --mat-form-field-outlined-input-text-color: var(--theme-text, #101828);
+    --mat-select-trigger-text-size: 16px;
+    --mat-select-enabled-trigger-text-color: var(--theme-text, #101828);
+    --mat-select-placeholder-text-color: var(--theme-inactive, #8c98a8);
+    --mat-select-enabled-arrow-color: var(--theme-text, #101828);
+    --mat-select-focused-arrow-color: var(--theme-primary, #1c5d95);
+  }
+
+  // Header bar, as on the Meghalaya page.
+  nav.navbar {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: var(--ds-space-2, 8px) var(--ds-space-4, 16px);
+    background: var(--theme-surface, #fff);
+    box-shadow: var(--ds-elevation-1, 0 1px 3px rgba(16, 24, 40, 0.1));
+
+    .navbar-brand {
+      display: flex;
+      margin: 0;
+      padding: 0;
+    }
+
+    // The 125x65 box from the img's own attributes, as on the Meghalaya page.
+    img {
+      display: block;
+      width: 125px;
+      height: 65px;
+      object-fit: contain;
+    }
+  }
+
+  // One readable column at every width (it was 20-40% of the screen on desktop, with tiny text).
+  .content.bnrc-page-content {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px) var(--ds-space-16, 64px);
+    box-sizing: border-box;
+  }
+
+  .header-title {
+    margin: 0 0 var(--ds-space-2, 8px);
+    font-size: var(--ds-text-2xl, 24px);
+    font-weight: var(--ds-weight-regular, 400);
+    line-height: var(--ds-leading-tight, 1.25);
+    text-wrap: balance;
+  }
+
+  // "Note - Please fill up this form in English only" line under each title.
+  .header-title + p {
+    margin: 0 0 var(--ds-space-6, 24px);
+    font-size: var(--ds-text-sm, 14px);
+    line-height: 1.5;
+    color: var(--theme-text-soft, #5f6b7a);
+  }
+
+  // Each form is one card (the Meghalaya form groups fields the same way).
+  form {
+    display: flow-root;
+    margin-top: 0;
+    padding: var(--ds-space-4, 16px);
+    border: 1px solid var(--theme-border, #d0d5dd);
+    border-radius: var(--ds-radius-lg, 12px);
+    background: var(--theme-surface, #fff);
+  }
+
+  .mb-10 {
+    margin-bottom: var(--ds-space-8, 32px) !important;
+  }
+
+  label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: var(--ds-text-sm, 14px);
+    font-weight: var(--ds-weight-medium, 500);
+    line-height: 1.4;
+    color: var(--theme-text, #101828);
+  }
+
+  .red-icon {
+    color: var(--theme-danger, #d32f2f);
+  }
+
+  .form-group {
+    margin: 0 0 var(--ds-space-4, 16px);
+  }
+
+  .form-control {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: var(--ds-touch-target, 44px);
+    padding: 10px 12px;
+    border: 1px solid var(--theme-border, #d0d5dd);
+    border-radius: var(--ds-radius-md, 8px);
+    background: var(--theme-surface, #fff);
+    color: var(--theme-text, #101828);
+    font: inherit;
+    font-size: var(--ds-text-md, 16px);
+
+    &::placeholder {
+      color: var(--theme-inactive, #8c98a8);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--theme-primary, #1c5d95);
+      box-shadow: var(--ds-focus-ring);
+    }
+  }
+
+  mat-form-field.field-fullwidth {
+    display: block;
+    width: 100%;
+    margin: 0 0 var(--ds-space-4, 16px);
+  }
+
+  // Error messages sit outside the fields in these templates, so Material's reserved space for its
+  // own hint/error line is never used.
+  :host ::ng-deep .field-fullwidth {
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    .mat-mdc-text-field-wrapper {
+      background: var(--theme-surface, #fff);
+    }
+  }
+
+  mat-error {
+    display: block;
+    margin: calc(-1 * var(--ds-space-2, 8px)) 0 var(--ds-space-3, 12px);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--theme-danger, #d32f2f);
+  }
+
+  // Primary pill, centred under the card's fields (was 88px, floated right, grey when disabled).
+  .save-btn {
+    display: block;
+    float: none;
+    min-width: 160px;
+    width: auto;
+    height: auto;
+    min-height: var(--ds-touch-target, 44px);
+    margin: var(--ds-space-6, 24px) auto 0;
+    padding: 0 var(--ds-space-6, 24px);
+    border: none;
+    border-radius: var(--ds-radius-pill, 999px);
+    background: var(--theme-primary, #1c5d95);
+    // Primary is navy in light theme and light grey in dark; the surface colour reads on both.
+    color: var(--theme-surface, #fff);
+    font-size: var(--ds-text-md, 16px);
+    font-weight: var(--ds-weight-medium, 500);
+    line-height: 1.2;
+    cursor: pointer;
+
+    &:disabled,
+    &[disabled] {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--ds-focus-ring);
+    }
+  }
+
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  // Links inside the form (terms, help) in the accent colour, on this page only.
+  :host-context(.light-theme) a.blue,
+  :host-context(.light-theme) a[href^=http],
+  :host-context(.light-theme) a[href^=mailto],
+  :host-context(.light-theme) a[target=_blank] {
+    color: var(--theme-accent) !important;
+  }
+
+  // OTP step: the form's column and card, and the form's field and button sizes (the shared OTP card
+  // otherwise sizes itself at 30% of the page with a 295px input).
+  .state-otp {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px) var(--ds-space-16, 64px);
+    box-sizing: border-box;
+
+    ws-bnrc-login-otp {
+      display: block;
+    }
+
+    ::ng-deep {
+      .login-page-content {
+        max-width: none;
+        height: auto;
+        margin: 0;
+        padding: 0;
+      }
+
+      .login-card {
+        padding: var(--ds-space-6, 24px) var(--ds-space-4, 16px);
+        border: 1px solid var(--theme-border, #d0d5dd);
+        border-radius: var(--ds-radius-lg, 12px);
+        background: var(--theme-surface, #fff);
+        color: var(--theme-text, #101828);
+      }
+
+      .check-email-text {
+        margin-top: 0;
+        font-size: var(--ds-text-2xl, 24px);
+        line-height: var(--ds-leading-tight, 1.25);
+      }
+
+      .enter-code-text {
+        margin: var(--ds-space-1, 4px) 0 var(--ds-space-4, 16px);
+        font-size: var(--ds-text-md, 16px);
+        line-height: 1.4;
+        color: var(--theme-text-soft, #5f6b7a);
+      }
+
+      .input-content {
+        display: block;
+      }
+
+      .input-box {
+        width: 100%;
+        height: auto;
+        min-height: var(--ds-touch-target, 44px);
+        padding: 10px 12px;
+        border: 1px solid var(--theme-border, #d0d5dd);
+        border-radius: var(--ds-radius-md, 8px);
+        box-shadow: none;
+        font-size: var(--ds-text-md, 16px);
+
+        &:focus {
+          outline: none;
+          border-color: var(--theme-primary, #1c5d95);
+          box-shadow: var(--ds-focus-ring);
+        }
+      }
+
+      .activeLink {
+        font-size: var(--ds-text-sm, 14px);
+        line-height: 1.4;
+      }
+
+      .login-button {
+        width: 100%;
+        height: auto;
+        min-height: var(--ds-touch-target, 44px);
+        margin-top: var(--ds-space-2, 8px);
+        background: var(--theme-primary, #1c5d95);
+        color: var(--theme-surface, #fff);
+        font-weight: var(--ds-weight-medium, 500);
+      }
+    }
+  }
+
+  // Dropdown panels render in the overlay, outside this page. These are the rules the old
+  // stylesheets applied (they stay global, as before, so the panels keep their look).
+  ::ng-deep .mat-mdc-option.mdc-list-item--selected,
+  ::ng-deep .mat-mdc-option.mat-selected {
+    background-color: var(--theme-accent, #1c5d95) !important;
+    color: var(--theme-on-accent, #ffffff) !important;
+  }
+
+  ::ng-deep .mat-mdc-option {
+    font-weight: 400 !important;
+    font-size: 14px !important;
+    color: var(--theme-text, #101828) !important;
+    background-color: var(--theme-surface, #ffffff) !important;
+  }
+
+  :host-context(.dark-theme) ::ng-deep .field-fullwidth {
+    .mat-mdc-select-placeholder,
+    .mat-mdc-select-arrow {
+      color: var(--theme-inactive, #8fa4b8);
+    }
+  }
+
+  :host-context(.dark-theme) ::ng-deep .mat-mdc-select-panel {
+    background: var(--theme-surface, #17242d) !important;
+  }
+
+  :host-context(.dark-theme) ::ng-deep .mat-pseudo-checkbox {
+    --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--theme-on-accent, #08131b);
+  }
+}

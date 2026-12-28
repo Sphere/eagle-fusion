@@ -1,7 +1,6 @@
 import { PlayerStateService } from '../../player-state.service'
 import { Component, Input, OnInit, ElementRef, ViewChild } from '@angular/core'
-import { NsContent, NsDiscussionForum } from '@ws-widget/collection'
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent } from '@ws-widget/collection'
 import { ActivatedRoute } from '@angular/router'
 import { ValueService, ConfigurationsService } from '@ws-widget/utils'
 
@@ -27,9 +26,6 @@ export class PdfComponent implements OnInit {
     },
   }
   @Input() isPreviewMode = false
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   isTypeOfCollection = false
   isRestricted = false
   viewerDataServiceSubscription: any

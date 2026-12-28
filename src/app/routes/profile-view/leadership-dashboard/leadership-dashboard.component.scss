@@ -361,14 +361,8 @@
 .infinite-scroll-loader {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 32px 16px;
-  color: #999;
-  font-size: 13px;
-  gap: 12px;
 
-  /* Mobile view - reduce padding */
+  /* Phones load more from the list's own scroll handler; the sentinel stays out of the way there. */
   @media (max-width: 767px) {
     padding: 0 !important;
     display: none;

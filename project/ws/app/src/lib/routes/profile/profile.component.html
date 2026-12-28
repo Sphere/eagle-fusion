@@ -49,13 +49,6 @@
         <span *ngIf="showText || screenSizeIsLtMedium" class="padding-left-s">
           {{enabledTabs?.featureUsage?.displayName}}</span>
       </a>
-      <a mat-list-item *ngIf="enabledTabs?.settings?.enabled" routerLinkActive="mat-toolbar"
-        (click)="tabUpdate(enabledTabs?.settings?.displayName); screenSizeIsLtMedium ? sideNavBar.toggle() : null"
-        routerLink="/app/profile/settings" matTooltip="{{enabledTabs?.settings?.displayName}}">
-        <mat-icon>settings</mat-icon>
-        <span *ngIf="showText || screenSizeIsLtMedium" class="padding-left-s">
-          {{enabledTabs?.settings?.displayName}}</span>
-      </a>
     </mat-nav-list>
   </mat-sidenav> -->
 

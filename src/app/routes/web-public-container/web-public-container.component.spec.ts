@@ -1,3 +1,4 @@
+import { Injector, runInInjectionContext } from '@angular/core'
 import { Router } from '@angular/router'
 import { MatDialog } from '@angular/material/dialog'
 import { of, Subject, throwError } from 'rxjs'
@@ -104,8 +105,9 @@ const mockOrgService: Partial<OrgServiceService> = {
   getTopLiveSearchResults: jest.fn(),
 }
 
+// The component declares a signal input (enrolmentLoaded), which needs an injection context.
 function createComponent(): WebPublicComponent {
-  return new WebPublicComponent(
+  return runInInjectionContext(Injector.create({ providers: [] }), () => new WebPublicComponent(
     mockRouter as Router,
     mockDialog as MatDialog,
     mockOrgService as OrgServiceService,
@@ -116,7 +118,7 @@ function createComponent(): WebPublicComponent {
     mockValueSvc as ValueService,
     mockLogger as LoggerService,
     mockContentSvc as unknown as WidgetContentService,
-  )
+  ))
 }
 
 describe('WebPublicComponent', () => {
@@ -288,6 +290,69 @@ describe('WebPublicComponent', () => {
       component.isLoading.set(false)
       component.ngOnChanges({ isEkshamata: {} as any })
       expect(component.updateCourseData).not.toHaveBeenCalled()
+    })
+  })
+
+  // ─── showSkeleton ─────────────────────────────────────────────────────────
+
+  describe('showSkeleton', () => {
+    afterEach(() => jest.useRealTimers())
+
+    it('shows while loading and while no section has data yet', () => {
+      component.isLoading.set(true)
+      expect(component.showSkeleton()).toBe(true)
+      component.isLoading.set(false)
+      component.uiConfig.set([{ show: true, data: [] }])
+      expect(component.showSkeleton()).toBe(true)
+    })
+
+    it('hides once a section has data', () => {
+      component.isLoading.set(false)
+      component.uiConfig.set([{ show: true, data: [{ id: 1 }] }])
+      expect(component.showSkeleton()).toBe(false)
+    })
+
+    it('keeps the skeleton while the enrolment list loads, when the page has Continue Learning', () => {
+      ;(component as any).enrolmentLoaded = signal(false)
+      component.isLoading.set(false)
+      component.uiConfig.set([
+        { show: true, playlistConfigId: 'CONTINUE_LEARNING', data: [] },
+        { show: true, playlistConfigId: 'CNE_COURSE_PLAYLIST', data: [{ id: 1 }] },
+      ])
+      expect(component.showSkeleton()).toBe(true)
+      ;(component as any).enrolmentLoaded.set(true)
+      expect(component.showSkeleton()).toBe(false)
+    })
+
+    it('does not wait for enrolments when the page has no Continue Learning section', () => {
+      ;(component as any).enrolmentLoaded = signal(false)
+      component.isLoading.set(false)
+      component.uiConfig.set([{ show: true, playlistConfigId: 'CNE_COURSE_PLAYLIST', data: [{ id: 1 }] }])
+      expect(component.showSkeleton()).toBe(false)
+    })
+
+    it('stops waiting for enrolments after the skeleton time limit', () => {
+      jest.useFakeTimers()
+      component = createComponent()
+      ;(component as any).enrolmentLoaded = signal(false)
+      component.ngOnInit()
+      component.isLoading.set(false)
+      component.uiConfig.set([{ show: true, playlistConfigId: 'CONTINUE_LEARNING', data: [] }])
+      jest.advanceTimersByTime(WebPublicComponent.SKELETON_LIMIT_MS)
+      expect(component.showSkeleton()).toBe(false)
+    })
+
+    it('defaults to not waiting (pages that do not pass enrolmentLoaded)', () => {
+      expect(component.enrolmentLoaded()).toBe(true)
+    })
+
+    it('lets an empty-state message through 2s after loading ends', () => {
+      jest.useFakeTimers()
+      component.uiConfig.set([{ show: true, data: [], fallbackState: { label: 'No courses yet' } }])
+      ; (component as any).finishLoading()
+      expect(component.showSkeleton()).toBe(true)
+      jest.advanceTimersByTime(WebPublicComponent.SETTLE_MS)
+      expect(component.showSkeleton()).toBe(false)
     })
   })
 

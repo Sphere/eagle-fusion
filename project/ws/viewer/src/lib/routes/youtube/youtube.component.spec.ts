@@ -1,8 +1,5 @@
 jest.mock('@ws-widget/collection', () => ({
   WidgetContentService: class { },
-  NsDiscussionForum: {
-    EDiscussionType: { LEARNING: 'learning' },
-  },
   NsContent: {},
 }))
 jest.mock('@ws-widget/utils', () => ({
@@ -11,7 +8,6 @@ jest.mock('@ws-widget/utils', () => ({
 }))
 
 import { YoutubeComponent } from './youtube.component'
-import { NsDiscussionForum } from '@ws-widget/collection'
 import { Subject, of } from 'rxjs'
 
 describe('YoutubeComponent', () => {
@@ -78,7 +74,6 @@ describe('YoutubeComponent', () => {
       expect(component.widgetResolverYoutubeData?.widgetData.url).toBe(baseContent.artifactUrl)
       expect(component.widgetResolverYoutubeData?.widgetData.identifier).toBe('yt-1')
       expect(component.widgetResolverYoutubeData?.widgetData.isVideojs).toBe(false)
-      expect(component.discussionForumWidget).toBeTruthy()
       expect(component.isFetchingDataComplete).toBe(true)
     })
 
@@ -212,21 +207,4 @@ describe('YoutubeComponent', () => {
     })
   })
 
-  describe('formDiscussionForumWidget', () => {
-    it('builds discussion forum widget config from content', () => {
-      component.formDiscussionForumWidget(baseContent as any)
-      expect(component.discussionForumWidget).toEqual({
-        widgetData: {
-          description: 'desc',
-          id: 'yt-1',
-          name: NsDiscussionForum.EDiscussionType.LEARNING,
-          title: 'Youtube Video',
-          initialPostCount: 2,
-          isDisabled: component.forPreview,
-        },
-        widgetSubType: 'discussionForum',
-        widgetType: 'discussionForum',
-      })
-    })
-  })
 })

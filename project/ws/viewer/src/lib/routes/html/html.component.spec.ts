@@ -3,9 +3,6 @@ jest.mock('@ws-widget/collection', () => ({
     EMimeTypes: { HTML: 'application/x-html' },
     EContentTypes: { COURSE: 'Course' },
   },
-  NsDiscussionForum: {
-    EDiscussionType: { LEARNING: 'learning' },
-  },
   WidgetContentService: class { setS3Cookie = jest.fn() },
 }))
 jest.mock('@ws-widget/utils', () => ({
@@ -276,14 +273,6 @@ describe('HtmlComponent (routes/html)', () => {
       component.htmlData = null
       ;(component as any).fireRealTimeProgress()
       expect(component.realTimeProgressRequest.content_type).toBe('')
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds the discussion forum widget config from content', () => {
-      component.formDiscussionForumWidget(content)
-      expect(component.discussionForumWidget).toBeTruthy()
-      expect(component.discussionForumWidget!.widgetData.id).toBe('c1')
     })
   })
 

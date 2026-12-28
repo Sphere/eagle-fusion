@@ -36,7 +36,8 @@ export function getPortalHost(): string {
     return ''
   }
 
-  const actualHost = window.location.hostname
+  // `|| ''`: a stubbed window.location (as in specs) has no hostname; never throw from here.
+  const actualHost = window.location?.hostname || ''
 
   // Never let a query param change a deployed environment.
   if (!LOCAL_HOSTS.includes(actualHost)) {

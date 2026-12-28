@@ -3,7 +3,6 @@ import { Subscription } from 'rxjs'
 import {
   NsContent,
   IWidgetsPlayerMediaData,
-  NsDiscussionForum,
   WidgetContentService,
 } from '@ws-widget/collection'
 import { NsWidgetResolver } from '@ws-widget/resolver'
@@ -29,9 +28,6 @@ export class YoutubeComponent implements OnInit, OnDestroy {
   widgetResolverYoutubeData: NsWidgetResolver.IRenderConfigWithTypedData<
     IWidgetsPlayerMediaData
   > | null = null
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   isScreenSizeLtMedium = false
   fs: boolean | undefined
   batchId = this.activatedRoute.snapshot.queryParamMap.get('batchId')
@@ -51,11 +47,10 @@ export class YoutubeComponent implements OnInit, OnDestroy {
     this.routeDataSubscription = this.activatedRoute.data.subscribe(
       data => {
         void (async () => {
+          // New lesson: hide the previous one until this one is ready (see routes/video handleRouteData)
+          this.isFetchingDataComplete = false
           this.widgetResolverYoutubeData = null
           this.youtubeData = data.content.data
-          if (this.youtubeData) {
-            this.formDiscussionForumWidget(this.youtubeData)
-          }
 
           this.widgetResolverYoutubeData = this.initWidgetResolverYoutubeData()
           if (this.forPreview) {
@@ -150,21 +145,6 @@ export class YoutubeComponent implements OnInit, OnDestroy {
         identifier: '',
       },
       widgetHostClass: 'video-full',
-    }
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
     }
   }
 
