@@ -9,11 +9,6 @@
     <changefreq>daily</changefreq>
   </url>
   <url>
-    <loc>https://sphere.aastrika.org/public/about/</loc>
-    <priority>0.7</priority>
-    <changefreq>monthly</changefreq>
-  </url>
-  <url>
     <loc>https://sphere.aastrika.org/public/cne-courses/</loc>
     <priority>0.9</priority>
     <changefreq>weekly</changefreq>
@@ -52,11 +47,6 @@
     <priority>0.8</priority>
     <changefreq>monthly</changefreq>
     <lastmod>2026-05-01</lastmod>
-  </url>
-  <url>
-    <loc>https://sphere.aastrika.org/public/contact</loc>
-    <priority>0.6</priority>
-    <changefreq>monthly</changefreq>
   </url>
   <url>
     <loc>https://sphere.aastrika.org/public/faq/general/</loc>
