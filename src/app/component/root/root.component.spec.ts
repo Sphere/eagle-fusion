@@ -819,9 +819,9 @@ describe('RootComponent', () => {
       expect(component.isNavBarRequired).toBe(false)
     })
 
-    it('sets isNavBarRequired false for /public/register (NavigationStart)', () => {
+    it('sets isNavBarRequired false for /certs (NavigationStart)', () => {
       component.handleRouterSubscription()
-      routerEvents$.next(new NavigationStart(1, '/public/register'))
+      routerEvents$.next(new NavigationStart(1, '/app/certs/abc'))
       expect(component.isNavBarRequired).toBe(false)
     })
 

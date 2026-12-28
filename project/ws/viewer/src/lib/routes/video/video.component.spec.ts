@@ -3,7 +3,6 @@ jest.mock('@ws/author', () => ({
 }))
 jest.mock('@ws-widget/collection', () => ({
   NsContent: {},
-  NsDiscussionForum: { EDiscussionType: { LEARNING: 'learning' } },
 }))
 jest.mock('@ws-widget/resolver', () => ({
   NsWidgetResolver: {},
@@ -145,7 +144,6 @@ describe('VideoComponent (routes)', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(component.videoData).toBeTruthy()
-    expect(component.discussionForumWidget!.widgetData.id).toBe('vid-1')
     expect(component.isFetchingDataComplete).toBe(true)
     expect(mockCdr.detectChanges).toHaveBeenCalled()
   })
@@ -273,12 +271,6 @@ describe('VideoComponent (routes)', () => {
     mockPlatform.ANDROID = false
     const result = component.initWidgetResolverVideoData({ mimeType: 'video/mp4' } as any)
     expect(result.widgetData.isVideojs).toBe(false)
-  })
-
-  it('formDiscussionForumWidget should build widget data from content', () => {
-    component.formDiscussionForumWidget({ description: 'd', identifier: 'id1', name: 'n1' } as any)
-    expect(component.discussionForumWidget!.widgetData.description).toBe('d')
-    expect(component.discussionForumWidget!.widgetData.id).toBe('id1')
   })
 
   it('fetchContinueLearning should resolve true even on error', async () => {

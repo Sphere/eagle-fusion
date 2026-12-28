@@ -10,11 +10,6 @@ jest.mock('./lib/btn-page-back/btn-page-back.module', () => ({}))
 jest.mock('./lib/btn-profile/btn-profile.module', () => ({}))
 jest.mock('./lib/card-content/card-content.module', () => ({}))
 jest.mock('./lib/content-strip-multiple/content-strip-multiple.module', () => ({}))
-jest.mock('./lib/discussion-forum/actionBtn/btn-social-like/btn-social-like.module', () => ({}))
-jest.mock('./lib/discussion-forum/actionBtn/btn-social-vote/btn-social-vote.module', () => ({}))
-jest.mock('./lib/discussion-forum/dialog/dialog-social-activity-user/dialog-social-activity-user.module', () => ({}))
-jest.mock('./lib/discussion-forum/dialog/dialog-social-delete-post/dialog-social-delete-post.module', () => ({}))
-jest.mock('./lib/discussion-forum/discussion-forum.module', () => ({}))
 jest.mock('./lib/error-resolver/error-resolver.module', () => ({}))
 jest.mock('./lib/grid-layout/grid-layout.module', () => ({}))
 jest.mock('./lib/page/page.module', () => ({}))
@@ -55,13 +50,5 @@ describe('public-api', () => {
 
   it('should export PageComponent', () => {
     expect(PublicApi.PageComponent).toBeDefined()
-  })
-
-  it('should export DialogSocialActivityUserComponent', () => {
-    expect(PublicApi.DialogSocialActivityUserComponent).toBeDefined()
-  })
-
-  it('should export DialogSocialDeletePostComponent', () => {
-    expect(PublicApi.DialogSocialDeletePostComponent).toBeDefined()
   })
 })

@@ -5,7 +5,6 @@ class BtnPageBackComponent { }
 class BtnProfileComponent { }
 class CardContentComponent { }
 class ContentStripMultipleComponent { }
-class DiscussionForumComponent { }
 class ErrorResolverComponent { }
 class GridLayoutComponent { }
 class PageComponent { }
@@ -29,8 +28,6 @@ jest.mock('./card-content/card-content.component', () => ({ CardContentComponent
 jest.mock('./card-content/card-content.module', () => ({ CardContentModule: class { } }))
 jest.mock('./content-strip-multiple/content-strip-multiple.component', () => ({ ContentStripMultipleComponent }))
 jest.mock('./content-strip-multiple/content-strip-multiple.module', () => ({ ContentStripMultipleModule: class { } }))
-jest.mock('./discussion-forum/components/discussion-forum/discussion-forum.component', () => ({ DiscussionForumComponent }))
-jest.mock('./discussion-forum/discussion-forum.module', () => ({ DiscussionForumModule: class { } }))
 jest.mock('./error-resolver/error-resolver.component', () => ({ ErrorResolverComponent }))
 jest.mock('./error-resolver/error-resolver.module', () => ({ ErrorResolverModule: class { } }))
 jest.mock('./grid-layout/grid-layout.component', () => ({ GridLayoutComponent }))
@@ -70,13 +67,6 @@ describe('registration.config', () => {
   it('should include an entry for the content share button', () => {
     const found = WIDGET_REGISTRATION_CONFIG.some(
       entry => entry.component === BtnContentShareComponent,
-    )
-    expect(found).toBe(true)
-  })
-
-  it('should include an entry for the discussion forum widget', () => {
-    const found = WIDGET_REGISTRATION_CONFIG.some(
-      entry => entry.component === DiscussionForumComponent,
     )
     expect(found).toBe(true)
   })

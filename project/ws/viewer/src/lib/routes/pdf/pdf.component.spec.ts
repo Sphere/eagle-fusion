@@ -2,9 +2,6 @@ jest.mock('@ws-widget/collection', () => ({
   NsContent: {
     EMimeTypes: { PDF: 'application/pdf' },
   },
-  NsDiscussionForum: {
-    EDiscussionType: { LEARNING: 'learning' },
-  },
   WidgetContentService: class { setS3Cookie = jest.fn(); fetchContentHistoryV2 = jest.fn() },
 }))
 jest.mock('@ws-widget/utils', () => ({
@@ -111,13 +108,6 @@ describe('PdfComponent (routes/pdf)', () => {
       expect(component.pdfData).toBeTruthy()
       expect(component.widgetResolverPdfData.widgetData.disableTelemetry).toBe(true)
       expect(component.isFetchingDataComplete).toBe(true)
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds discussion forum widget data', () => {
-      component.formDiscussionForumWidget(content)
-      expect(component.discussionForumWidget!.widgetData.id).toBe('pdf1')
     })
   })
 

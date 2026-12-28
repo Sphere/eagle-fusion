@@ -39,10 +39,6 @@ export const ROOT_WIDGET_CONFIG = {
     _type: 'channelHub',
     channelHub: 'channelHub',
   },
-  discussionForum: {
-    _type: 'discussionForum',
-    discussionForum: 'discussionForum',
-  },
   graph: {
     _type: 'graph',
     graphGeneral: 'graphGeneral',

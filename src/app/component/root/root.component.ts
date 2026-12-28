@@ -747,7 +747,6 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
       event.url.includes('preview') ||
       event.url.includes('embed') ||
       event.url.includes('/certs') ||
-      event.url.includes('/public/register') ||
       isStateRegistrationUrl(event.url)
     ) {
       this.isNavBarRequired = false

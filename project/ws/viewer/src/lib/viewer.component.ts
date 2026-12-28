@@ -1,6 +1,6 @@
 import { AfterViewChecked, ChangeDetectorRef, Component, effect, OnDestroy, OnInit } from '@angular/core'
 import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router'
-import { NsContent, WidgetContentService, NsDiscussionForum } from '@ws-widget/collection'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import { NsWidgetResolver } from '@ws-widget/resolver'
 import { ValueService, ConfigurationsService } from '@ws-widget/utils'
 import { Subscription } from 'rxjs'
@@ -58,9 +58,6 @@ export class ViewerComponent implements OnInit, OnDestroy, AfterViewChecked {
   private resourceChangeSubscription: Subscription | null = null
   tocConfig: ITocConfig | null = null
   contentTypes = NsContent.EContentTypes
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   private viewerDataSubscription: Subscription | null = null
   htmlData: NsContent.IContent | null = null
   currentLicense: ILicenseConfig[] | null = null
@@ -203,9 +200,6 @@ export class ViewerComponent implements OnInit, OnDestroy, AfterViewChecked {
       .subscribe((data: NsContent.IContent) => {
         this.htmlData = data
         this.formDiscussionForumWidget(this.htmlData)
-        if (this.discussionForumWidget) {
-          this.discussionForumWidget.widgetData.isDisabled = true
-        }
       })
   }
 

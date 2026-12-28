@@ -24,7 +24,6 @@ import { PublicLicenseComponent } from '../public-license/public-license.compone
 import { KeycloakCallbackComponent } from '../keycloak-callback/keycloak-callback.component'
 import { WebHomeComponent } from '../../../routes/web-home/web-home.component'
 import { WebEkshamataPublicComponent } from '../../web-ekshamata-public-container/web-ekshamata-public-container.component'
-import { RegisterComponent } from '../../register/register.component'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { NotificationsComponent } from '../../notification/notification.component'
 import { SelfAssessmentComponent } from '../../self-assessment/self-assessment.component'
@@ -49,7 +48,6 @@ import { MatMenuModule } from '@angular/material/menu'
     PublicLicenseComponent,
     KeycloakCallbackComponent,
     WebHomeComponent,
-    RegisterComponent,
     NotificationsComponent,
     SelfAssessmentComponent,
     MobileLoginComponent,
@@ -94,7 +92,6 @@ import { MatMenuModule } from '@angular/material/menu'
     PublicLicenseComponent,
     KeycloakCallbackComponent,
     WebHomeComponent,
-    RegisterComponent,
     NotificationsComponent,
     SelfAssessmentComponent,
     MobileLoginComponent,

@@ -1,6 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core'
-import { NsContent, NsDiscussionForum } from '@ws-widget/collection'
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent } from '@ws-widget/collection'
 import { ActivatedRoute } from '@angular/router'
 import { ConfigurationsService } from '../../../../../../../library/ws-widget/utils/src/public-api'
 import { PlayerStateService } from '../../player-state.service'
@@ -17,9 +16,6 @@ export class ResourceCollectionComponent implements OnInit {
   @Input() forPreview = false
   @Input() resourceCollectionData: NsContent.IContent | null = null
   @Input() resourceCollectionManifest: any
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   @Input() isPreviewMode = false
   isTypeOfCollection = false
   collectionId: string | null = null

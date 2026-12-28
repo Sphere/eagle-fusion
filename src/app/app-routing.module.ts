@@ -15,16 +15,13 @@ import { PublicBlogListComponent } from './routes/public/public-blog/public-blog
 import { PublicCneComponent } from './routes/public/public-cne/public-cne.component'
 import { PublicBlogArticleComponent } from './routes/public/public-blog/public-blog-article.component'
 import { TncComponent } from './routes/tnc/tnc.component'
-import { RegisterComponent } from './routes/register/register.component'
 import { ForgotPasswordComponent } from './routes/forgot-password/forgot-password.component'
 import { TncAppResolverService } from './services/tnc-app-resolver.service'
 import { TncPublicResolverService } from './services/tnc-public-resolver.service'
-import { AppTocResolverService } from '@ws/app/src/lib/routes/app-toc/resolvers/app-toc-resolver.service'
 import { OrgComponent } from '../../project/ws/app/src/lib/routes/org/components/org/org.component'
 import { MobileLoginComponent as loginComponent } from './routes/mobile-login/mobile-login.component'
 import { LoginOtpComponent } from './routes/login-otp/login-otp.component'
 
-import { BnrcLoginOtpComponent } from './routes/bnrc-login-otp/bnrc-login-otp.component'
 import { CreateAccountComponent } from './routes/create-account/create-account.component'
 import { BnrcRegisterComponent } from './routes/bnrc-component/bnrc-register.component'
 import { UpsmfRegisterComponent } from './routes/upsmf-component/upsmf-register.component'
@@ -33,8 +30,6 @@ import { YourLocationComponent as AboutYou } from './routes/your-location/your-l
 import { NewTncComponent } from './routes/new-tnc/new-tnc.component'
 import { GoogleCallbackComponent } from './routes/google-callback/google-callback.component'
 import { MobileProfileDashboardComponent } from './routes/profile-view/mobile-profile-dashboard/mobile-profile-dashboard.component'
-import { EducationEditComponent } from './routes/profile-view/education-edit/education-edit.component'
-import { WorkInfoEditComponent } from './routes/profile-view/work-info-edit/work-info-edit.component'
 import { PersonalDetailEditComponent } from './routes/profile-view/personal-detail-edit/personal-detail-edit.component'
 import { KeycloakCallbackComponent } from './routes/public/keycloak-callback/keycloak-callback.component'
 import { SashaktCallbackComponent } from './sashakt-callback/sashakt-callback.component'
@@ -182,16 +177,8 @@ const routes: Routes = [
     redirectTo: 'app/profile-view',
   },
   {
-    path: 'app/education-edit',
-    component: EducationEditComponent,
-  },
-  {
     path: 'app/email-otp',
     component: LoginOtpComponent,
-  },
-  {
-    path: 'app/bnrc-email-otp',
-    component: BnrcLoginOtpComponent,
   },
   {
     path: 'app/login',
@@ -265,11 +252,6 @@ const routes: Routes = [
     canActivate: [GeneralGuard, EmptyRouteGuard],
   },
   {
-    path: 'app/user-profile',
-    loadChildren: () =>
-      import('./routes/route-user-profile-app.module').then(u => u.RouteUserProfileAppModule),
-  },
-  {
     path: 'app/user/self-assessment',
     component: SelfAssessmentComponent,
     canActivate: [SelfAssessmentGuard, EmptyRouteGuard],
@@ -290,10 +272,6 @@ const routes: Routes = [
     component: NotificationsComponent,
     canActivate: [GeneralGuard, EmptyRouteGuard],
     data: { animation: 'notification' },
-  },
-  {
-    path: 'app/workinfo-edit',
-    component: WorkInfoEditComponent,
   },
   {
     // WorkInfoListComponent only works inside the profile page, which passes its config in. Opened on its own
@@ -366,13 +344,6 @@ const routes: Routes = [
     },
   },
   {
-    path: 'error-somethings-wrong',
-    component: ErrorResolverComponent,
-    data: {
-      errorType: 'somethingsWrong',
-    },
-  },
-  {
     path: 'externalRedirect',
     canActivate: [ExternalUrlResolverService],
     component: ErrorResolverComponent,
@@ -438,20 +409,6 @@ const routes: Routes = [
     pathMatch: 'full',
   },
   {
-    path: 'page/toc/:id',
-    data: {
-      pageType: 'page',
-      pageKey: 'toc',
-    },
-    resolve: {
-      pageData: PageResolve,
-      content: AppTocResolverService,
-    },
-    runGuardsAndResolvers: 'paramsChange',
-    component: PageComponent,
-    canActivate: [GeneralGuard, EmptyRouteGuard],
-  },
-  {
     path: 'page/:id',
     component: PageComponent,
     data: {
@@ -465,20 +422,6 @@ const routes: Routes = [
   },
   // Keycloak's forgot-password action token redirects here (redirect URI is set server-side)
   { path: 'password-reset-success', redirectTo: 'public/home', pathMatch: 'full' },
-  {
-    path: 'public/about',
-    loadChildren: () => import('./routes/public/public-about/public-about.module').then(u => u.PublicAboutModule),
-    data: {
-      title: 'About Us - Aastrika Sphere',
-      seoDescription: 'Learn about Aastrika Sphere — a digital platform enabling health system strengthening and capacity building for healthcare professionals across India.',
-      pageType: 'feature',
-      pageKey: 'about',
-      isPublic: true,
-    },
-    resolve: {
-      pageData: PageResolve,
-    },
-  },
   {
     path: 'public/blog',
     component: PublicBlogListComponent,
@@ -511,10 +454,6 @@ const routes: Routes = [
     resolve: {
       tnc: TncPublicResolverService,
     },
-  },
-  {
-    path: 'public/register',
-    component: RegisterComponent,
   },
   {
     path: 'public/forgot-password',

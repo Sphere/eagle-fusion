@@ -55,7 +55,7 @@ import {
   LoggerService,
   LogoutModule,
 } from '@ws-widget/utils'
-// Deep import: the @ws/app barrel also re-exports the TOC, profile and user-profile modules,
+// Deep import: the @ws/app barrel also re-exports the TOC and profile modules,
 // which pulled them (and the discussion package) into the initial bundle.
 import { SearchModule } from '@ws/app/src/lib/routes/search/search.module'
 import { KeycloakAngularModule } from 'keycloak-angular'
