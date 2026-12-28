@@ -39,8 +39,6 @@ const COURSE_FILTERS = { primaryCategory: ['Course'], contentType: ['Course'], s
 
 const STATIC_ROUTES = [
   '/public/home',
-  '/public/about',
-  '/public/contact',
   '/public/cne-courses',
   '/public/blog',
   '/public/blog/how-to-earn-cne-points-online',
@@ -318,7 +316,6 @@ async function fetchAllCourses() {
 function buildSitemap(courses) {
   const staticUrls = [
     { loc: '/public/home', priority: '1.0', changefreq: 'daily' },
-    { loc: '/public/about', priority: '0.7', changefreq: 'monthly' },
     { loc: '/public/cne-courses', priority: '0.9', changefreq: 'weekly' },
     { loc: '/public/blog', priority: '0.8', changefreq: 'weekly' },
     { loc: '/public/blog/how-to-earn-cne-points-online', priority: '0.8', changefreq: 'monthly', lastmod: '2026-05-01' },
@@ -326,7 +323,6 @@ function buildSitemap(courses) {
     { loc: '/public/blog/free-courses-for-anm-gnm-staff-nurses', priority: '0.8', changefreq: 'monthly', lastmod: '2026-05-01' },
     { loc: '/public/blog/what-is-amtsl-guide-for-healthcare-workers', priority: '0.8', changefreq: 'monthly', lastmod: '2026-05-01' },
     { loc: '/public/blog/maternal-health-training-online-india', priority: '0.8', changefreq: 'monthly', lastmod: '2026-05-01' },
-    { loc: '/public/contact', priority: '0.6', changefreq: 'monthly' },
     { loc: '/public/faq/general', priority: '0.6', changefreq: 'monthly' },
     { loc: '/public/tnc', priority: '0.3', changefreq: 'yearly' },
   ]
