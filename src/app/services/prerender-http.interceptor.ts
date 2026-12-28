@@ -14,6 +14,7 @@ const prerenderCache = new Map<string, Observable<HttpEvent<any>>>()
 
 const PRERENDER_BASE = 'https://sphere.aastrika.org'
 const PUBLIC_API_PREFIX = '/apis/public/v8'
+const PUBLIC_TELEMETRY_PATH = `${PUBLIC_API_PREFIX}/publicTelemetry`
 
 /**
  * During prerender there is no HTTP server to resolve relative URLs.
@@ -32,6 +33,12 @@ export class PrerenderHttpInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     if (this.isBrowser) {
       return next.handle(req)
+    }
+    if (req.url.startsWith(PUBLIC_TELEMETRY_PATH)) {
+      // The build is not a visitor: sending telemetry from here recorded a "page-loaded"
+      // impression in prod analytics for every prerendered page on every build (~600 per build),
+      // and each one was a network round trip the page then waited for.
+      return of(new HttpResponse({ status: 200, body: null, url: req.url }))
     }
     if (req.url.startsWith(PUBLIC_API_PREFIX)) {
       // These are real network calls to PRERENDER_BASE, and the same handful of URLs

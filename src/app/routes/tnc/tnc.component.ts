@@ -12,6 +12,7 @@ import {
   LoggerService,
 } from '@ws-widget/utils'
 import { SignupService } from '../signup/signup.service'
+import { isEkshamataPortal } from '../../constants/portal'
 @Component({
   standalone: false,
   selector: 'ws-tnc',
@@ -21,6 +22,8 @@ import { SignupService } from '../signup/signup.service'
 })
 export class TncComponent implements OnInit, OnDestroy {
   tncData: NsTnc.ITnc | null = null
+  /** Ekshamata shows the Aastrika Foundation logo in this header; it was always the Sphere logo. */
+  readonly isEkshamata = isEkshamataPortal()
   routeSubscription: Subscription | null = null
   result: any
   tncFlag = false

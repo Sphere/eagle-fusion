@@ -193,6 +193,7 @@ export const API_END_POINTS = {
   upsmfSendOtpRegistration: `${PUBLIC_SLAG_V8}/upsmfUserCreation/otp/sendOtp`,
   upsmfReSendOtpRegistration: `${PUBLIC_SLAG_V8}/upsmfUserCreation/otp/resendOtp`,
   upsmfValidateOtpRegistration: `${PUBLIC_SLAG_V8}/upsmfUserCreation/otp/validateOtp`,
+  upsmfEhrmsLookup: `${PUBLIC_SLAG_V8}/upsmfUserCreation/ehrms/lookup`,
   mpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/createUser`,
   mpSendOtpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/otp/sendOtp`,
   mpReSendOtpRegistration: `${PUBLIC_SLAG_V8}/mpNHMUserCreation/otp/resendOtp`,

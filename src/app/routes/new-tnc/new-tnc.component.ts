@@ -21,6 +21,7 @@ import { MatDialog } from '@angular/material/dialog'
 import { CreateAccountDialogComponent } from '../create-account-modal/create-account-dialog.component'
 import { constructReq } from '../profile-view/request-util'
 import { API_END_POINTS } from '../../constants/apiConstants'
+import { isEkshamataPortal } from '../../constants/portal'
 
 @Component({
   standalone: false,
@@ -30,6 +31,8 @@ import { API_END_POINTS } from '../../constants/apiConstants'
 
 })
 export class NewTncComponent implements OnInit, OnDestroy {
+  /** Ekshamata shows the Aastrika Foundation logo in the mobile header; it was always the Sphere logo. */
+  readonly isEkshamata = isEkshamataPortal()
   tncData: NsTnc.ITnc | null = null
   routeSubscription: Subscription | null = null
   isAcceptInProgress = false

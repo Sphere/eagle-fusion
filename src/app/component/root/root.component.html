@@ -9,6 +9,9 @@
   <!-- before login -->
   <ws-app-public-nav-bar *ngIf="showNavigation && !hideHeaderFooter && !isLoggedIn && orgDetails"
     [orgConfig]="orgDetails"></ws-app-public-nav-bar>
+  <!-- Holds the public header's 80px while its config loads, so the page does not shift down when it appears -->
+  <div class="public-nav-placeholder" aria-hidden="true"
+    *ngIf="showNavigation && !hideHeaderFooter && !isLoggedIn && !orgDetails"></div>
   <!-- Logged-In header -->
   <ws-app-nav-bar class="top-nav-bar" *ngIf="isNavBarRequired && showNavbar && !hideHeaderFooter"
     [mode]="'top'"></ws-app-nav-bar>
@@ -17,14 +20,17 @@
   <main class="height-adjust" [ngClass]="{
     'height-on-bottom custom-scroll': isXSmall$ && showNavbar,
       'height-adjust-setup': isSetupPage,
-      'height-on-top': !isXSmall$ && showNavbar && isNavBarRequired
+      'height-on-top': !isXSmall$ && showNavbar && isNavBarRequired,
+      'reserve-viewport': !isHomePage
     }">
     <ws-dashboard class="mb-6" *ngIf="isLoggedIn && isHomePage && bodyConfig" [configData]="bodyConfig"></ws-dashboard>
     <!-- Featured Section-->
     <section *ngIf="isHomePage && isLoggedIn && bodyConfig">
-      <ws-web-public-container [userEnrollCourse]="userEnrollCourse()"
+      <ws-web-public-container [userEnrollCourse]="userEnrollCourse()" [enrolmentLoaded]="enrolmentLoaded()"
         [configData]="bodyConfig"></ws-web-public-container>
     </section>
+    <!-- Until the first route has rendered, the startup skeleton from index.html covers the page in
+         the shape of the page being opened (removed by dismissBootSkeleton). -->
     <!-- Always render router-outlet for better content loading -->
     <router-outlet *ngIf="appOnline"></router-outlet>
     <div *ngIf="!appOnline" style="text-align: center;">
@@ -51,7 +57,7 @@
   <!-- Desktop Footer -->
   <ws-app-footer class="app-footer" [ngStyle]="{ 'padding-bottom: 56px': !isSetupPage}"
     [ngClass]="{'hide-in-mobile': isLoggedIn && isXSmall$}"
-    *ngIf="showNavbar && !hideHeaderFooter && !hideFooter && showNavigation && footerConfig" [config]="footerConfig">
+    *ngIf="firstNavigationSettled && showNavbar && !hideHeaderFooter && !hideFooter && showNavigation && footerConfig" [config]="footerConfig">
   </ws-app-footer>
 
   <!-- bottom nav bar for mobile -->
@@ -68,13 +74,18 @@
   </mat-progress-bar>
   <ws-app-nav-bar class="top-nav-bar" *ngIf="isNavBarRequired&&isLoggedIn && !showProgramDet()" [hidden]="!showNavbar"
     [mode]="'top'"></ws-app-nav-bar>
-  <router-outlet *ngIf="appOnline"></router-outlet>
+  <!-- One router-outlet only (inside .height-adjust below): a second one rendered pages twice when this block
+       appeared after navigation had finished. -->
   <div class="height-adjust" [ngClass]="{'height-on-bottom custom-scroll':isXSmall$ && showNavbar,'height-adjust-setup' : isSetupPage,
         'height-on-top':!isXSmall$ && showNavbar && isNavBarRequired && !showProgramDet()}">
     <ws-dashboard [isEkshamata]="isEkshamata" class="mb-6"
       *ngIf="isLoggedIn && isHomePage && bodyConfig && !showProgramDet()" [configData]=" bodyConfig"
       [programConfig]="programConfig" [userEnrolledCourse]="userEnrollCourse()"></ws-dashboard>
-    <router-outlet *ngIf="appOnline"></router-outlet>
+    <!-- Same rule as the Sphere layout: away from home the page keeps a screen of height, so the
+         footer below it is not drawn under the header and then pushed down as the page loads. -->
+    <div class="route-host" [class.reserve-viewport]="!isHomePage">
+      <router-outlet *ngIf="appOnline"></router-outlet>
+    </div>
     <div *ngIf="!appOnline" style="text-align: center;">
       <h3 class="mt-15">{{"You're offline. Check your internet connection" | translate }}</h3>
     </div>
@@ -96,7 +107,7 @@
     <!-- Desktop Footer -->
     <ws-app-footer [isEkshamata]="isEkshamata" class="app-footer hide-in-mobile"
       [ngStyle]="{ 'padding-bottom: 56px': !isSetupPage}"
-      *ngIf="showNavbar && isLoggedIn && !hideHeaderFooter && footerConfig" [config]="footerConfig">
+      *ngIf="firstNavigationSettled && showNavbar && isLoggedIn && !hideHeaderFooter && footerConfig" [config]="footerConfig">
     </ws-app-footer>
     <ng-container>
       <ws-app-nav-bar class="bottom-nav-bar" *ngIf="isXSmall$ && !hideHeaderFooter && !showProgramDet()"

@@ -69,9 +69,17 @@
       </div>
     </ng-container>
 
-    <div class="infinite-scroll-loader" *ngIf="!infiniteDisabled && !loading" #scrollTrigger>
-      <mat-spinner diameter="30"></mat-spinner>
-      <span>Loading more users...</span>
+    <!-- Scroll sentinel: two rows in the list's own shape, so the next page fills in where they are. -->
+    <div class="infinite-scroll-loader" *ngIf="!infiniteDisabled && !loading" #scrollTrigger aria-busy="true">
+      @for (row of [0, 1]; track row) {
+      <div class="list-item" aria-hidden="true">
+        <div class="list-row">
+          <ngx-skeleton-loader animated class="skeleton-list-rank"></ngx-skeleton-loader>
+          <ngx-skeleton-loader animated class="skeleton-list-name"></ngx-skeleton-loader>
+          <ngx-skeleton-loader animated class="skeleton-list-points"></ngx-skeleton-loader>
+        </div>
+      </div>
+      }
     </div>
   </div>
 </div>

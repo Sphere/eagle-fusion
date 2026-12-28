@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { RouterModule } from '@angular/router'
+import { TranslateModule } from '@ngx-translate/core'
 
 import { ErrorResolverComponent } from './error-resolver.component'
 import { ErrorAccessForbiddenComponent } from './components/error-access-forbidden/error-access-forbidden.component'
@@ -26,6 +27,6 @@ import { MatButtonModule } from '@angular/material/button'
         ErrorServiceUnavailableComponent,
         ErrorSomethingWrongComponent,
     ],
-    imports: [CommonModule, MatButtonModule, RouterModule],
+    imports: [CommonModule, MatButtonModule, RouterModule, TranslateModule],
 })
 export class ErrorResolverModule { }

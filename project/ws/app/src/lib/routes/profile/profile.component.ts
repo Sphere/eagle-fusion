@@ -47,8 +47,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
       this.tabName = this.enabledTabs.collaborators.displayName
     } else if (tab === 'feature-usage') {
       this.tabName = this.enabledTabs.featureUsage.displayName
-    } else if (tab === 'settings') {
-      this.tabName = this.enabledTabs.settings.displayName
     }
     this.defaultSideNavBarOpenedSubscription = this.isLtMedium$.subscribe((isLtMedium: boolean) => {
       this.screenSizeIsLtMedium = isLtMedium

@@ -364,3 +364,44 @@ describe('BnrcLoginOtpComponent', () => {
     })
   })
 })
+
+describe('BnrcLoginOtpComponent e-HRMS OTP (UP Government ANM)', () => {
+  const build = (url: string, value: any) => {
+    const svc = {
+      upsmfValidateOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+      upsmfResendOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+      bnrcValidateOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+      bnrcResendOtp: jest.fn().mockReturnValue({ subscribe: jest.fn() }),
+    }
+    const comp = new BnrcLoginOtpComponent({ url } as any, new FormBuilder(), { open: jest.fn() } as any, svc as any,
+      { log: jest.fn() } as any, { detectChanges: jest.fn() } as any)
+    comp.loginData = { value }
+    comp.loginOtpForm.setValue({ code: '1234' })
+    return { comp, svc }
+  }
+  const governmentAnm = { phone: '******3210', role: 'ANM-UP', roleForInService: 'Government', hrmsId: '1234567' }
+
+  it('validates the OTP with the e-HRMS code', () => {
+    const { comp, svc } = build('/uttarpradesh/register', governmentAnm)
+    comp.loginVerifyOtp()
+    expect(svc.upsmfValidateOtp).toHaveBeenCalledWith({ phone: '******3210', otp: '1234', hrmsId: '1234567' })
+  })
+
+  it('resends the OTP with the e-HRMS code', () => {
+    const { comp, svc } = build('/uttarpradesh/register', governmentAnm)
+    comp.resendOTP()
+    expect(svc.upsmfResendOtp).toHaveBeenCalledWith({ phone: '******3210', hrmsId: '1234567' })
+  })
+
+  it('sends no e-HRMS code for a UP student, faculty or Medical Officer', () => {
+    const { comp, svc } = build('/uttarpradesh/register', { phone: '9876543210', role: 'Medical Officer-UP', hrmsId: '7654321' })
+    comp.loginVerifyOtp()
+    expect(svc.upsmfValidateOtp).toHaveBeenCalledWith({ phone: '9876543210', otp: '1234' })
+  })
+
+  it('sends no e-HRMS code outside the UP registration', () => {
+    const { comp, svc } = build('/bnrc/register', governmentAnm)
+    comp.resendOTP()
+    expect(svc.bnrcResendOtp).toHaveBeenCalledWith({ phone: '******3210' })
+  })
+})

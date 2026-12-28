@@ -25,18 +25,6 @@ const routes: Routes = [
     },
   },
   {
-    path: 'learningBoard',
-    component: LearningComponent,
-    data: {
-      pageType: 'feature',
-      pageKey: 'search',
-      pageroute: 'learningBoard',
-    },
-    resolve: {
-      pageData: PageResolve,
-    },
-  },
-  {
     path: 'topCourse',
     component: ViewAllComponent,
     data: {
@@ -46,18 +34,6 @@ const routes: Routes = [
     resolve: {
       pageData: PageResolve,
       content: PageResolve,
-    },
-  },
-  {
-    path: 'learningJourneys',
-    component: LearningComponent,
-    data: {
-      pageType: 'feature',
-      pageKey: 'search',
-      pageroute: 'learningJourneys',
-    },
-    resolve: {
-      pageData: PageResolve,
     },
   },
 ]

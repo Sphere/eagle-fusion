@@ -9,6 +9,7 @@ import { ConfigurationsService, LoggerService, TelemetryService, ValueService } 
 
 import { Observable } from 'rxjs'
 import { ActivatedRoute, Router } from '@angular/router'
+import { routePath } from '../../constants/routePath'
 import { SeoService } from '../../services/seo.service'
 import { TranslateService } from '@ngx-translate/core'
 
@@ -204,7 +205,7 @@ export class PublicLoginComponent implements OnInit, OnDestroy {
           const url: any = localStorage.getItem('login_url')
           window.location.href = url
         }
-        if (localStorage.getItem('url_before_login') && this.router.url === '/public/home') {
+        if (localStorage.getItem('url_before_login') && routePath(this.router.url) === '/public/home') {
           localStorage.removeItem('url_before_login')
         }
         this.router.navigateByUrl('/app/create-account')

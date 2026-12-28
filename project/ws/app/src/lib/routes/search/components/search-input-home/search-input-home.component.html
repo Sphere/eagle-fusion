@@ -3,7 +3,7 @@
     <form (submit)="updateQuery(queryControl.value)">
       <mat-form-field appearance="outline" class="autocomplete-form" color="primary" floatLabel="never">
         <input type="search" id="search-field" #searchInput class="ml-2 search-placeholder"
-          i18n-placeholder="search content" placeholder="{{'What do you want to learn today ?' | translate}}"
+          [placeholder]="(compactPlaceholder ? 'Search' : 'What do you want to learn today ?') | translate"
           i18n-aria-label aria-label="Query" matInput [formControl]="queryControl" [matAutocomplete]="auto" />
         <mat-autocomplete autoActiveFirstOption #auto="matAutocomplete"
           (optionSelected)="updateQuery($event.option.value)">

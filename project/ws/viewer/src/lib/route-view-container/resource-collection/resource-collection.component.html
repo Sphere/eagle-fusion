@@ -5,6 +5,7 @@
         <mat-card>
           <mat-card-content>
             <div id="fullScreenContainer" class="video-player">
+              <div class="player-skeleton ds-skeleton" *ngIf="!isFetchingDataComplete && !isErrorOccured" aria-hidden="true"></div>
               <!-- <viewer-plugin-resource-collection></viewer-plugin-resource-collection> -->
               <viewer-plugin-web-module *ngIf="isFetchingDataComplete"
                 [widgetData]="resourceCollectionData | pipePartialContent: ['identifier','artifactUrl','mimeType']"
@@ -44,13 +45,6 @@
           [resourceCollectionData]="resourceCollectionData">
         </viewer-plugin-resource-collection>
       </div>
-    </div>
-  </div>
-  <div class="padding-m" *ngIf="discussionForumWidget && isRestricted">
-    <div class="video-discussion-forum-in">
-
-      <ng-container [wsResolverWidget]="discussionForumWidget"></ng-container>
-      <!-- <ng-container [wsResolverWidget]="''"></ng-container> -->
     </div>
   </div>
 </div>

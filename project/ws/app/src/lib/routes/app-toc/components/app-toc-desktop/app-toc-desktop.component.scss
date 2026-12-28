@@ -298,6 +298,11 @@
   display: flex;
   align-items: center;
     gap: 6px;
+  // The rating summary loads after the page; without a reserved line the stars pushed the
+  // progress bar and buttons down ~15px when they arrived. 24px is the height of the edit-rating
+  // icon (mat-icon), which appears once completion is known: an 18px line grew by 6px then and
+  // everything below moved down.
+  min-height: 24px;
 }
 .average-rating{
 font-family: Roboto, sans-serif;
@@ -379,7 +384,107 @@ mat-progress-bar {
     --mat-progress-bar-track-color: #223541 !important;
   }
 
+  // The light rule paints the buffer #EDEDED directly, so the variable above never showed and the
+  // light "9%" label sat unreadable on a near-white track.
+  ::ng-deep .new-w.mat-mdc-progress-bar .mdc-linear-progress__buffer {
+    background-color: #223541 !important;
+  }
+
   .modal-surface {
     background: var(--theme-bg, #17242d);
+  }
+}
+
+// Placeholder with the Start/Resume button's size (from .banner-btn) while enrolment loads.
+// Overrides only the button colour, so the size and responsive widths stay identical.
+.banner-btn.toc-action-skeleton {
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%) !important;
+  background-size: 200% 100% !important;
+  border: none !important;
+}
+
+// One placeholder for the whole action area (progress bar, icon row, button) while enrolment and
+// saved progress load. Sizes follow .progress-section, .toc-icon-action/.button-border and .banner-btn.
+.toc-actions-skeleton {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+
+  .toc-skel-progress {
+    width: 100%;
+    max-width: 320px;
+    height: 20px;
+    border-radius: 40px;
+    margin-bottom: 16px;
+  }
+
+  .toc-skel-icons {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .toc-skel-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 56px;
+    min-height: 60px;
+  }
+
+  .toc-skel-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+
+  .toc-skel-label {
+    width: 44px;
+    height: 12px;
+    border-radius: 4px;
+  }
+}
+
+// Progress-bar slot while the progress record loads; .progress-section gives the same box.
+.toc-skel-progress-slot .toc-skel-progress {
+  width: 100%;
+  height: 20px;
+  border-radius: 40px;
+}
+
+// Shown to a learner who finished the course when nobody has rated it yet;
+// the bare pencil alone gave no hint of what it did.
+.rate-course-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-accent, #2E6491);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+
+// The accent blue is ~2.3:1 on the dark surface; use the lighter link blue (as .blue-link does).
+:host-context(.dark-theme) {
+  .rate-course-link,
+  .btn-tittle {
+    color: #5996e6;
   }
 }

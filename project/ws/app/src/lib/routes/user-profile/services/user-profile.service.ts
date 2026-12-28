@@ -111,7 +111,7 @@ export class UserProfileService {
       })
     )
   }
-  upsmfSendOtp(phone: { phone: string }): Observable<any> {
+  upsmfSendOtp(phone: { phone: string, hrmsId?: string }): Observable<any> {
     return this.http.post<any>(API_END_POINTS.upsmfSendOtpRegistration, phone).pipe(
       catchError(error => {
         this.logger.error('[UserProfileService] UPSMF send OTP error', error)
@@ -119,7 +119,7 @@ export class UserProfileService {
       })
     )
   }
-  upsmfResendOtp(phone: { phone: string }): Observable<any> {
+  upsmfResendOtp(phone: { phone: string, hrmsId?: string }): Observable<any> {
     return this.http.post<any>(API_END_POINTS.upsmfReSendOtpRegistration, phone).pipe(
       catchError(error => {
         this.logger.error('[UserProfileService] UPSMF resend OTP error', error)
@@ -194,7 +194,7 @@ export class UserProfileService {
     )
   }
 
-  upsmfValidateOtp(value: { phone: string; otp: string }): Observable<any> {
+  upsmfValidateOtp(value: { phone: string; otp: string; hrmsId?: string }): Observable<any> {
     return this.http.post<any>(API_END_POINTS.upsmfValidateOtpRegistration, value).pipe(
       catchError(error => {
         this.logger.error('[UserProfileService] UPSMF validate OTP error', error)

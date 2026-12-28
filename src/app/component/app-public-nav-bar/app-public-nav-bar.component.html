@@ -1,5 +1,5 @@
 <mat-toolbar class="navbar-container">
-  <a name="application-logo" class="padding-remove-small application-logo" routerLink="." matTooltip="Home">
+  <a name="application-logo" class="padding-remove-small application-logo" routerLink="." [matTooltip]="'Home' | translate">
     <img *ngIf="orgConfig?.appLogo" loading="lazy" [src]="orgConfig?.appLogo" id="app-logo" alt="Application Logo"
       class="app-logo" />
   </a>

@@ -323,25 +323,6 @@
       "url": "/app/profile/dashboard",
       "shortName": "Profile"
     },
-    "feature_profile_update": {
-      "accessKey": "",
-      "icon": "create",
-      "iconType": "mat-icon",
-      "id": "feature_profile_update",
-      "keywords": [
-        "registry",
-        "profile detail",
-        "user profile detail",
-        "profile update"
-      ],
-      "name": "Profile Update",
-      "permission": [],
-      "show": true,
-      "status": "live",
-      "toolTip": "Profile Update",
-      "url": "/app/user-profile/details",
-      "shortName": "Profile Update"
-    },
     "feature_account": {
       "accessKey": "U",
       "icon": "account_circle",
@@ -427,27 +408,6 @@
       "url": "/app/search/home",
       "shortName": "Search",
       "src": "/fusion-assets/icons/Search.svg"
-    },
-    "feature_settings": {
-      "accessKey": "I",
-      "icon": "settings",
-      "iconType": "mat-icon",
-      "id": "feature_settings",
-      "keywords": [
-        "settings",
-        "adjustments",
-        "environments",
-        "setup"
-      ],
-      "name": "Settings",
-      "permission": [
-        "SETTINGS"
-      ],
-      "show": true,
-      "status": "live",
-      "toolTip": "Settings",
-      "url": "/app/profile/settings",
-      "shortName": "Settings"
     },
     "feature_blogs": {
       "accessKey": "Z",
@@ -638,8 +598,7 @@
         "feature_goals",
         "feature_interests",
         "feature_playlist",
-        "feature_profile",
-        "feature_profile_update"
+        "feature_profile"
       ],
       "icon": "",
       "iconType": "none",
@@ -734,20 +693,6 @@
       ],
       "name": "Info Hub",
       "toolTip": "Information Hub",
-      "hasRole": []
-    },
-    {
-      "featureIds": [
-        "feature_settings"
-      ],
-      "icon": "",
-      "iconType": "none",
-      "id": "group_account",
-      "keywords": [
-        "settings"
-      ],
-      "name": "Settings",
-      "toolTip": "Settings",
       "hasRole": []
     },
     {

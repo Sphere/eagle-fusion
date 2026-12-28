@@ -1,0 +1,24 @@
+# Kept out of the Docker build context. Nothing here is read by `yarn install`, `yarn prerender`
+# or server.js; sending it only slowed the context upload and, for anything copied by `COPY . .`,
+# changed the layer without changing the build.
+
+# Version control and CI metadata
+**/.git
+.github
+
+# Installed / generated in the image itself
+node_modules
+dist
+.angular
+coverage
+
+# Docs and notes
+docs
+RELEASE_NOTES
+
+# Local-only files (proxy/ holds dev session cookies)
+proxy
+.vscode
+.claude
+*.log
+build-output.txt

@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core'
+import { Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core'
 import { UntypedFormControl } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { ConfigurationsService } from '@ws-widget/utils/src/public-api'
@@ -15,7 +15,16 @@ import { SearchServService } from '../../services/search-serv.service'
   encapsulation: ViewEncapsulation.None,
 
 })
-export class SearchInputHomeComponent implements OnInit {
+export class SearchInputHomeComponent implements OnInit, OnDestroy {
+  /**
+   * Tablet widths, where the header search box has ~80-180px: the full prompt was cut to "What do y".
+   * Phones hide the header box and desktop has room, so only this range gets the short placeholder.
+   */
+  private readonly compactQuery = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(min-width: 761px) and (max-width: 1099px)')
+    : null
+  compactPlaceholder = !!this.compactQuery?.matches
+  private readonly onCompactChange = (e: MediaQueryListEvent) => { this.compactPlaceholder = e.matches }
   @Input() placeHolder = ''
   @Input() ref = ''
   @Output() closed: EventEmitter<boolean> = new EventEmitter()
@@ -55,10 +64,9 @@ export class SearchInputHomeComponent implements OnInit {
     }
   }
   init() {
-    if (this.searchInputElem.nativeElement) {
-      // activated
-      this.searchInputElem.nativeElement.focus()
-    }
+    // This header box no longer takes focus on load. It sits on every page, so focusing it put a
+    // caret in the header, opened the mobile keyboard, moved screen-reader focus, and on results
+    // pages opened the suggestion list. The search landing page focuses its own box instead.
     this.activated.queryParamMap.subscribe(queryParam => {
       if (this.router.url.includes('search/learning') && queryParam.has('q')) {
         this.queryControl.setValue(queryParam.get('q') || '')
@@ -78,7 +86,12 @@ export class SearchInputHomeComponent implements OnInit {
     }
   }
 
+  ngOnDestroy() {
+    this.compactQuery?.removeEventListener?.('change', this.onCompactChange)
+  }
+
   ngOnInit() {
+    this.compactQuery?.addEventListener?.('change', this.onCompactChange)
     this.searchServSvc.getSearchConfig().then(data => {
       this.activated.snapshot.data = {
         searchPageData: { data },

@@ -90,7 +90,14 @@ font-weight: 500;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 100px 140px 10px 140px;
+  // Side padding scales with the panel: a fixed 140px left the headline ~230px wide on a laptop
+  // ("Access free / healthcare / courses"). The text column is capped for a comfortable measure.
+  padding: 100px clamp(24px, 8%, 140px) 10px;
+
+  p {
+    max-width: 420px;
+    text-wrap: balance;
+  }
 }
 .line-height-24{
   line-height: 24px;

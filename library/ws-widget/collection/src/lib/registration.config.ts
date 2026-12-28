@@ -11,8 +11,6 @@ import { CardContentModule } from './card-content/card-content.module'
 import { ROOT_WIDGET_CONFIG } from './collection.config'
 import { ContentStripMultipleComponent } from './content-strip-multiple/content-strip-multiple.component'
 import { ContentStripMultipleModule } from './content-strip-multiple/content-strip-multiple.module'
-import { DiscussionForumComponent } from './discussion-forum/components/discussion-forum/discussion-forum.component'
-import { DiscussionForumModule } from './discussion-forum/discussion-forum.module'
 import { ErrorResolverComponent } from './error-resolver/error-resolver.component'
 import { ErrorResolverModule } from './error-resolver/error-resolver.module'
 import { GridLayoutComponent } from './grid-layout/grid-layout.component'
@@ -39,7 +37,6 @@ export const WIDGET_REGISTERED_MODULES = [
   PlayerVideoModule,
   PlayerYoutubeModule,
   SlidersModule,
-  DiscussionForumModule,
   GridLayoutModule,
   ErrorResolverModule,
 ]
@@ -94,11 +91,6 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     widgetType: ROOT_WIDGET_CONFIG.slider._type,
     widgetSubType: ROOT_WIDGET_CONFIG.slider.carousel,
     component: SlidersComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.discussionForum._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.discussionForum.discussionForum,
-    component: DiscussionForumComponent,
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.layout._type,

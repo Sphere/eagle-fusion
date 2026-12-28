@@ -6,5 +6,4 @@
 export * from './lib/routes/app-toc/app-toc.module'
 export * from './lib/routes/profile/profile.module'
 export * from './lib/routes/search/search.module'
-export * from './lib/routes/user-profile/user-profile.module'
 export * from './lib/routes/user-profile/services/format-datepicker'
