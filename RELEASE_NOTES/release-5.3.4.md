@@ -37,15 +37,15 @@ No ui-proxies change needed.
 - **Self-assessment starts in the learner's language, at the right level** (`0c09030f2`, `732dcff6f`).
   - A level passed in another language's course is not repeated; the English or Hindi course opens at the first level not yet passed.
   - A completed card shows the certificate icon only when the org form flag `showCompetencyCertificate` is `true` or `'true'`.
-- **Course content follows the authored `index` order** (`0c09030f2`, `732dcff6f`).
+- **Course content follows the authored `index` order** (`732dcff6f`).
   - New `src/app/utils/content-index-order.util.ts` sorts children by `index` without mutating the cached hierarchy.
   - Applied in the first-lesson lookup (`getFirstChildInHierarchy`), the TOC resolver and the viewer TOC, so the lock chain follows the authored order.
 
 ## 🐛 Fixes
 
-- **"View course" for a competency card** (`285baf595`).
+- **Passbook DO ids passed through to the competency dashboard** (`285baf595`): `ConfigService` gains `setPassbookDoIds` / `getPassbookDoIds`; `competency` in localStorage keeps the `passbookDoIds`.
 - **Assessment modal labels** (`cdb0b1e7a`, `896d89d30`, `dfcf0c192`, `007c93f27`): retry and level-note messages now describe the level the learner is actually on; `NOTE_RETRY_ASSESSMENT` uses `{{nextLevel}}`.
-- **Quiz overview** (`3cb126551`): the overview timer is debounced and an open dialog is closed before navigating.
+- **Quiz overview** (`27820c867`): the overview timer is debounced and an open dialog is closed before navigating.
 
 ## 🏗️ Build / CI / Infra
 
