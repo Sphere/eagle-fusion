@@ -9,10 +9,14 @@ describe('app routes - passbook', () => {
     expect(src).toMatch(/path: 'profile-dashboard',\s+redirectTo: 'app\/profile-view',\s+pathMatch: 'full'/)
   })
 
-  it('serves app/user/passbook from the competency module with the competency guards', () => {
+  it('serves passbook as a lazy child of app/profile-view, behind the profile guards', () => {
     expect(src).toMatch(
-      /path: 'app\/user\/passbook',\s+loadChildren: \(\) =>\s+import\('\.\/routes\/competency\/competency\.module'\)[^}]*canActivate: \[GeneralGuard, EmptyRouteGuard\]/,
+      /path: 'app\/profile-view',\s+component: MobileProfileDashboardComponent,\s+canActivate: \[GeneralGuard, EmptyRouteGuard\],\s+children: \[\s+\{[^}]*path: 'passbook',\s+loadChildren: \(\) =>\s+import\('\.\/routes\/competency\/competency\.module'\)/,
     )
+  })
+
+  it('no longer exposes a standalone app/user/passbook route', () => {
+    expect(src).not.toContain("path: 'app/user/passbook'")
   })
 
   it('keeps the competency route', () => {

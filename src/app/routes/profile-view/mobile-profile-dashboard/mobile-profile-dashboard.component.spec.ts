@@ -122,7 +122,7 @@ describe('MobileProfileDashboardComponent', () => {
       unMappedUser: null,
       hostedInfo: null,
     }
-    mockRouter = { navigate: jest.fn(), navigateByUrl: jest.fn() }
+    mockRouter = { navigate: jest.fn(), navigateByUrl: jest.fn(), url: '/app/profile-view' }
     mockDialog = { open: jest.fn() }
     mockUserProfileSvc = {
       getUserdetailsFromRegistry: jest.fn().mockReturnValue(of({})),
@@ -303,8 +303,26 @@ describe('MobileProfileDashboardComponent', () => {
       localStorage.setItem('isOnlyPassbook', 'false')
       component.changeFunction({ name: 'myPassbook', data: null, text: 'My Passbook' })
       expect(localStorage.getItem('isOnlyPassbook')).toBe('true')
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/user/passbook'])
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/profile-view', 'passbook'])
       expect(mockTelemetrySvc.interact).toHaveBeenCalledWith('clicked', 'passbook', 'profile', {}, expect.anything())
+    })
+
+    it('renders the passbook inside the profile page', () => {
+      component.changeFunction({ name: 'myPassbook', data: null, text: 'My Passbook' })
+      expect(component.selectedIndex).toBe('myPassbook')
+    })
+
+    it('leaving the passbook for another tab drops the /passbook route', () => {
+      mockRouter.url = '/app/profile-view/passbook'
+      component.changeFunction({ name: 'personal', data: null, text: 'Personal' })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/profile-view'])
+      mockRouter.url = '/app/profile-view'
+    })
+
+    it('does not navigate when switching tabs outside the passbook', () => {
+      mockRouter.url = '/app/profile-view'
+      component.changeFunction({ name: 'personal', data: null, text: 'Personal' })
+      expect(mockRouter.navigate).not.toHaveBeenCalled()
     })
 
     it('does not throw when user info is not loaded yet', () => {
