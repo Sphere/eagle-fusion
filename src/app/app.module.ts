@@ -181,12 +181,8 @@ if (typeof window !== 'undefined') {
     const orgValue = urlParams.get('org')
     if (orgValue) {
       localStorage.setItem('orgValue', orgValue)
-      if (orgValue === 'nhsrc') {
-        if (url.indexOf('do_') > 0) {
-          localStorage.setItem(`url_before_login`, `app/toc/` + `${url.split('/')[5]}` + `/overview`)
-        } else {
-          window.location.href = `${document.baseURI}organisations/home`
-        }
+      if (orgValue === 'nhsrc' && url.indexOf('do_') > 0) {
+        localStorage.setItem(`url_before_login`, `app/toc/` + `${url.split('/')[5]}` + `/overview`)
       }
     }
   }

@@ -406,15 +406,19 @@ const routes: Routes = [
     path: 'openid/tnai',
     component: TnaiCallbackComponent,
   },
+  // The NHSRC organisation landing page (/organisations/* and /public/organisations/home) was
+  // removed as unused. Old links and bookmarks land on the normal home pages instead of a 404.
   {
     path: 'organisations',
-    loadChildren: () => import('./routes/organisations/organisations.module').then(u => u.OrganisationsModule),
-    canActivate: [GeneralGuard, EmptyRouteGuard],
+    redirectTo: '/page/home',
+  },
+  {
+    path: 'organisations/:page',
+    redirectTo: '/page/home',
   },
   {
     path: 'public/organisations/home',
-    // Lazy: the page's stylesheet alone is ~205 KB and only this route uses it.
-    loadComponent: () => import('./routes/organisations/org-home/org-home.component').then(m => m.OrgHomeComponent),
+    redirectTo: '/public/home',
   },
   {
     path: 'page/toc',
