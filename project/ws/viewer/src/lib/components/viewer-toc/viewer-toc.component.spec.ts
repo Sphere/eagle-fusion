@@ -1523,4 +1523,106 @@ describe('ViewerTocComponent', () => {
       ])).toBe(100)
     })
   })
+
+  describe('hierarchy order by index', () => {
+    const node = (id: string, index?: number, children?: any[]) => ({
+      identifier: id, index, mimeType: 'application/pdf', appIcon: '', name: id, duration: 1, complexityLevel: 'basic',
+      artifactUrl: '', children,
+    })
+    const course = (children: any[], extra: any = {}) => ({
+      identifier: 'c1', mimeType: 'application/pdf', appIcon: '', name: 'C1', duration: 5, complexityLevel: 'basic', artifactUrl: '',
+      children, ...extra,
+    })
+    const collect = async (content: any) => {
+      mockContentSvc.fetchContent.mockReturnValue({ toPromise: () => Promise.resolve({ result: { content } }) })
+      return (component as any).getCollection('c1', 'Course')
+    }
+    const ids = (cards: any[]) => cards.map(c => c.identifier)
+
+    it('[positive] a converted card carries the authored index', () => {
+      const card = (component as any).convertContentToIViewerTocCard(node('r', 4))
+      expect(card.index).toBe(4)
+      expect((component as any).convertContentToIViewerTocCard(node('r')).index).toBeUndefined()
+    })
+
+    it('[positive] collection path: flat course is ordered', async () => {
+      const card = await collect(course([node('c', 3), node('a', 1), node('b', 2)]))
+      expect(ids(card.children)).toEqual(['a', 'b', 'c'])
+    })
+
+    it('[positive] collection path: nested and mixed course is ordered at every level', async () => {
+      const card = await collect(course([
+        node('m2', 2, [node('B', 2), node('A', 1)]),
+        node('C', 1),
+        node('m3', 3, [node('E', 2), node('D', 1)]),
+      ]))
+      expect(ids(card.children)).toEqual(['C', 'm2', 'm3'])
+      expect(ids(card.children[1].children)).toEqual(['A', 'B'])
+      expect(ids(card.children[2].children)).toEqual(['D', 'E'])
+    })
+
+    it('[positive] playlist path is ordered too', async () => {
+      mockContentSvc.fetchCollectionHierarchy.mockReturnValue({
+        toPromise: () => Promise.resolve({ data: course([node('b', 2), node('a', 1)]) }),
+      })
+      const card = await (component as any).getPlaylistContent('p1', 'Playlist')
+      expect(ids(card.children)).toEqual(['a', 'b'])
+    })
+
+    it('[negative] children without index keep the API order', async () => {
+      const card = await collect(course([node('x'), node('y'), node('z')]))
+      expect(ids(card.children)).toEqual(['x', 'y', 'z'])
+    })
+
+    it('[negative] the raw hierarchy kept for gating is not reordered', async () => {
+      const content = course([node('b', 2), node('a', 1)], { gatingEnabled: true })
+      await collect(content)
+      expect(content.children.map((c: any) => c.identifier)).toEqual(['b', 'a'])
+      expect((component as any).heirarchy.gatingEnabled).toBe(true)
+    })
+
+    it('[positive] the leaf queue (Next/Previous order) follows the authored order', async () => {
+      const { UtilityService } = jest.requireActual('../../../../../../../library/ws-widget/utils/src/lib/services/utility.service')
+      const realUtility = new UtilityService(null, null)
+      const card = await collect(course([
+        node('m2', 2, [node('B', 2), node('A', 1)]),
+        node('C', 1),
+        node('m3', 3, [node('E', 2), node('D', 1)]),
+      ]))
+      expect(ids(realUtility.getLeafNodes(card, []))).toEqual(['C', 'A', 'B', 'D', 'E'])
+    })
+
+    describe('gating follows the authored order', () => {
+      const gatedCollection = async (children: any[]) => {
+        mockViewerDataSvc.getNode.mockReturnValue(true)
+        component.collection = await collect(course(children, { gatingEnabled: true }))
+        return component.collection!
+      }
+
+      it('[positive] completing the first resource by index unlocks the second by index, and the rest stay locked', async () => {
+        const collection = await gatedCollection([node('c', 3), node('a', 1), node('b', 2)])
+        await component.processData([{ contentId: 'a', completionPercentage: 100, status: 2 }])
+        const byId = (id: string) => collection.children!.find(c => c.identifier === id) as any
+        expect(byId('a').completionPercentage).toBe(100)
+        expect(byId('b').disabledNode).toBe(false)
+        expect(byId('c').disabledNode).toBe(true)
+      })
+
+      it('[negative] with nothing completed only the first resource by index is open', async () => {
+        const collection = await gatedCollection([node('c', 3), node('a', 1), node('b', 2)])
+        await component.processData([])
+        const byId = (id: string) => collection.children!.find(c => c.identifier === id) as any
+        expect(byId('a').disabledNode).toBe(false)
+        expect(byId('b').disabledNode).toBe(true)
+        expect(byId('c').disabledNode).toBe(true)
+      })
+
+      it('[negative] without gating nothing is locked, whatever the order', async () => {
+        mockViewerDataSvc.getNode.mockReturnValue(false)
+        component.collection = await collect(course([node('c', 3), node('a', 1), node('b', 2)]))
+        await component.processData([{ contentId: 'a', completionPercentage: 100, status: 2 }])
+        expect(component.collection!.children!.some((c: any) => c.disabledNode === true)).toBe(false)
+      })
+    })
+  })
 })

@@ -849,3 +849,19 @@ font-weight: 500;
     width: var(--mat-slide-toggle-state-layer-size, 32px) !important;
     height: var(--mat-slide-toggle-state-layer-size, 32px) !important;
 }
+
+// The library caps `.content` at 30-90% per breakpoint (its own page layout); inside the
+// profile page the passbook should fill the main block. Extra class beats its [_ngcontent] rule.
+.passbook-outlet ::ng-deep lib-competency-dashboard .content {
+  max-width: none;
+
+  // The library's Back arrow (first child) targets a mobile route; the profile menu is the way out.
+  > mat-icon:first-child {
+    display: none;
+  }
+}
+
+// The My Passbook menu icon ships as a dark glyph; lighten it so it shows on the dark background.
+:host-context(.dark-theme) .passbook-menu-item img:not(.right-icon) {
+  filter: invert(1) brightness(0.5);
+}

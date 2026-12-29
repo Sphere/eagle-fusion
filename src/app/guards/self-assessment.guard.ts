@@ -1,14 +1,15 @@
 import { Injectable } from '@angular/core'
 import { ActivatedRouteSnapshot, Router } from '@angular/router'
 import * as _ from 'lodash'
-import { forkJoin, of } from 'rxjs'
-import { mergeMap } from 'rxjs/operators'
+import { forkJoin, from, of, Observable } from 'rxjs'
+import { catchError, map, mergeMap } from 'rxjs/operators'
 import { WidgetContentService } from '../../../library/ws-widget/collection/src/lib/_services/widget-content.service'
 import { ConfigurationsService } from '../../../library/ws-widget/utils/src/lib/services/configurations.service'
 import { viewerRouteGenerator } from '../../../library/ws-widget/collection/src/lib/_services/viewer-route-util'
 import { LoggerService } from '../../../library/ws-widget/utils/src/lib/services/logger.service'
 import { TranslateService } from '@ngx-translate/core'
 import { parseCompetencies } from '@ws/app/src/lib/routes/app-toc/utils/competency.util'
+import { PlaylistService } from '../services/playlist.service'
 
 @Injectable({
   providedIn: 'root',
@@ -29,7 +30,8 @@ export class SelfAssessmentGuard {
     private readonly configSvc: ConfigurationsService,
     private readonly router: Router,
     private readonly translate: TranslateService,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    private readonly playlistService: PlaylistService
   ) { }
 
   canActivate(next: ActivatedRouteSnapshot) {
@@ -55,16 +57,31 @@ export class SelfAssessmentGuard {
       this.batchId = this.eventData.batchId || undefined
       this.competencyId = this.eventData.competencyID
       this.language = this.eventData.lang || this.translate.getCurrentLang()
-      this.levelsDetaisl = JSON.stringify(this.eventData.levels)
-      this.logger.log('query paramas levels details', this.levelsDetaisl)
       this.isAshaCourses = this.eventData.isAsha ? true : false
       this.eventData['mimeType'] = 'application/json'
       const content$ = this.getContent()
       const enrolledCourseBatch$ = this.getEnrolledCourseList()
-      forkJoin([content$, enrolledCourseBatch$])
+      // The caller already sends `levels` as a JSON string (a raw array cannot survive the URL), so
+      // keep it as-is — stringifying again would double-encode it and break every later JSON.parse().
+      // The Competency Dashboard entry point (lib-competency-accordion, @aastrika_npmjs/comptency)
+      // never sends `levels` at all, so look it up ourselves from the cached competency playlist
+      // instead of defaulting to "course mapped" (see computeHasMappedCourse() in
+      // assesment-modal.component.ts).
+      const levels = this.eventData.levels
+      const levels$ = typeof levels === 'string'
+        ? of(levels)
+        : Array.isArray(levels)
+          ? of(JSON.stringify(levels))
+          : this.getCompetencyLevels(this.competencyId).pipe(
+              // null = lookup miss/error: send no `levels` so the modal keeps its "course mapped" default.
+              map((resolvedLevels) => (resolvedLevels ? JSON.stringify(resolvedLevels) : undefined))
+            )
+      forkJoin([content$, enrolledCourseBatch$, levels$])
         .pipe(
           mergeMap((res: any) => {
             this.content = _.get(res[0], 'result.content')
+            this.levelsDetaisl = res[2]
+            this.logger.log('query paramas levels details', this.levelsDetaisl)
             let competency_meta_data = []
             if (this.content) {
               // competencies_v1 arrives as a JSON string from some content-service builds and
@@ -121,6 +138,39 @@ export class SelfAssessmentGuard {
         })
     }
     return false
+  }
+
+  /**
+   * Looks up this competency's `levels` (course-mapping per level) directly from the cached
+   * competency playlist, for callers (the Competency Dashboard) whose event never carried
+   * `levels` to begin with. Matches by competency `id` (V2 playlist shape).
+   * Resolves to `null` (never throws) when the competency is not found or the lookup fails — the caller then sends no `levels`, so the
+   * modal keeps its old "course mapped" default. Only a matched competency with no courses gives `[]`.
+   */
+  private getCompetencyLevels(competencyId: any): Observable<any[] | null> {
+    if (!competencyId) {
+      return of(null)
+    }
+    const role = Array.from(this.configSvc.userRoles || [])
+    return from(this.playlistService.getPlaylistConfig()).pipe(
+      map((playlists: any[]) => {
+        const candidates = (playlists || []).filter(
+          (p: any) => _.get(p, 'dataSource.type') === 'competency'
+            && _.get(p, 'language') === this.language
+            && (!role.length || _.some(_.get(p, 'role', []), (r: string) => role.includes(String(r).toLowerCase())))
+        )
+        const payload = _.get(candidates[0], 'dataSource.payload', [])
+        const match = _.find(payload, (comp: any) => String(comp?.id) === String(competencyId))
+        // V2 playlist: `levels` is a flat array, each level keeping its course under `courseId`.
+        return match ? this.normalizeLevels(match.levels || []) : null
+      }),
+      catchError(() => of(null))
+    )
+  }
+
+  // The modal reads `lvl.course` as an id string; a V2 playlist level keeps it under `courseId`.
+  private normalizeLevels(levels: any[]): any[] {
+    return (levels || []).map((lvl: any) => ({ ...lvl, course: lvl?.courseId ?? lvl?.course ?? '' }))
   }
 
   enrollUser(batchData: any, contentId: any) {
@@ -219,7 +269,13 @@ export class SelfAssessmentGuard {
       this.logger.error('Self assessment: no course hierarchy available, cannot navigate')
       return
     }
-    const firstPlayableContent = this.contentSvc.getFirstChildInHierarchy(this.content)
+    // A level already passed (possibly in another language's course) is not repeated: open this course at the
+    // child whose `index` is the level to resume at (the same index the assessment records as its level).
+    const startLevel = Number(_.get(this.eventData, 'startLevel'))
+    const levelChild = startLevel > 1
+      ? _.find(this.content.children, (child: any) => Number(child?.index) === startLevel)
+      : undefined
+    const firstPlayableContent = this.contentSvc.getFirstChildInHierarchy(levelChild || this.content)
     this.resumeDataLink = viewerRouteGenerator(
       _.get(firstPlayableContent, 'identifier'),
       _.get(firstPlayableContent, 'mimeType'),
@@ -239,6 +295,9 @@ export class SelfAssessmentGuard {
         batchId: batchId,
         viewMode: viewMode,
         competency: 'true',
+        competencyId: this.competencyId,
+        lang: this.language,
+        levels: this.levelsDetaisl,
       }
       this.logger.log('router url', this.resumeDataLink, qParams)
       this.router.navigate([this.resumeDataLink.url], {

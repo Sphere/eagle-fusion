@@ -56,6 +56,9 @@ export interface Role {
 export interface CompetencyInfo {
   competencyIds: string[]
   competencyLevels: CompetencyLevel[]
+  // Every competency in the playlist, including ones whose `levels` is empty
+  // (no course mapped, self-assessment only).
+  competencies?: { id: any, name: any }[]
   isUserDesignationInRoles: boolean
 }
 
@@ -114,6 +117,9 @@ export interface ProgressRecord {
   completionpercentage?: number
   attemptcount?: number
   courseid?: string
+  batchid?: string | null
+  datetime?: string | null
+  lastCompletedTime?: string | null
 }
 
 export interface CompetencyCourse {
@@ -135,6 +141,11 @@ export interface CompetencyCourse {
   totalPercentage?: number
   progress?: ProgressRecord[]
   expand?: boolean
+  // Position of the competency in the playlist payload; the Learning Plan follows it.
+  playlistOrder?: number
+  // No-levels cards only: the competency's card course in every language, so a self-assessment
+  // taken in another language still counts for this card.
+  selfAssessmentCourseIds?: string[]
 }
 
 export interface AshaProgress {

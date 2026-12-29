@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core'
 import { of } from 'rxjs'
 import { finalize, map, mergeMap } from 'rxjs/operators'
 import { ConfigurationsService, LoggerService } from '@ws-widget/utils'
+import { PlaylistService } from 'src/app/services/playlist.service'
 import { WidgetContentService } from '../../../../../library/ws-widget/collection/src/public-api'
 
 @Component({
@@ -25,10 +26,31 @@ export class AshaLearningCompletedComponent implements OnInit {
     private readonly translate: TranslateService,
     private readonly logger: LoggerService,
     private readonly cdr: ChangeDetectorRef,
+    private readonly playlistService: PlaylistService,
   ) { }
+
+  // The certificate download icon is shown only when the org's form config enables it
+  // (`orgData.showCompetencyCertificate`, boolean or the string 'true'). Unset / not loaded -> hidden.
+  get showCompetencyCertificate(): boolean {
+    const flag = this.playlistService.orgDetails()?.['showCompetencyCertificate']
+    return flag === true || flag === 'true'
+  }
 
   ngOnInit(): void {
     // Intentionally empty
+  }
+
+  // View Courses searches all five levels (competencyID-1..5), so show it only when at least one level
+  // has a course in the card's language. Pure self-assessment competencies have none to search for.
+  // `course` is a resolved id string, or a V1 [{ lang, id }] array matched on the card language.
+  hasMappedCourse(data: any): boolean {
+    if (!Array.isArray(data?.levels)) return false
+    return data.levels.some((lvl: any) => {
+      const course = lvl?.course
+      if (typeof course === 'string') return !!course
+      if (Array.isArray(course)) return course.some((c: any) => c?.lang === data?.lang && !!c?.id)
+      return false
+    })
   }
 
   viewCourses(data) {

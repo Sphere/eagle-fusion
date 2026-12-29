@@ -170,6 +170,10 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
     this.selectedIndex = this.isEkshamata ? this.uiConfig[1]?.name : this.uiConfig[0]?.name
     this.selectedIndexData = this.isEkshamata ? this.uiConfig[1]?.data : this.uiConfig[0]?.data
     this.selectedIndextitle = this.isEkshamata ? this.uiConfig[1]?.text : this.uiConfig[0]?.text
+    if (this.isPassbookUrl()) {
+      localStorage.setItem('isOnlyPassbook', 'true')
+      this.selectedIndex = 'myPassbook'
+    }
     this.cdr.detectChanges()
   }
 
@@ -254,6 +258,8 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
       removeOnListPage()
     }
 
+    // Leaving the passbook for another tab: drop the /passbook child route so the URL matches the view
+    if (item.name !== 'myPassbook' && this.isPassbookUrl()) this.router.navigate(['app/profile-view'])
     this.selectedIndexData = item?.data
     this.selectedIndextitle = item?.text
     switch (item?.name) {
@@ -283,6 +289,10 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
         this.loadCertificates()
         setWindow('certificates')
         break
+
+      case 'myPassbook':
+        this.openPassbook()
+        return
     }
     this.cdr.detectChanges()
 
@@ -762,6 +772,19 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
       this.leaderboardData = res?.result?.content?.leaderboardList || []
       this.currentUser = res?.result?.content?.activeUserDetails
     })
+  }
+
+  private isPassbookUrl(): boolean {
+    return this.router.url.split(/[?#]/)[0].endsWith('/passbook')
+  }
+
+  openPassbook(): void {
+    localStorage.setItem('isOnlyPassbook', 'true')
+    this.telemetrySvc.getTelemetryConfig()
+    const userId = this.userInfo?.profileDetails?.profileReq?.id
+    this.telemetrySvc.interact('clicked', 'passbook', 'profile', {}, { id: userId, type: 'user', version: '', rollup: {} })
+    this.selectedIndex = 'myPassbook'
+    this.router.navigate(['app/profile-view', 'passbook'])
   }
 
   openCompetencyDashboard(event: Event): void {

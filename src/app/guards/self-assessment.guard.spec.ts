@@ -19,6 +19,8 @@ jest.mock('@ws-widget/collection', () => ({
 import { of } from 'rxjs'
 import { SelfAssessmentGuard } from './self-assessment.guard'
 
+const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
 describe('SelfAssessmentGuard', () => {
   let guard: SelfAssessmentGuard
   let mockContentSvc: any
@@ -26,6 +28,7 @@ describe('SelfAssessmentGuard', () => {
   let mockRouter: any
   let mockTranslate: any
   let mockLogger: any
+  let mockPlaylistService: any
 
   beforeEach(() => {
     localStorage.clear()
@@ -43,8 +46,9 @@ describe('SelfAssessmentGuard', () => {
     mockRouter = { navigate: jest.fn() }
     mockTranslate = { getCurrentLang: jest.fn().mockReturnValue('en') }
     mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn(), info: jest.fn() }
+    mockPlaylistService = { getPlaylistConfig: jest.fn().mockResolvedValue([]) }
     guard = new SelfAssessmentGuard(
-      mockContentSvc, mockConfigSvc as any, mockRouter, mockTranslate, mockLogger
+      mockContentSvc, mockConfigSvc as any, mockRouter, mockTranslate, mockLogger, mockPlaylistService
     )
   })
 
@@ -179,6 +183,71 @@ describe('SelfAssessmentGuard', () => {
     })
   })
 
+  describe('selfAssessment levels', () => {
+    const run = (levels: any, eventOverrides: any = {}) => {
+      mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [], competencies_v1: null } } }))
+      mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
+      mockConfigSvc.userProfile = mockConfigSvc.userProfile || { userId: 'user-1' }
+      jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
+      guard.selfAssessment({ contentId: 'do_1', levels, ...eventOverrides })
+    }
+    const levels = [1, 2].map(level => ({ competencyId: 7, level, course: `do_${level}` }))
+
+    it('uses a levels JSON string from the query params as-is (no double encoding)', () => {
+      run(JSON.stringify(levels))
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
+    })
+
+    it('still stringifies a real array from any other caller', () => {
+      run(levels)
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
+    })
+
+    it('REGRESSION: Dashboard flow (no event.levels) looks levels up from the cached playlist by competencyID, language and role', async () => {
+      mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
+      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      mockTranslate.getCurrentLang.mockReturnValue('en')
+      const matchingLevels = [{ level: '1', course: 'do_course_1' }]
+      mockPlaylistService.getPlaylistConfig.mockResolvedValue([
+        {
+          playlistId: 'COMPETENCY_PLAYLIST_V2',
+          language: 'en',
+          role: ['ANM_MEGHALAYA'],
+          dataSource: {
+            type: 'competency',
+            payload: [
+              { id: '100', levels: matchingLevels },
+              { id: '101', levels: [] },
+            ],
+          },
+        },
+      ])
+      run(undefined, { competencyID: '100' })
+
+      await flushPromises()
+
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual(matchingLevels)
+    })
+
+    it('REGRESSION: Dashboard flow resolves to [] when the matched competency has no mapped courses at all', async () => {
+      mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
+      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      mockPlaylistService.getPlaylistConfig.mockResolvedValue([
+        {
+          playlistId: 'COMPETENCY_PLAYLIST_V2',
+          language: 'en',
+          role: ['ANM_MEGHALAYA'],
+          dataSource: { type: 'competency', payload: [{ id: '100', levels: [] }] },
+        },
+      ])
+      run(undefined, { competencyID: '100' })
+
+      await flushPromises()
+
+      expect(guard.levelsDetaisl).toBe('[]')
+    })
+  })
+
   describe('selfAssessment', () => {
     it('stores competency metadata and resolves the batch from the enrolled list', () => {
       mockContentSvc.fetchContent.mockReturnValue(of({
@@ -264,6 +333,115 @@ describe('SelfAssessmentGuard', () => {
       const routeNavSpy = jest.spyOn(guard, 'routeNavigation')
       guard.navigateToplayer({ batchId: 'batch-2' })
       expect(mockContentSvc.fetchContentHistoryV2).toHaveBeenCalled()
+    })
+  })
+
+  describe('levels lookup review follow-ups', () => {
+    const playlist = (levels: any[], language = 'en') => ({
+      language,
+      role: [],
+      dataSource: { type: 'competency', payload: [{ id: '100', levels }] },
+    })
+    const run = async (playlists: any, event: any = {}) => {
+      mockConfigSvc.userProfile = { userId: 'u1' }
+      if (playlists instanceof Error) mockPlaylistService.getPlaylistConfig.mockRejectedValue(playlists)
+      else mockPlaylistService.getPlaylistConfig.mockResolvedValue(playlists)
+      mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [] } } }))
+      mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
+      jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
+      guard.selfAssessment({ contentId: 'do_1', competencyID: '100', lang: 'en', ...event })
+      await flushPromises()
+    }
+
+    it('[positive] a V2 level keeps its course (courseId is forwarded as course)', async () => {
+      await run([playlist([{ level: 1, courseId: 'do_113' }])])
+      expect(JSON.parse(guard.levelsDetaisl)).toEqual([{ level: 1, courseId: 'do_113', course: 'do_113' }])
+    })
+
+    it('[positive] a matched competency with no levels still gives []', async () => {
+      await run([playlist([])])
+      expect(guard.levelsDetaisl).toBe('[]')
+    })
+
+    it('[negative] a competency that is not found sends no levels (modal keeps its default)', async () => {
+      await run([{ language: 'en', role: [], dataSource: { type: 'competency', payload: [{ id: '999', levels: [] }] } }])
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[negative] a playlist only stored in another language sends no levels', async () => {
+      await run([playlist([{ level: 1, courseId: 'do_1' }], 'hi')], { lang: 'en' })
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[negative] a failing lookup sends no levels', async () => {
+      await run(new Error('boom'))
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+  })
+
+  describe('startFromFirstResource - resume at a level', () => {
+    const level = (index: number) => ({ identifier: `quiz-${index}`, index, mimeType: 'application/json', children: [] })
+    const run = (eventData: any) => {
+      guard.eventData = { contentId: 'do_en', contentType: 'Course', ...eventData }
+      guard.content = { identifier: 'do_en', children: [1, 2, 3, 4, 5].map(level) }
+      mockContentSvc.getFirstChildInHierarchy.mockImplementation((c: any) => c)
+      guard['startFromFirstResource']('b1')
+      return mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0]
+    }
+
+    it('[positive] startLevel 3 opens this course at its level 3 resource', () => {
+      expect(run({ startLevel: '3' }).identifier).toBe('quiz-3')
+    })
+
+    it('[negative] no startLevel starts from the course, as before', () => {
+      expect(run({}).identifier).toBe('do_en')
+    })
+
+    it('[negative] startLevel 1 starts from the course', () => {
+      expect(run({ startLevel: 1 }).identifier).toBe('do_en')
+    })
+
+    it('[negative] a startLevel with no matching child falls back to the course', () => {
+      guard.eventData = { contentId: 'do_en', startLevel: 9 }
+      guard.content = { identifier: 'do_en', children: [level(1)] }
+      mockContentSvc.getFirstChildInHierarchy.mockClear()
+      guard['startFromFirstResource']('b1')
+      expect(mockContentSvc.getFirstChildInHierarchy.mock.calls[0][0].identifier).toBe('do_en')
+    })
+  })
+
+  describe('first resource follows the authored index (real getFirstChildInHierarchy)', () => {
+    const quiz = (id: string, index?: number) => ({
+      identifier: id, index, contentType: 'Resource', mimeType: 'application/json', children: [],
+    })
+
+    const startWith = (children: any[], startLevel?: number) => {
+      const servicePath = '../../../library/ws-widget/collection/src/lib/_services/widget-content.service'
+      const { WidgetContentService: Real } = jest.requireActual(servicePath)
+      mockContentSvc.getFirstChildInHierarchy = jest.fn(function (content: any) {
+        return Real.prototype.getFirstChildInHierarchy.call(mockContentSvc, content)
+      })
+      guard.eventData = { contentId: 'do_course', contentType: 'Course', startLevel }
+      guard.content = { identifier: 'do_course', contentType: 'Course', children }
+      guard['startFromFirstResource']('b1')
+      return mockContentSvc.getFirstChildInHierarchy.mock.results[0].value.identifier
+    }
+
+    it('[positive] children returned in the wrong order: navigates to the resource with index 1', () => {
+      expect(startWith([quiz('l3', 3), quiz('l1', 1), quiz('l2', 2)])).toBe('l1')
+    })
+
+    it('[positive] nested units: navigates to the first resource of the lowest-index unit', () => {
+      const unit = (id: string, index: number, children: any[]) => ({ identifier: id, index, contentType: 'CourseUnit', children })
+      expect(startWith([unit('u2', 2, [quiz('b', 1)]), unit('u1', 1, [quiz('y', 2), quiz('x', 1)])])).toBe('x')
+    })
+
+    it('[positive] startLevel still opens the child whose index is that level, whatever the array order', () => {
+      expect(startWith([quiz('l3', 3), quiz('l1', 1), quiz('l2', 2)], 2)).toBe('l2')
+    })
+
+    it('[negative] children without index keep the old first-child behaviour', () => {
+      expect(startWith([quiz('first'), quiz('second')])).toBe('first')
     })
   })
 })

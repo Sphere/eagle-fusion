@@ -13,6 +13,7 @@ describe('AshaLearningCompletedComponent', () => {
   let mockTranslate: any
   let mockLogger: any
   let mockCdr: any
+  let mockPlaylist: any
 
   beforeEach(() => {
     mockRouter = { navigate: jest.fn() }
@@ -24,7 +25,8 @@ describe('AshaLearningCompletedComponent', () => {
     mockTranslate = { instant: jest.fn((key: string) => key) }
     mockLogger = { error: jest.fn() }
     mockCdr = { detectChanges: jest.fn() }
-    comp = new AshaLearningCompletedComponent(mockRouter, mockContentSvc, mockConfigSvc, mockTranslate, mockLogger, mockCdr)
+    mockPlaylist = { orgDetails: jest.fn().mockReturnValue({}) }
+    comp = new AshaLearningCompletedComponent(mockRouter, mockContentSvc, mockConfigSvc, mockTranslate, mockLogger, mockCdr, mockPlaylist)
     comp.ashaData = { competencyID: '7', title: 'Vaginal examination' }
   })
 
@@ -44,6 +46,16 @@ describe('AshaLearningCompletedComponent', () => {
       },
       queryParamsHandling: 'merge',
     })
+  })
+
+  it('hasMappedCourse is true when any level has a course', () => {
+    expect(comp.hasMappedCourse({ levels: [{ course: '' }, { course: 'do_1' }] })).toBe(true)
+  })
+
+  it('hasMappedCourse is false when no level has a course or levels are missing', () => {
+    expect(comp.hasMappedCourse({ levels: [{ course: '' }, { course: undefined }, {}] })).toBe(false)
+    expect(comp.hasMappedCourse({})).toBe(false)
+    expect(comp.hasMappedCourse(undefined)).toBe(false)
   })
 
   it('viewCourses does nothing without a competencyID', () => {
@@ -157,6 +169,64 @@ describe('AshaLearningCompletedComponent', () => {
       expect(clickSpy).toHaveBeenCalled()
       expect(revokeSpy).toHaveBeenCalledWith('blob:x')
       clickSpy.mockRestore()
+    })
+  })
+
+  describe('hasMappedCourse - language aware', () => {
+    const v1 = (lang: string, id: string) => ({ course: [{ lang, id }] })
+
+    it('[positive] V1 array course counts when it has an entry for the card language', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [v1('en', 'do_1')] })).toBe(true)
+    })
+
+    it('[negative] V1 array course for another language only does not count (anm_meghalaya placeholder case)', () => {
+      expect(comp.hasMappedCourse({ lang: 'hi', levels: [v1('en', 'do_1')] })).toBe(false)
+    })
+
+    it('[negative] V1 array entry without an id does not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [v1('en', '')] })).toBe(false)
+    })
+
+    it('[negative] empty array or non-string/array course does not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: [{ course: [] }, { course: {} }, { course: 5 }] })).toBe(false)
+    })
+
+    it('[positive] a plain string course (V2) still counts regardless of language', () => {
+      expect(comp.hasMappedCourse({ lang: 'hi', levels: [{ course: 'do_1' }] })).toBe(true)
+    })
+
+    it('[negative] non-array levels do not count', () => {
+      expect(comp.hasMappedCourse({ lang: 'en', levels: 'x' })).toBe(false)
+    })
+  })
+
+  describe('showCompetencyCertificate', () => {
+    const withFlag = (value: any) => mockPlaylist.orgDetails.mockReturnValue({ showCompetencyCertificate: value })
+
+    it('[positive] true when the flag is boolean true', () => {
+      withFlag(true)
+      expect(comp.showCompetencyCertificate).toBe(true)
+    })
+
+    it('[positive] true when the flag is the string "true"', () => {
+      withFlag('true')
+      expect(comp.showCompetencyCertificate).toBe(true)
+    })
+
+    it('[negative] false for false, "false", other strings and numbers', () => {
+      for (const v of [false, 'false', 'TRUE', 1, null]) {
+        withFlag(v)
+        expect(comp.showCompetencyCertificate).toBe(false)
+      }
+    })
+
+    it('[negative] false when the flag is missing or form config has not loaded', () => {
+      mockPlaylist.orgDetails.mockReturnValue({})
+      expect(comp.showCompetencyCertificate).toBe(false)
+      mockPlaylist.orgDetails.mockReturnValue('')
+      expect(comp.showCompetencyCertificate).toBe(false)
+      mockPlaylist.orgDetails.mockReturnValue(undefined)
+      expect(comp.showCompetencyCertificate).toBe(false)
     })
   })
 })
