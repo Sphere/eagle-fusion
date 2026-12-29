@@ -72,11 +72,12 @@ describe('PageComponent', () => {
     expect(component).toBeTruthy()
   })
 
-  it('should navigate to organisations/home on init when orgValue is nhsrc', () => {
+  it('should not redirect nhsrc users on init (the organisation landing page was removed)', () => {
     localStorage.setItem('orgValue', 'nhsrc')
     const c = createComponent()
     c.ngOnInit()
-    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/organisations/home')
+    localStorage.removeItem('orgValue')
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalledWith('/organisations/home')
     expect(c).toBeTruthy()
   })
 

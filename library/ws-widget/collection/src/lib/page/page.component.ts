@@ -56,9 +56,6 @@ export class PageComponent extends WidgetBaseComponent
     super()
   }
   ngOnInit() {
-    if (localStorage.getItem('orgValue') === 'nhsrc') {
-      this.router.navigateByUrl('/organisations/home')
-    }
     this.valueSvc.isXSmall$.subscribe(isXSmall => {
       this.isXSmall = isXSmall
     })

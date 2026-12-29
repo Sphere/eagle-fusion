@@ -89,13 +89,8 @@ export class MobileProfileNavComponent implements OnInit {
   }
 
   private navigateHome(url3: string): void {
-    if (localStorage.getItem('orgValue') === 'nhsrc') {
-      this.router.navigateByUrl('/organisations/home')
-    } else {
-      this.logger.log("fasdfasdwew")
-      const url = '/page/home'
-      location.href = `${url3}${url}`
-    }
+    const url = '/page/home'
+    location.href = `${url3}${url}`
   }
 
   private handleWorkOrAcademicBack(): void {
