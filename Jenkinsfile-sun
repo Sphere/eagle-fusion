@@ -22,14 +22,10 @@ node('build-slave') {
                 build_tag = sh(script: "echo " + params.github_release_tag.split('/')[-1] + "_" + commit_hash + "_" + env.BUILD_NUMBER, returnStdout: true).trim()
                 echo "build_tag: " + build_tag
 		
-	        stage('assets-pull') {
-
-                dir("${env.WORKSPACE}/assets") {
-                checkout scm: [$class: 'GitSCM', branches: [[name: assets_repo_branch]], extensions: [[$class: 'CloneOption', depth: 1, noTags: true, reference: '', shallow: true]], userRemoteConfigs: [[credentialsId: asset_repo_credentials, url: assets_repo_url]]]
-                sh('cd iGOT/client-assets && docker build -t assets . && docker run --name assets assets && docker cp assets:/usr/src/app/dist.zip . && docker rm -f assets && docker rmi -f assets && unzip dist.zip')
-                }
-                }
-		
+		// The former 'assets-pull' stage (checkout of the client-assets repo, a Docker build of it
+		// and an unzip into assets/) was removed: the Dockerfile never copies assets/ into the
+		// image (its COPY line is commented out), so the stage cost ~4.5 minutes for no output.
+		// Runtime config still arrives through the Kubernetes mount at dist/www/assets.
 		stage('Build') {
                 env.NODE_ENV = "build"
                 print "Environment will be : ${env.NODE_ENV}"

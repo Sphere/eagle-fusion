@@ -36,7 +36,6 @@ import { SashaktCallbackComponent } from './sashakt-callback/sashakt-callback.co
 import { MaternityCallbackComponent } from './maternity-callback/maternity-callback.component'
 import { TnnmcCallbackComponent } from './tnnmc-callback/tnnmc-callback.component'
 import { MNCCallbackComponent } from './mnc-callback/mnc-callback.component'
-import { OrgHomeComponent } from './routes/organisations/org-home/org-home.component'
 import { SelfAssessmentComponent } from './routes/self-assessment/self-assessment.component'
 import { SelfAssessmentGuard } from './guards/self-assessment.guard'
 import { AppCallBackComponent } from './component/app-call-back/app-call-back.component'
@@ -401,7 +400,8 @@ const routes: Routes = [
   },
   {
     path: 'public/organisations/home',
-    component: OrgHomeComponent,
+    // Lazy: the page's stylesheet alone is ~205 KB and only this route uses it.
+    loadComponent: () => import('./routes/organisations/org-home/org-home.component').then(m => m.OrgHomeComponent),
   },
   {
     path: 'page/toc',
