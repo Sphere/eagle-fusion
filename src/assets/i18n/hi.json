@@ -1137,5 +1137,6 @@
   "UP_EHRMS_PHONE_REQUIRED": "Mobile number is required. / मोबाइल नंबर आवश्यक है।",
   "UP_EHRMS_PHONE_INVALID": "Enter a valid 10-digit mobile number. / सही 10 अंकों का मोबाइल नंबर दर्ज करें।",
   "UP_ANM_HELPDESK_LABEL": "Need help with registration? Call the UP helpdesk / पंजीकरण में सहायता चाहिए? यूपी हेल्पडेस्क पर कॉल करें",
-  "UP_GOV_LOGO_ALT": "उत्तर प्रदेश सरकार"
+  "UP_GOV_LOGO_ALT": "उत्तर प्रदेश सरकार",
+  "My Passbook": "मेरे पासबुक"
 }
