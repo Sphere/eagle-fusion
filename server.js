@@ -38,8 +38,10 @@ app.get('/.well-known/:file', (req, res) => {
   return res.sendFile(filePath, { dotfiles: 'allow' })
 })
 
-// Hashed filenames (main.abc123.js) match this pattern — safe to cache 1 year
-const HASHED_FILE = /\.[a-f0-9]{8,20}\.(js|css|mjs)$/
+// Content-hashed bundles — safe to cache 1 year. The application builder (esbuild) names them
+// main-U5ZX5SX2.js / chunk-PYGLSMJ2.js / styles-CAQ4NCVN.css (8 upper-case base32 characters);
+// the old webpack builder used main.0123456789abcdef.js, kept for a build from an older branch.
+const HASHED_FILE = /(-[A-Z2-7]{8}|\.[a-f0-9]{8,20})\.(js|css|mjs)$/
 
 // Files that are never hashed and must stay fresh
 const NO_CACHE_FILES = [

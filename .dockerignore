@@ -22,3 +22,7 @@ proxy
 .claude
 *.log
 build-output.txt
+
+# Root-level assets/ was the Jenkins 'assets-pull' checkout (stage removed); nothing reads it.
+# Anchored with "/" so src/assets is still sent.
+/assets

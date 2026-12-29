@@ -15,12 +15,8 @@ export NODE_OPTIONS="--max-old-space-size=8192 --optimization-strategy=size"
 # Run build with optimizations
 echo "📦 Building with optimizations..."
 ng build --configuration production \
-  --output-path=dist/www \
   --base-href=/ \
   --source-map=false \
-  --build-optimizer=true \
-  --vendor-chunk=false \
-  --common-chunk=false \
   --delete-output-path=true \
   --preserve-symlinks=false
 
