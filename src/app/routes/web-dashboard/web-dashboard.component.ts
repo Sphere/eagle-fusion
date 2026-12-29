@@ -73,9 +73,6 @@ export class WebDashboardComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit() {
     void (async () => {
-      if (localStorage.getItem('orgValue') === 'nhsrc') {
-        this.router.navigateByUrl('/organisations/home')
-      }
       this.logger.log(this.configData, 'configData ****** ')
       this.uiConfig = this.configData?.[0]
       this.dataCarousel = this.uiConfig?.data

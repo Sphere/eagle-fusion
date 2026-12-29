@@ -200,11 +200,6 @@
                   "type": "anyComponentStyle",
                   "maximumWarning": "200kb",
                   "maximumError": "400kb"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "name": "org-home.component",
-                  "maximumWarning": "250kb"
                 }
               ],
               "serviceWorker": false

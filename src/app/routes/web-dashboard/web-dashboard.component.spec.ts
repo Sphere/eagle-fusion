@@ -249,13 +249,13 @@ describe('WebDashboardComponent', () => {
     expect(component.noOfBadges).toBe(0)
   })
 
-  it('should navigate to /organisations/home on init when orgValue is nhsrc', () => {
+  it('should not redirect nhsrc users on init (the organisation landing page was removed)', () => {
     const router = TestBed.inject(Router)
     const navSpy = jest.spyOn(router, 'navigateByUrl').mockImplementation(jest.fn() as any)
     localStorage.setItem('orgValue', 'nhsrc')
     const fixture = TestBed.createComponent(WebDashboardComponent)
     fixture.detectChanges()
-    expect(navSpy).toHaveBeenCalledWith('/organisations/home')
+    expect(navSpy).not.toHaveBeenCalledWith('/organisations/home')
     localStorage.removeItem('orgValue')
     navSpy.mockRestore()
   })

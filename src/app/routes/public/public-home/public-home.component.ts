@@ -45,10 +45,6 @@ export class PublicHomeComponent extends WidgetBaseComponent
   }
 
   ngOnInit() {
-    if (isPlatformBrowser(this.platformId) && localStorage.getItem('orgValue') === 'nhsrc') {
-      this.router.navigateByUrl('/public/organisations/home')
-    }
-
     if (this.configSvc.instanceConfig && this.configSvc.userProfile !== null) {
       this.router.navigate(['/page/home'])
     }
