@@ -82,9 +82,23 @@ RUN npm install --omit=dev --no-audit --no-fund express@4.22.1 compression@1.8.2
     && npm cache clean --force
 
 # server.js loads course-preview.js (which loads coursePath() from generate-sitemap.js),
-# graceful-shutdown.js and static-precompressed.js.
+# graceful-shutdown.js, static-precompressed.js and page-previews.js.
 COPY --from=build /app/server.js /app/course-preview.js /app/generate-sitemap.js \
-     /app/graceful-shutdown.js /app/static-precompressed.js ./
+     /app/graceful-shutdown.js /app/static-precompressed.js /app/page-previews.js ./
+
+# Fail the image build, not the pod, when server.js needs a local file the list above misses:
+# a missing page-previews.js once built green and then crash-looped on Kubernetes (502).
+# Follows every require('./x') from server.js and checks the file is in the image.
+RUN node -e " \
+  const fs = require('fs'); const seen = new Set(); \
+  (function check(file) { \
+    if (seen.has(file)) return; seen.add(file); \
+    if (!fs.existsSync(file)) { console.error('Runtime file missing from image: ' + file); process.exit(1) } \
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/require\(\s*['\"](\.\/[^'\"]+)['\"]\s*\)/g)) { \
+      check(m[1].endsWith('.js') ? m[1] : m[1] + '.js') \
+    } \
+  })('./server.js'); \
+  console.log('Runtime files present: ' + [...seen].join(', '))"
 
 # Build output is at dist/www (browser bundle + prerendered pages in dist/www/fusion; the
 # Kubernetes env.js mount lands in dist/www/assets, which server.js serves first).
