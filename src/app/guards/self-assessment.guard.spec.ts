@@ -207,7 +207,7 @@ describe('SelfAssessmentGuard', () => {
       expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
     })
 
-    it('REGRESSION: Dashboard flow (no event.levels) looks levels up from the playlist by competencyID, language and designation', async () => {
+    it('REGRESSION: Dashboard flow (no event.levels) looks levels up by competencyID, language and designation', async () => {
       mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
       setDesignation(mockConfigSvc, 'ANM_MEGHALAYA')
       mockTranslate.getCurrentLang.mockReturnValue('en')
