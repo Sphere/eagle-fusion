@@ -21,6 +21,10 @@ import { SelfAssessmentGuard } from './self-assessment.guard'
 
 const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 
+const setDesignation = (cfg: any, designation: string) => {
+  cfg.unMappedUser = { profileDetails: { profileReq: { professionalDetails: [{ designation }] } } }
+}
+
 describe('SelfAssessmentGuard', () => {
   let guard: SelfAssessmentGuard
   let mockContentSvc: any
@@ -203,9 +207,9 @@ describe('SelfAssessmentGuard', () => {
       expect(JSON.parse(guard.levelsDetaisl)).toEqual(levels)
     })
 
-    it('REGRESSION: Dashboard flow (no event.levels) looks levels up from the cached playlist by competencyID, language and role', async () => {
+    it('REGRESSION: Dashboard flow (no event.levels) looks levels up from the playlist by competencyID, language and designation', async () => {
       mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
-      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      setDesignation(mockConfigSvc, 'ANM_MEGHALAYA')
       mockTranslate.getCurrentLang.mockReturnValue('en')
       const matchingLevels = [{ level: '1', course: 'do_course_1' }]
       mockPlaylistService.getPlaylistConfig.mockResolvedValue([
@@ -231,7 +235,7 @@ describe('SelfAssessmentGuard', () => {
 
     it('REGRESSION: Dashboard flow resolves to [] when the matched competency has no mapped courses at all', async () => {
       mockConfigSvc.userProfile = { userId: 'user-1', rootOrgId: 'org1' }
-      mockConfigSvc.userRoles = new Set(['anm_meghalaya'])
+      setDesignation(mockConfigSvc, 'ANM_MEGHALAYA')
       mockPlaylistService.getPlaylistConfig.mockResolvedValue([
         {
           playlistId: 'COMPETENCY_PLAYLIST_V2',
@@ -339,11 +343,12 @@ describe('SelfAssessmentGuard', () => {
   describe('levels lookup review follow-ups', () => {
     const playlist = (levels: any[], language = 'en') => ({
       language,
-      role: [],
+      role: ['ANM_MEGHALAYA'],
       dataSource: { type: 'competency', payload: [{ id: '100', levels }] },
     })
     const run = async (playlists: any, event: any = {}) => {
       mockConfigSvc.userProfile = { userId: 'u1' }
+      setDesignation(mockConfigSvc, 'ANM_MEGHALAYA')
       if (playlists instanceof Error) mockPlaylistService.getPlaylistConfig.mockRejectedValue(playlists)
       else mockPlaylistService.getPlaylistConfig.mockResolvedValue(playlists)
       mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [] } } }))
@@ -364,13 +369,43 @@ describe('SelfAssessmentGuard', () => {
     })
 
     it('[negative] a competency that is not found sends no levels (modal keeps its default)', async () => {
-      await run([{ language: 'en', role: [], dataSource: { type: 'competency', payload: [{ id: '999', levels: [] }] } }])
+      await run([{ language: 'en', role: ['ANM_MEGHALAYA'], dataSource: { type: 'competency', payload: [{ id: '999', levels: [] }] } }])
       expect(guard.levelsDetaisl).toBeUndefined()
     })
 
     it('[negative] a playlist only stored in another language sends no levels', async () => {
       await run([playlist([{ level: 1, courseId: 'do_1' }], 'hi')], { lang: 'en' })
       expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[positive] designation is matched case-insensitively', async () => {
+      setDesignation(mockConfigSvc, 'anm_meghalaya')
+      mockPlaylistService.getPlaylistConfig.mockResolvedValue([playlist([{ level: 1, courseId: 'do_9' }])])
+      mockConfigSvc.userProfile = { userId: 'u1' }
+      mockContentSvc.fetchContent.mockReturnValue(of({ result: { content: { children: [] } } }))
+      mockContentSvc.fetchUserBatchList.mockReturnValue(of([{ contentId: 'do_1', batchId: 'b1' }]))
+      jest.spyOn(guard, 'navigateToplayer').mockReturnValue(false)
+      guard.selfAssessment({ contentId: 'do_1', competencyID: '100', lang: 'en' })
+      await flushPromises()
+      expect(JSON.parse(guard.levelsDetaisl)).toHaveLength(1)
+    })
+
+    it('[negative] a playlist for another designation sends no levels', async () => {
+      await run([{ ...playlist([{ level: 1, courseId: 'do_1' }]), role: ['ASHA'] }])
+      expect(guard.levelsDetaisl).toBeUndefined()
+    })
+
+    it('[negative] system roles are not used: a user with only system roles gets no levels', async () => {
+      mockConfigSvc.userRoles = new Set(['public'])
+      await run([playlist([{ level: 1, courseId: 'do_1' }])])
+      // run() sets a designation, so clear it to model a profile without one
+      mockConfigSvc.unMappedUser = null
+      guard.levelsDetaisl = undefined
+      mockPlaylistService.getPlaylistConfig.mockClear()
+      guard.selfAssessment({ contentId: 'do_1', competencyID: '100', lang: 'en' })
+      await flushPromises()
+      expect(guard.levelsDetaisl).toBeUndefined()
+      expect(mockPlaylistService.getPlaylistConfig).not.toHaveBeenCalled()
     })
 
     it('[negative] a failing lookup sends no levels', async () => {
