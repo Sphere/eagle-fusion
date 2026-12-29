@@ -22,8 +22,6 @@ echo "🏗️  Building with maximum optimizations..."
 NODE_OPTIONS="--max_old_space_size=8192" ng build --configuration production \
   --optimization \
   --aot \
-  --build-optimizer \
-  --vendor-chunk=false \
   --named-chunks=false \
   --source-map=false \
   --stats-json
