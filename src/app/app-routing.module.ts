@@ -236,6 +236,14 @@ const routes: Routes = [
     path: 'app/profile-view',
     component: MobileProfileDashboardComponent,
     canActivate: [GeneralGuard, EmptyRouteGuard],
+    children: [
+      {
+        // Passbook-only competency dashboard, rendered in the profile page's <router-outlet>
+        path: 'passbook',
+        loadChildren: () =>
+          import('./routes/competency/competency.module').then(u => u.CompetencyModule),
+      },
+    ],
   },
   {
     path: 'app/search',
@@ -274,13 +282,6 @@ const routes: Routes = [
   },
   {
     path: 'app/user/competency',
-    loadChildren: () =>
-      import('./routes/competency/competency.module').then(u => u.CompetencyModule),
-    canActivate: [GeneralGuard, EmptyRouteGuard],
-  },
-  {
-    // Same competency dashboard, shown passbook-only via the 'isOnlyPassbook' flag
-    path: 'app/user/passbook',
     loadChildren: () =>
       import('./routes/competency/competency.module').then(u => u.CompetencyModule),
     canActivate: [GeneralGuard, EmptyRouteGuard],
