@@ -1,13 +1,17 @@
 <div
   [ngClass]="{'padding-remove-left': isScormContent && isLtMedium, 'padding-remove-right': isScormContent && isLtMedium}"
-  class="padding-dynamic" *ngIf="htmlData && isNotEmbed">
+  class="padding-dynamic" *ngIf="isNotEmbed">
   <div class="flex flex-around flex-wrapped">
     <div class="w-full">
       <div>
+        <!-- The card is always there; until the lesson is ready (S3 cookie set, data swapped) its player
+             box holds the shared player skeleton, as the video/PDF players do. It used to be absent,
+             then pop in, and on a lesson change the previous lesson stayed up until the swap. -->
         <mat-card [ngClass]="{'padding-remove': isLtMedium}">
           <mat-card-content>
             <div id="fullScreenContainer"
-              [ngClass]="{ 'video-player': htmlData?.isIframeSupported.toLowerCase() !== 'no', 'content-player-box': useContentPlayer }">
+              [ngClass]="{ 'video-player': htmlData?.isIframeSupported?.toLowerCase() !== 'no', 'content-player-box': useContentPlayer }">
+              @if (htmlData && isFetchingDataComplete) {
               <div class="videoContent">
                 @if (useContentPlayer) {
                   <ws-app-sunbird-content-player [metadata]="htmlData" [resumeState]="resumeState" (telemetry)="onContentTelemetry($event)"
@@ -18,6 +22,9 @@
                   </viewer-plugin-html>
                 }
               </div>
+              } @else {
+              <div class="player-skeleton ds-skeleton" aria-hidden="true"></div>
+              }
             </div>
             <div class="naviagtionBtns">
               <app-player-navigation-widget></app-player-navigation-widget>

@@ -4,7 +4,6 @@ import { AccessControlService } from '@ws/author'
 import {
   NsContent,
   IWidgetsPlayerMediaData,
-  NsDiscussionForum,
   WidgetContentService,
 } from '@ws-widget/collection'
 import { NsWidgetResolver } from '@ws-widget/resolver'
@@ -32,9 +31,6 @@ export class VideoComponent implements OnInit, OnDestroy {
   isNotEmbed = true
   widgetResolverVideoData: NsWidgetResolver.IRenderConfigWithTypedData<
     IWidgetsPlayerMediaData
-  > | null = null
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
   > | null = null
   batchId = this.activatedRoute.snapshot.queryParamMap.get('batchId')
   constructor(
@@ -78,9 +74,6 @@ export class VideoComponent implements OnInit, OnDestroy {
   private handlePreviewContentData(data: any): void {
     this.logger.log(data, '')
     this.videoData = data
-    if (this.videoData) {
-      this.formDiscussionForumWidget(this.videoData)
-    }
     this.widgetResolverVideoData = this.initWidgetResolverVideoData(this.videoData)
     let url = ''
     if (this.videoData.artifactUrl.indexOf('/content-store/') > -1) {
@@ -103,8 +96,13 @@ export class VideoComponent implements OnInit, OnDestroy {
   }
 
   private async handleRouteData(data: any): Promise<void> {
+    // Moving to another video reuses this component. Without this reset the previous video's
+    // `isFetchingDataComplete = true` stayed on while the widget data below was rebuilt, so the
+    // player was rendered with an empty identifier (requesting content for '') and then again
+    // with the real one: a visible double start and console errors on every video-to-video Next.
+    this.isFetchingDataComplete = false
     this.widgetResolverVideoData = null
-    this.videoData = data.content.data
+    this.videoData = data?.content?.data
 
     if (this.videoData) {
       // Fire-and-forget: kicks off the progress-history sync without blocking the
@@ -113,13 +111,19 @@ export class VideoComponent implements OnInit, OnDestroy {
     }
     this.widgetResolverVideoData = this.initWidgetResolverVideoData(this.videoData as any)
     if (this.videoData && this.videoData.identifier) {
-      if (this.activatedRoute.snapshot.queryParams.collectionId) {
-        await this.fetchContinueLearning(
-          this.activatedRoute.snapshot.queryParams.collectionId,
-          this.videoData.identifier,
-        )
-      } else {
-        await this.fetchContinueLearning(this.videoData.identifier, this.videoData.identifier)
+      // The resume point is optional: if this lookup fails the video still opens (from the
+      // start) instead of leaving the player on its loading placeholder.
+      try {
+        if (this.activatedRoute.snapshot.queryParams.collectionId) {
+          await this.fetchContinueLearning(
+            this.activatedRoute.snapshot.queryParams.collectionId,
+            this.videoData.identifier,
+          )
+        } else {
+          await this.fetchContinueLearning(this.videoData.identifier, this.videoData.identifier)
+        }
+      } catch (error) {
+        this.logger.error('Could not read the resume point; opening from the start', error)
       }
     }
     this.widgetResolverVideoData.widgetData.url = this.videoData
@@ -134,7 +138,7 @@ export class VideoComponent implements OnInit, OnDestroy {
     this.widgetResolverVideoData.widgetData.identifier = this.videoData
       ? this.videoData.identifier
       : ''
-    this.widgetResolverVideoData.widgetData.mimeType = data.content.data.mimeType
+    this.widgetResolverVideoData.widgetData.mimeType = this.videoData ? this.videoData.mimeType : ''
     this.widgetResolverVideoData = JSON.parse(JSON.stringify(this.widgetResolverVideoData))
     if (this.videoData && this.videoData.artifactUrl.indexOf('content-store') >= 0) {
       await this.setS3Cookie(this.videoData.identifier)
@@ -144,7 +148,6 @@ export class VideoComponent implements OnInit, OnDestroy {
   }
 
   private syncVideoProgressHistory(): void {
-    this.formDiscussionForumWidget(this.videoData!)
     let userId
     if (this.configSvc.userProfile) {
       userId = this.configSvc.userProfile.userId || ''
@@ -304,7 +307,7 @@ export class VideoComponent implements OnInit, OnDestroy {
         disableTelemetry: false,
         url: '',
         identifier: '',
-        mimeType: content.mimeType,
+        mimeType: content?.mimeType,
         resumePoint: 0,
         continueLearning: true,
       },
@@ -312,20 +315,6 @@ export class VideoComponent implements OnInit, OnDestroy {
     }
   }
 
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
-  }
   async fetchContinueLearning(collectionId: string, videoId: string): Promise<boolean> {
     return new Promise(resolve => {
       let userId

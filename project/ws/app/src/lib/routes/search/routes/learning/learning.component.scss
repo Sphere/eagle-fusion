@@ -136,15 +136,11 @@
 }
 }
 
-@keyframes shimmerSlide {
-  0%   { background-position: -600px 0; }
-  100% { background-position: 600px 0; }
-}
 
 %shimmer {
-  background: linear-gradient(90deg, #ececec 0px, #d8d8d8 150px, #ececec 300px);
-  background-size: 600px 100%;
-  animation: shimmerSlide 1.4s infinite linear;
+  background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: ds-skeleton-shimmer 1.4s linear infinite;
   border-radius: 6px;
 }
 
@@ -201,8 +197,8 @@
   .shimmer-title,
   .shimmer-subtitle,
   .shimmer-image {
-    background: linear-gradient(90deg, var(--theme-bg) 0px, var(--theme-app-background) 150px, var(--theme-surface) 300px);
-    background-size: 600px 100%;
+    background: linear-gradient(90deg, var(--ds-skeleton-base) 25%, var(--ds-skeleton-shine) 50%, var(--ds-skeleton-base) 75%);
+    background-size: 200% 100%;
   }
 
   // lang-icon.png is a solid blue (#1c5d95) icon, not a black/white line icon, so the
@@ -239,5 +235,46 @@
 
   ::ng-deep .mat-drawer-backdrop.mat-drawer-shown {
     background-color: rgba(0, 0, 0, 0.4) !important;
+  }
+}
+
+// Language filter: the select was absolutely positioned over a fixed 268px box, so a longer label
+// ("Filter based on Language :", and the Hindi one) ran underneath it. Lay them side by side.
+.filter-lang {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+
+  label {
+    white-space: nowrap;
+  }
+
+  .lang-select {
+    position: relative;
+    right: auto;
+    top: auto;
+    margin-right: 14px;
+  }
+}
+
+// Wide screens: results and their skeleton sit in the same 1110px content column as the home page
+// instead of running edge to edge.
+@media (min-width: 1280px) {
+  .sidenav-content > div,
+  .sk-head,
+  .shimmer-card {
+    max-width: 1110px;
+    margin-inline: auto;
+  }
+}
+
+// Above phone width the result count and language filter sat flush against the header bar
+// (the margins above only apply below 600px). Give them the same breathing room as other pages.
+@media only screen and (min-width: 601px) {
+  .withFilter,
+  .withoutFilter {
+    padding-top: 16px !important; // the template sets padding-top: 0px inline via [ngStyle]
   }
 }

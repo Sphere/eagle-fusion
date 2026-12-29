@@ -1,8 +1,5 @@
 jest.mock('@ws-widget/collection', () => ({
   WidgetContentService: class { },
-  NsDiscussionForum: {
-    EDiscussionType: { LEARNING: 'learning' },
-  },
   NsContent: {
     EMimeTypes: {
       WEB_MODULE: 'application/vnd.ekstep.web-module',
@@ -81,7 +78,6 @@ describe('WebModuleComponent (routes)', () => {
       expect(mockViewSvc.getContent).toHaveBeenCalledWith('wm-1')
       expect(component.isFetchingDataComplete).toBe(true)
       expect(component.isErrorOccured).toBe(false)
-      expect(component.discussionForumWidget).toBeTruthy()
       expect(component.webmoduleData?.resumePage).toBe(1)
       expect(mockEventSvc.dispatchEvent).toHaveBeenCalled()
     })
@@ -160,24 +156,6 @@ describe('WebModuleComponent (routes)', () => {
 
     it('does nothing when no data and no subscriptions set', () => {
       expect(() => component.ngOnDestroy()).not.toThrow()
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds discussion forum widget config from content', () => {
-      component.formDiscussionForumWidget(baseContent as any)
-      expect(component.discussionForumWidget).toEqual({
-        widgetData: {
-          description: 'desc',
-          id: 'wm-1',
-          name: 'learning',
-          title: 'Web Module',
-          initialPostCount: 2,
-          isDisabled: component.forPreview,
-        },
-        widgetSubType: 'discussionForum',
-        widgetType: 'discussionForum',
-      })
     })
   })
 

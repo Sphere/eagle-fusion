@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core'
 import { ActivatedRoute } from '@angular/router'
 import { AccessControlService } from '@ws/author'
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import {
   EventService,
   SubapplicationRespondService,
@@ -32,9 +31,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
   subApp = false
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   uuid: string | null | undefined = null
   realTimeProgressRequest = {
     content_type: 'Resource',
@@ -87,18 +83,16 @@ export class HtmlComponent implements OnInit, OnDestroy {
                 }
 
               }
-              if (this.htmlData) {
-                this.formDiscussionForumWidget(this.htmlData)
-                if (this.discussionForumWidget) {
-                  this.discussionForumWidget.widgetData.isDisabled = true
-                }
-              }
+              // The container shows the player only once this is set (skeleton until then).
+              this.isFetchingDataComplete = true
             })()
           })
     } else {
       this.routeDataSubscription = this.activatedRoute.data.subscribe(
         data => {
           void (async () => {
+            // New lesson: hide the previous one until this one is ready (see routes/video handleRouteData)
+            this.isFetchingDataComplete = false
             data.content.data.artifactUrl =
               data.content.data.artifactUrl.indexOf('ScormCoursePlayer') > -1
                 ? `${data.content.data.artifactUrl.replaceAll('%20', '')}&Param1=${this.uuid}`
@@ -112,9 +106,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
                 }
               }
               this.subApp = false
-            }
-            if (tempHtmlData) {
-              this.formDiscussionForumWidget(tempHtmlData)
             }
             if (tempHtmlData && tempHtmlData.artifactUrl.indexOf('content-store') >= 0) {
               await this.setS3Cookie(tempHtmlData.identifier)
@@ -185,21 +176,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
         this.viewerDataSubscription.unsubscribe()
       }
     })()
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
   }
 
   private async setS3Cookie(contentId: string) {

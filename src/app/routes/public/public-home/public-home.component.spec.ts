@@ -155,14 +155,15 @@ describe('PublicHomeComponent', () => {
   })
 
   describe('constructor branches', () => {
-    it('redirects to organisations home when browser and orgValue is nhsrc', () => {
+    it('does not redirect nhsrc visitors (the organisation landing page was removed)', () => {
       const commonMock = jest.requireMock('@angular/common')
       commonMock.isPlatformBrowser.mockReturnValue(true)
       localStorage.setItem('orgValue', 'nhsrc')
       makeComponent()
       component.ngOnInit()
       commonMock.isPlatformBrowser.mockReturnValue(false)
-      expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/public/organisations/home')
+      localStorage.removeItem('orgValue')
+      expect(mockRouter.navigateByUrl).not.toHaveBeenCalledWith('/public/organisations/home')
     })
 
     it('sets isXSmall true when isMobile returns true', () => {

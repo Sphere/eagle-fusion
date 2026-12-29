@@ -13,14 +13,12 @@ import { LogoutModule } from '@ws-widget/utils'
 import { ProfileRoutingModule } from './profile-routing.module'
 // comps
 import { ProfileComponent } from './profile.component'
-import { SettingsModule } from './routes/settings/settings.module'
 
 @NgModule({
   declarations: [ProfileComponent],
   imports: [
     CommonModule,
     ProfileRoutingModule,
-    SettingsModule,
     BtnPageBackModule,
     LogoutModule,
     RouterModule,

@@ -1,18 +1,16 @@
 <div class="error-not-found flex flex-wrapped margin-left-m margin-top-xl margin-right-m">
   <div class="error-logo">
-    <img loading="lazy" alt class="error-image" *ngIf="errorData"
+    <img loading="lazy" alt class="error-image" *ngIf="errorData?.errorImageLite || errorData?.errorImageDark"
       [src]="isDarkMode ? errorData?.errorImageDark : errorData?.errorImageLite" />
-    <div class="error-message ws-mat-primary-text font-weight-bold" i18n>Uh Oh!</div>
-    <div class="error-message ws-mat-primary-text font-weight-bold" i18n>
-      We ran into some issues
-    </div>
+    <div class="error-message ws-mat-primary-text font-weight-bold">{{ 'Uh Oh!' | translate }}</div>
+    <div class="error-message ws-mat-primary-text font-weight-bold">{{ 'We ran into some issues' | translate }}</div>
   </div>
   <div class="error-support">
-    <div class="support-message" i18n>You might want to:</div>
+    <div class="support-message">{{ 'You might want to:' | translate }}</div>
     <ul>
-      <li i18n>Empty the cache and reload the page.</li>
+      <li>{{ 'Empty the cache and reload the page.' | translate }}</li>
       <li>
-        <ng-container i18n>Do you suspect a site problem? </ng-container>
+        {{ 'Do you suspect a site problem?' | translate }}
       </li>
     </ul>
     <a mat-raised-button color="primary" *ngIf="errorData?.mailId" [routerLink]="'/app/feedback/platform_feedback'">

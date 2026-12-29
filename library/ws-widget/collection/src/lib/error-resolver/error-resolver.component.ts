@@ -48,11 +48,21 @@ export class ErrorResolverComponent extends WidgetBaseComponent
 
   private async initialize() {
     if (this.widgetData && !this.widgetData.errorData && this.configService.instanceConfig) {
-      const config: NsError.IErrorConfig = await this.errorResolverSvc.getErrorConfig(
-        this.widgetData.errorDataPath ||
-        this.configService.instanceConfig.defaultFeatureConfigs.error,
-      )
-      this.widgetData.errorData = this.getErrorData(config)
+      // The error config only supplies the illustration (and an optional support mail); each error
+      // screen carries its own message. When the config is missing (the server answers the SPA's
+      // index.html, so parsing fails) or lacks this error type, render the screen without the image
+      // instead of an empty page, and do not let the failed request escape as an uncaught rejection.
+      let errorData: NsError.TAllErrorConfig | undefined
+      try {
+        const config: NsError.IErrorConfig = await this.errorResolverSvc.getErrorConfig(
+          this.widgetData.errorDataPath ||
+          this.configService.instanceConfig.defaultFeatureConfigs.error,
+        )
+        errorData = config ? this.getErrorData(config) : undefined
+      } catch {
+        errorData = undefined
+      }
+      this.widgetData.errorData = errorData || ({} as NsError.TAllErrorConfig)
     }
   }
 

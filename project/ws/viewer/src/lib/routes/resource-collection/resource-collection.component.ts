@@ -1,8 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core'
 import { HttpClient } from '@angular/common/http'
 import { Subscription } from 'rxjs'
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import { ActivatedRoute } from '@angular/router'
 import { EventService, WsEvents } from '@ws-widget/utils'
 import { ViewerUtilService } from '../../viewer-util.service'
@@ -23,9 +22,6 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
   resourceCollectionManifest: any
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   constructor(
     private readonly activatedRoute: ActivatedRoute,
     private readonly contentSvc: WidgetContentService,
@@ -38,12 +34,11 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
     this.dataSubscription = this.activatedRoute.data.subscribe(
       data => {
         void (async () => {
+          // New lesson: hide the previous one until this one is ready (see routes/video handleRouteData)
+          this.isFetchingDataComplete = false
           this.resourceCollectionData = data.content.data
           if (this.alreadyRaised && this.oldData) {
             this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
-          }
-          if (this.resourceCollectionData) {
-            this.formDiscussionForumWidget(this.resourceCollectionData)
           }
           if (
             this.resourceCollectionData &&
@@ -96,21 +91,6 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
         .catch((_err: any) => { })
     }
     return manifestFile
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
   }
 
   raiseEvent(state: WsEvents.EnumTelemetrySubType, data: NsContent.IContent) {

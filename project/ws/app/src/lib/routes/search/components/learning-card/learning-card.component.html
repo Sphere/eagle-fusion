@@ -27,30 +27,36 @@
         </a>
         <div class="width-expand card-content">
           <h1 [title]="content.name" class="margin-remove-top margin-remove-bottom flex flex-middle">
-            <mat-icon *ngIf="contentProgress > 0.99" matTooltip="Completed" class="completed-icon">
+            <mat-icon *ngIf="contentProgress > 0.99" [matTooltip]="'Completed' | translate" class="completed-icon">
               check_circle</mat-icon>
             <a (click)="raiseTelemetry(content)" (keydown.enter)="raiseTelemetry(content)"
               (keydown.space)="raiseTelemetry(content); $event.preventDefault()" tabindex="0"
               class="margin-remove-bottom text-truncate mat-title cursor-pointer">{{
               content.name }}</a>
           </h1>
-          <span>
-            <ws-widget-display-content-type matTooltip="Content Type" *ngIf="content?.displayContentType"
+          <!-- Separators come from CSS between the parts that exist. The literal pipes assumed a
+               content-type label and a non-empty duration, and showed "| 13h | …" or "| | …". -->
+          <div class="card-meta">
+          <span class="meta-item" *ngIf="content?.displayContentType || content.exclusiveContent">
+            <ws-widget-display-content-type [matTooltip]="'Content Type' | translate" *ngIf="content?.displayContentType"
               class="ws-mat-primary-text font-normal" [displayContentType]="content?.contentType==='Collection'
               ?'Module'
               :(content?.contentType==='Learning Path'?'Program':content?.contentType)">
             </ws-widget-display-content-type>
             <span *ngIf="content.exclusiveContent">
-              | <span class="ws-mat-primary-text font-normal">{{'Paid Content' | translate}}</span></span>
+              {{ content?.displayContentType ? '| ' : '' }}<span class="ws-mat-primary-text font-normal">{{'Paid Content' | translate}}</span></span>
           </span>
 
-          <span *ngIf="content.duration">| {{ content.duration | pipeDurationTransform : 'hms' }} | </span>
+          <ng-container *ngIf="content.duration && (content.duration | pipeDurationTransform : 'hms') as durationText">
+            <span class="meta-item">{{ durationText }}</span>
+          </ng-container>
           <!-- lastPublishedOn: when learners last got new content. lastUpdatedOn also moves on rating,
                metadata and system updates, so it showed today's date on untouched courses. -->
-          <span *ngIf="content.lastPublishedOn || content.lastUpdatedOn" class="hidden-inline-s"><span>{{'Last Updated On :' | translate}}</span>
+          <span *ngIf="content.lastPublishedOn || content.lastUpdatedOn" class="meta-item hidden-inline-s"><span>{{'Last Updated On :' | translate}}</span>
             {{
             (content.lastPublishedOn || content.lastUpdatedOn) | date
             }}</span>
+          </div>
 
           <div *ngIf="content.trainingLHubCount" class="mat-body-2">
             <span>{{ content.trainingLHubCount }}</span>

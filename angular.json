@@ -10,22 +10,27 @@
       "prefix": "ws",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/www/fusion",
+            "outputPath": {
+              "base": "dist/www",
+              "browser": "fusion",
+              "server": "fusion-server"
+            },
             "index": "src/index.html",
-            "main": "src/main.ts",
+            "browser": "src/main.ts",
             "polyfills": [
               "zone.js",
               "@angular/localize/init"
+            ],
+            "externalDependencies": [
+              "sodium-native"
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
               "src/favicon.png",
               "src/fusion-assets",
-              "src/fusion-assets/icons/",
-              "src/fusion-assets/images/",
               "src/robots.txt",
               "src/sitemap.xml",
               "src/.htaccess",
@@ -46,11 +51,6 @@
                 "output": "./assets/comptency"
               },
               {
-                "glob": "**/*.js",
-                "input": "src/assets",
-                "output": "/assets"
-              },
-              {
                 "glob": "**/*",
                 "input": "node_modules/ngx-extended-pdf-viewer/bleeding-edge/",
                 "output": "/bleeding-edge/"
@@ -64,7 +64,13 @@
                 "glob": "**/*",
                 "input": "node_modules/@project-sunbird/content-player",
                 "output": "/content-player/",
-                "ignore": ["README.md", "package.json", "node_modules/**", "**/spec/**", "**/*.spec.js"]
+                "ignore": [
+                  "README.md",
+                  "package.json",
+                  "node_modules/**",
+                  "**/spec/**",
+                  "**/*.spec.js"
+                ]
               }
             ],
             "stylePreprocessorOptions": {
@@ -88,7 +94,8 @@
               "src/styles/mat-typography.scss",
               "src/styles/styles.scss",
               "src/fusion-assets/fonts/poppins/stylesheet.css",
-              "src/styles/themes.scss"
+              "src/styles/themes.scss",
+              "src/styles/design-tokens.scss"
             ],
             "scripts": [
               "node_modules/jquery/dist/jquery.min.js",
@@ -96,9 +103,7 @@
               "node_modules/shepherd.js/dist/js/shepherd.min.js"
             ],
             "aot": true,
-            "vendorChunk": false,
             "extractLicenses": true,
-            "buildOptimizer": false,
             "sourceMap": {
               "scripts": true,
               "styles": true,
@@ -112,13 +117,32 @@
               "optimization": false,
               "sourceMap": true,
               "namedChunks": true,
-              "aot": false,
-              "buildOptimizer": false,
-              "vendorChunk": true,
+              "aot": true,
               "extractLicenses": false,
               "allowedCommonJsDependencies": [
                 "@angular/compiler",
-                "moment"
+                "videojs-markers",
+                "events",
+                "qrcode",
+                "dayjs",
+                "file-saver",
+                "moment",
+                "lodash",
+                "@project-sunbird/client-services",
+                "@aastrika_npmjs/discussions-ui-v8",
+                "rxjs",
+                "@videojs/xhr",
+                "@xmldom/xmldom",
+                "global",
+                "jsplumb",
+                "keycode",
+                "mux.js",
+                "safe-json-parse",
+                "url-toolkit",
+                "videojs-vtt.js",
+                "@babel/runtime",
+                "debug",
+                "xmlhttprequest-ssl"
               ]
             },
             "production": {
@@ -140,8 +164,6 @@
               "sourceMap": false,
               "namedChunks": false,
               "aot": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "preserveSymlinks": true,
               "allowedCommonJsDependencies": [
                 "@angular/compiler",
@@ -154,7 +176,19 @@
                 "lodash",
                 "@project-sunbird/client-services",
                 "@aastrika_npmjs/discussions-ui-v8",
-                "rxjs"
+                "rxjs",
+                "@videojs/xhr",
+                "@xmldom/xmldom",
+                "global",
+                "jsplumb",
+                "keycode",
+                "mux.js",
+                "safe-json-parse",
+                "url-toolkit",
+                "videojs-vtt.js",
+                "@babel/runtime",
+                "debug",
+                "xmlhttprequest-ssl"
               ],
               "budgets": [
                 {
@@ -166,15 +200,17 @@
                   "type": "anyComponentStyle",
                   "maximumWarning": "200kb",
                   "maximumError": "400kb"
-                },
-                {
-                  "type": "anyComponentStyle",
-                  "name": "org-home.component",
-                  "maximumWarning": "250kb"
                 }
               ],
-              "serviceWorker": false,
-              "ngswConfigPath": "ngsw-config.json"
+              "serviceWorker": false
+            },
+            "prerender": {
+              "server": "src/main.server.ts",
+              "prerender": {
+                "routesFile": "prerender-routes.txt",
+                "discoverRoutes": false
+              },
+              "ssr": false
             }
           },
           "defaultConfiguration": "production"
@@ -183,7 +219,8 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
             "port": 3000,
-            "buildTarget": "fusion:build"
+            "buildTarget": "fusion:build",
+            "prebundle": false
           },
           "configurations": {
             "production": {
@@ -203,59 +240,6 @@
               "src/**/*.html"
             ]
           }
-        },
-        "server": {
-          "builder": "@angular-devkit/build-angular:server",
-          "options": {
-            "outputPath": "dist/fusion-server",
-            "main": "src/main.server.ts",
-            "tsConfig": "tsconfig.server.json",
-            "sourceMap": true,
-            "optimization": false,
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "src/styles"
-              ]
-            }
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "media",
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
-                }
-              ],
-              "optimization": true,
-              "sourceMap": false
-            },
-            "development": {
-              "optimization": false,
-              "sourceMap": true
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "prerender": {
-          "builder": "@angular-devkit/build-angular:prerender",
-          "options": {
-            "browserTarget": "fusion:build:production",
-            "serverTarget": "fusion:server:production",
-            "discoverRoutes": false,
-            "routesFile": "prerender-routes.txt"
-          },
-          "configurations": {
-            "production": {
-              "browserTarget": "fusion:build:production",
-              "serverTarget": "fusion:server:production"
-            },
-            "development": {
-              "browserTarget": "fusion:build:development",
-              "serverTarget": "fusion:server:development"
-            }
-          },
-          "defaultConfiguration": "production"
         }
       }
     },

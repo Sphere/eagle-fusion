@@ -1,7 +1,12 @@
 <div>
   <nav class="navbar navbar-expand-sm light">
     <a class="navbar-brand cursor-pointer" [routerLink]="result?.userId ? '/page/home' : '/public/home'">
-      <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/images/Sphere_Logo_3.svg">
+      @if (isEkshamata) {
+        <!-- Ekshamata pages carry the Aastrika Foundation logo here, as on its login and registration pages -->
+        <img alt="Aastrika Foundation" width="125px" height="65px" src="/fusion-assets/images/aastrika-foundation-logo.svg">
+      } @else {
+        <img alt="logo" width="125px" height="65px" src="./../../../fusion-assets/images/Sphere_Logo_3.svg">
+      }
     </a>
   </nav>
   <ws-tnc-renderer *ngIf="tncData" (tncChange)="getTnc($event)" (backBtn)="backEvent()" (dpChange)="getDp($event)"

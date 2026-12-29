@@ -5,6 +5,8 @@ const path = require('path')
 const fs = require('fs')
 const compression = require('compression')
 const { buildPreview, createCourseLookup, injectPreviewTags, isCourseId, isPreviewBot } = require('./course-preview')
+const { installGracefulShutdown } = require('./graceful-shutdown')
+const { originalName, precompressedStatic, restoreIfNotServed } = require('./static-precompressed')
 const { pagePreviewHtml } = require('./page-previews')
 
 const app = express()
@@ -36,8 +38,10 @@ app.get('/.well-known/:file', (req, res) => {
   return res.sendFile(filePath, { dotfiles: 'allow' })
 })
 
-// Hashed filenames (main.abc123.js) match this pattern — safe to cache 1 year
-const HASHED_FILE = /\.[a-f0-9]{8,20}\.(js|css|mjs)$/
+// Content-hashed bundles — safe to cache 1 year. The application builder (esbuild) names them
+// main-U5ZX5SX2.js / chunk-PYGLSMJ2.js / styles-CAQ4NCVN.css (8 upper-case base32 characters);
+// the old webpack builder used main.0123456789abcdef.js, kept for a build from an older branch.
+const HASHED_FILE = /(-[A-Z2-7]{8}|\.[a-f0-9]{8,20})\.(js|css|mjs)$/
 
 // Files that are never hashed and must stay fresh
 const NO_CACHE_FILES = [
@@ -49,11 +53,17 @@ const NO_CACHE_FILES = [
   'ngsw-worker.js',
 ]
 
+// Brotli / gzip copies written at build time (scripts/precompress.js) go to browsers that accept
+// them; everything else is compressed on the fly by compression() above. A file in the K8s mount
+// wins over its precompressed twin in the build output.
+app.use(precompressedStatic(distPath, { overrides: [{ prefix: '/assets', dir: mountedAssetsPath }] }))
+
 // Serve K8s-mounted assets (env.js, configurations/) from dist/www/assets/ at /assets/
 // This must come BEFORE the fusion static middleware so env.js from K8s takes priority
 app.use('/assets', express.static(mountedAssetsPath, {
   fallthrough: true,
-  setHeaders: (res, filePath) => {
+  setHeaders: (res, servedPath) => {
+    const filePath = originalName(servedPath)
     if (filePath.endsWith('env.js')) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate')
       res.set('Pragma', 'no-cache')
@@ -66,8 +76,9 @@ app.use(express.static(distPath, {
   maxAge: 0,        // default: no cache (overridden per file type below)
   etag: true,
   fallthrough: true,
-  setHeaders: (res, filePath) => {
-    const file = path.basename(filePath)
+  setHeaders: (res, servedPath) => {
+    // Cache rules follow the original name: main.abc123.js.br is cached like main.abc123.js.
+    const filePath = originalName(servedPath)
 
     if (NO_CACHE_FILES.some(f => filePath.endsWith(f))) {
       // Never cache — always fetch fresh
@@ -89,6 +100,8 @@ app.use(express.static(distPath, {
     }
   }
 }))
+
+app.use(restoreIfNotServed)
 
 // Log all requests for debugging
 app.use((req, res, next) => {
@@ -213,7 +226,10 @@ app.get('*', (req, res) => {
 })
 
 const PORT = process.env.PORT || 3002
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`✓ Server running on port ${PORT}`)
   console.log(`✓ Serving from: ${distPath}`)
 })
+
+// Finish open requests and exit on SIGTERM instead of being killed mid-request on a rollout.
+installGracefulShutdown(server)

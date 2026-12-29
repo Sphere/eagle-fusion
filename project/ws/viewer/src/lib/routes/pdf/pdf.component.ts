@@ -1,9 +1,8 @@
 import { AccessControlService } from '@ws/author'
 import { ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core'
 import { Subscription } from 'rxjs'
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import { WsEvents, EventService, ConfigurationsService } from '@ws-widget/utils'
-import { NsWidgetResolver } from '@ws-widget/resolver'
 import { ActivatedRoute } from '@angular/router'
 import { ViewerUtilService } from '../../viewer-util.service'
 import { API_END_POINTS } from '../../../../../../../src/app/constants/apiConstants'
@@ -35,9 +34,6 @@ export class PdfComponent implements OnInit, OnDestroy {
   }
   isPreviewMode = false
   forPreview = window.location.href.includes('/author/')
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   batchId = this.activatedRoute.snapshot.queryParamMap.get('batchId')
   constructor(
     private readonly activatedRoute: ActivatedRoute,
@@ -60,12 +56,6 @@ export class PdfComponent implements OnInit, OnDestroy {
         .getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '')
         .subscribe(data => {
           this.pdfData = data
-          if (this.pdfData) {
-            this.formDiscussionForumWidget(this.pdfData)
-            if (this.discussionForumWidget) {
-              this.discussionForumWidget.widgetData.isDisabled = true
-            }
-          }
           this.widgetResolverPdfData.widgetData.pdfUrl = this.pdfData
             ? API_END_POINTS.AUTH_CONTENT(encodeURIComponent(this.pdfData.artifactUrl))
             : ''
@@ -78,9 +68,6 @@ export class PdfComponent implements OnInit, OnDestroy {
           void (async () => {
             this.isFetchingDataComplete = false
             this.pdfData = data.content.data
-            if (this.pdfData) {
-              this.formDiscussionForumWidget(this.pdfData)
-            }
 
             if (this.pdfData && this.pdfData.artifactUrl.indexOf('content-store') >= 0) {
               await this.setS3Cookie(this.pdfData.identifier)
@@ -112,21 +99,6 @@ export class PdfComponent implements OnInit, OnDestroy {
       )
     }
     // TODO  this.logger.log('PDF Content',this.pdfData)
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
   }
 
   raiseEvent(state: WsEvents.EnumTelemetrySubType, data: NsContent.IContent) {

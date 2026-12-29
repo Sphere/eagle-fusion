@@ -27,13 +27,38 @@
         <img *ngFor="let star of stars; let i = index" [src]="getStarImage(i)" alt="Star">
       </ng-container>
       <span *ngIf="totalRatings>0" class="total-rating">( {{totalRatings}} )</span>
-      <div *ngIf="(content?.completionPercentage === 100 || optmisticPercentage === 100) && averageRating > 0"
+      <div *ngIf="content?.completionPercentage === 100 || optmisticPercentage === 100"
         class="flex flex-col gap-1 justify-content-center align-items-center">
-        <mat-icon class="float-right pencil cursor-pointer" tabindex="0" (click)="openRating(content?.identifier)"
-          (keydown.enter)="openRating(content?.identifier)"
-          (keydown.space)="openRating(content?.identifier); $event.preventDefault()"
-          matTooltip="Edit Rating">edit</mat-icon>
+        @if (averageRating > 0) {
+          <mat-icon class="float-right pencil cursor-pointer" tabindex="0" (click)="openRating(content?.identifier)"
+            (keydown.enter)="openRating(content?.identifier)"
+            (keydown.space)="openRating(content?.identifier); $event.preventDefault()"
+            [matTooltip]="'EDIT_RATING' | translate">edit</mat-icon>
+        } @else {
+          <button type="button" class="rate-course-link" (click)="openRating(content?.identifier)">
+            <mat-icon aria-hidden="true">star_outline</mat-icon>{{ 'RATE_THIS_COURSE' | translate }}
+          </button>
+        }
       </div>
+    </div>
+    <!-- Enrolment, saved progress and the batch's certificate templates arrive from separate calls.
+         Rendering each piece as it landed made the area build up in steps (Start, then Resume and the
+         certificate icon, then the progress bar pushing everything down). One placeholder holds the
+         area until enrolment is known; the progress bar's slot keeps a placeholder until progress
+         arrives. Nothing below is removed. -->
+    <div *ngIf="!actionsReady" class="toc-actions-skeleton" aria-hidden="true">
+      <div class="toc-skel-progress ds-skeleton"></div>
+      <div class="toc-skel-icons">
+        <div class="toc-skel-icon" *ngFor="let i of [1, 2, 3]">
+          <div class="toc-skel-circle ds-skeleton"></div>
+          <div class="toc-skel-label ds-skeleton"></div>
+        </div>
+      </div>
+      <div class="banner-btn toc-action-skeleton ds-skeleton"></div>
+    </div>
+    <div [hidden]="!actionsReady">
+    <div *ngIf="progressPending" class="progress-section toc-skel-progress-slot" aria-hidden="true">
+      <div class="toc-skel-progress ds-skeleton"></div>
     </div>
     <div *ngIf="(optmisticPercentage || content?.completionPercentage) && content !== undefined">
       <!-- Only render the progress block when the course actually has progress/completion;
@@ -119,8 +144,14 @@
         </div>
       </div>
       <div class="flex">
-        <button *ngIf="!batchData?.enrolled" id="start-btn" class="banner-btn cursor-pointer"
-          (click)="enrollUser(batchData.content)">
+        <!-- Until the learner's enrolment is known, hold the button's place. "Start" used to show
+             for ~1s for enrolled learners and then turn into "Resume"; clicking it in that time
+             crashed on batchData.content (null) and did nothing. -->
+        <div *ngIf="!batchData && !enrolmentUnavailable" class="banner-btn toc-action-skeleton ds-skeleton"
+          aria-hidden="true"></div>
+        <button *ngIf="batchData ? !batchData.enrolled : enrolmentUnavailable" id="start-btn"
+          class="banner-btn cursor-pointer"
+          (click)="enrollUser(batchData?.content)">
           {{ 'Start' | translate }}
         </button>
         <!--(click)="resumeBtn()" -->
@@ -146,19 +177,20 @@
             </ng-container>
           </a>
           <a *ngIf="showStart.show && !isPostAssessment && batchData?.enrolled && optmisticPercentage === 100 && content?.completionPercentage !== 100"
-            (click)="redirectPage(updatedContentFound)" class="banner-btn resumeButton cursor-pointer">
+            (click)="startAgain()" class="banner-btn resumeButton cursor-pointer">
             <ng-container>
               {{ 'Start Again' | translate }}
             </ng-container>
           </a>
           <a *ngIf="showStart.show && !isPostAssessment && batchData?.enrolled && content?.completionPercentage === 100 && optmisticPercentage === 100"
-            (click)="redirectPage(updatedContentFound)" class="banner-btn resumeButton cursor-pointer">
+            (click)="startAgain()" class="banner-btn resumeButton cursor-pointer">
             <ng-container>
               {{ 'Start Again' | translate }}
             </ng-container>
           </a>
         </ng-template>
       </div>
+    </div>
     </div>
     <canvas id="certCanvas"></canvas>
   </div>

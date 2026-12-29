@@ -26,7 +26,6 @@ describe('ProfileComponent', () => {
       plans: { displayName: 'Plans' },
       collaborators: { displayName: 'Collaborators' },
       featureUsage: { displayName: 'Feature Usage' },
-      settings: { displayName: 'Settings' },
     }
     mockActivatedRoute = { snapshot: { data: { pageData: { data: { enabledTabs } } } } }
     mockRouter = { navigate: jest.fn(), url: '/app/profile/dashboard' }
@@ -51,7 +50,6 @@ describe('ProfileComponent', () => {
       ['plans', 'Plans'],
       ['collaborators', 'Collaborators'],
       ['feature-usage', 'Feature Usage'],
-      ['settings', 'Settings'],
     ])('sets tabName for url segment %s', (segment: string, expected: string) => {
       mockRouter.url = `/app/profile/${segment}/x`
       component.ngOnInit()

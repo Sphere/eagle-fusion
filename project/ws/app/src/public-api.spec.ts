@@ -10,7 +10,6 @@ describe('app public-api', () => {
     expect(AppPublicApi.AppTocModule).toBeDefined()
     expect(AppPublicApi.ProfileModule).toBeDefined()
     expect(AppPublicApi.SearchModule).toBeDefined()
-    expect(AppPublicApi.UserProfileModule).toBeDefined()
     expect(AppPublicApi.AppDateAdapter).toBeDefined()
     expect(AppPublicApi.APP_DATE_FORMATS).toBeDefined()
     expect(typeof AppPublicApi.changeformat).toBe('function')

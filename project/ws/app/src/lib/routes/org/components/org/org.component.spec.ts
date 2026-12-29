@@ -1,6 +1,6 @@
 import { ActivatedRoute, Router } from '@angular/router'
 import { OrgComponent } from './org.component'
-import { BehaviorSubject, of, throwError } from 'rxjs'
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs'
 import { OrgServiceService } from './../../org-service.service'
 import { ConfigurationsService, ValueService, LoggerService } from '@ws-widget/utils'
 import { ChangeDetectorRef } from '@angular/core'
@@ -313,6 +313,60 @@ describe('OrgComponent', () => {
       expect(tagSection).toBeTruthy()
       expect(tagSection.courses.map((c: any) => c.identifier)).toEqual(['tag-1'])
       expect(mockOrgService.getSearchV7Results).toHaveBeenCalledWith(['Indian Nursing Council', 'Other Source'])
+      expect(tagSection.loading).toBe(false)
+      expect(component.sectionsLoading).toBe(false)
+    })
+
+    describe('tagSearch loading state (keeps the section and stats line on screen)', () => {
+      const tagConfig = () => ({
+        toPromise: () => Promise.resolve({
+          result: { form: { data: { sources: [{
+            sourceName: 'Indian Nursing Council',
+            sections: [{ sectionType: 'tagSearch', title: 'Tagged', limit: 5 }],
+          }] } } },
+        }),
+      })
+
+      it('marks the section loading until its search answers', async () => {
+        const results$ = new Subject<any>()
+        ;(mockOrgService.getOrgConfig as jest.Mock).mockReturnValue(tagConfig())
+        ;(mockOrgService.getSearchV7Results as jest.Mock).mockReturnValue(results$)
+
+        component.ngOnInit()
+        await flushMicrotasks()
+        await flushMicrotasks()
+        await flushMicrotasks()
+
+        const tagSection = component.orgSections.find(s => s.config.sectionType === 'tagSearch')!
+        expect(component.isLoading).toBe(false)
+        expect(tagSection.loading).toBe(true)
+        expect(component.sectionsLoading).toBe(true)
+        expect(component.skeletonCards(tagSection)).toEqual([0, 1, 2])
+
+        results$.next({ result: { content: [{ identifier: 'tag-1', sourceName: 'Indian Nursing Council' }] } })
+        expect(tagSection.loading).toBe(false)
+        expect(component.sectionsLoading).toBe(false)
+      })
+
+      it('stops loading when the search fails, instead of leaving the skeleton up', async () => {
+        ;(mockOrgService.getOrgConfig as jest.Mock).mockReturnValue(tagConfig())
+        ;(mockOrgService.getSearchV7Results as jest.Mock).mockReturnValue(throwError(() => new Error('search down')))
+
+        component.ngOnInit()
+        await flushMicrotasks()
+        await flushMicrotasks()
+        await flushMicrotasks()
+
+        const tagSection = component.orgSections.find(s => s.config.sectionType === 'tagSearch')!
+        expect(tagSection.loading).toBe(false)
+        expect(tagSection.courses).toEqual([])
+        expect(mockLogger.error).toHaveBeenCalled()
+      })
+
+      it('shows no more skeleton cards than the section limit', () => {
+        expect(component.skeletonCards({ config: { limit: 2 }, courses: [], showAll: false })).toEqual([0, 1])
+        expect(component.skeletonCards({ config: {}, courses: [], showAll: false })).toEqual([0, 1, 2])
+      })
     })
 
     it('skips sections with show === false', async () => {

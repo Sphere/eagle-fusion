@@ -4,8 +4,21 @@
     <div class="sb-certificatePage-header">
       <img [src]="appIcon" class="sb-certificatePage-logo" alt="Aastrika Sphere Logo" />
     </div>
+    <!-- While the QR id is checked: the verified card's shape (badge, label, name, course, image), so
+         the page settles into the result instead of swapping a spinner box for a different layout. -->
+    @if (stage === 'checking') {
+    <div class="cert-skeleton" aria-busy="true">
+      <span class="ds-skeleton cert-skeleton-badge" aria-hidden="true"></span>
+      <p class="cert-skeleton-status" role="status">{{ 'CERT_VERIFYING' | translate }}</p>
+      <span class="ds-skeleton cert-skeleton-line cert-skeleton-line--short" aria-hidden="true"></span>
+      <span class="ds-skeleton cert-skeleton-name" aria-hidden="true"></span>
+      <span class="ds-skeleton cert-skeleton-line" aria-hidden="true"></span>
+      <span class="ds-skeleton cert-skeleton-line cert-skeleton-line--mid" aria-hidden="true"></span>
+      <span class="ds-skeleton cert-skeleton-image" aria-hidden="true"></span>
+    </div>
+    }
     <!-- The access-code illustration would read as "enter a code" next to the invalid message. -->
-    @if (stage !== 'invalid') {
+    @if (stage === 'code') {
     <div class="sb-certificatePage-desc m-0">
       <div class="sb-certificatePage-loader">
         <!-- <p>{{resourceService?.frmelmnts?.lbl?.verifyingCertificate}}</p> -->
@@ -79,7 +92,9 @@
           </span>
         </p>
         @if (certificateImage) {
-        <img [src]="certificateImage" class="sb-certificatePage-image" [alt]="'Certificate' | translate" />
+        <img [src]="certificateImage" class="sb-certificatePage-image" [alt]="'Certificate' | translate"
+          [class.is-loading]="!certificateImageLoaded" (load)="certificateImageLoaded = true"
+          (error)="certificateImageLoaded = true" />
         }
 
       </div>

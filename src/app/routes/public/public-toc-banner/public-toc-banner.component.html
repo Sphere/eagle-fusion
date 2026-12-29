@@ -1,4 +1,16 @@
 <div class="toc-body box ">
+  <!-- While the course loads: skeleton bars inside the same title / subtitle / detail boxes, so nothing
+       moves when the text arrives (title: two lines on phones, where most course names wrap). -->
+  @if (loading && !content) {
+  <div aria-hidden="true">
+    <div class="title"><span class="ds-skeleton toc-sk-bar toc-sk-title"></span><span
+        class="ds-skeleton toc-sk-bar toc-sk-title toc-sk-title-2"></span></div>
+    <div class="subtitle"><span class="ds-skeleton toc-sk-bar toc-sk-subtitle"></span></div>
+    @for (width of [28, 34, 40, 22]; track $index) {
+    <div class="details"><span class="ds-skeleton toc-sk-bar toc-sk-detail" [style.width.%]="width"></span></div>
+    }
+  </div>
+  } @else {
   <div>
     <div class="title"><span [title]="content?.name">
         {{ content?.name }} </span></div>
@@ -13,6 +25,7 @@
     <div class="details"><span>{{ 'Source' | translate }}</span> : {{content?.sourceName}}</div>
     <div class="details" *ngIf="authorName"><span>{{ 'Author' | translate }}</span> : {{ authorName }}</div>
   </div>
+  }
   <div class="lable1" [ngClass]="{'ws-mat-primary-text link-active': routelinK === 'license'}" wsUtilsRetain>{{ 'View
     License Terms' | translate }}</div>
   <button name="start" color="primary" (click)="showPopup()" class="login-btn header-btn  mat-button-base">

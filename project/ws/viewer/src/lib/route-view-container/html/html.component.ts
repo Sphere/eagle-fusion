@@ -1,6 +1,5 @@
 import { ChangeDetectorRef, Component, HostListener, Input, OnInit, OnChanges, OnDestroy, SimpleChanges } from '@angular/core'
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 import { ActivatedRoute, Router } from '@angular/router'
 import { SafeHtml } from '@angular/platform-browser'
 import { PipeLimitToPipe } from '@ws-widget/utils/src/lib/pipes/pipe-limit-to/pipe-limit-to.pipe'
@@ -30,9 +29,6 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
   @Input() isNotEmbed = true
   @Input() isFetchingDataComplete = false
   @Input() htmlData: NsContent.IContent | null = null
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   @Input() isPreviewMode = false
   @Input() forPreview = false
   isTypeOfCollection = false

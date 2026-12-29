@@ -229,3 +229,54 @@ select option {
 .dark-theme .form-read-only .form-group {
   border-bottom: 1px solid var(--theme-bg) !important;
 }
+// Field-shaped placeholders while the saved profile loads.
+.form-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-5, 1.25rem);
+  width: 100%;
+  max-width: 640px; // same as .form-column, so the fields do not shift when the profile loads
+  margin: var(--ds-space-3, 0.75rem) 0 var(--ds-space-5, 1.25rem);
+
+  @media (max-width: 767px) {
+    width: 100%;
+  }
+}
+
+.form-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2, 0.5rem);
+}
+
+.form-skeleton-label {
+  width: 30%;
+  height: 12px;
+}
+
+.form-skeleton-input {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--ds-radius-sm, 4px);
+}
+
+// Phones: inside the profile page (.main-block) that page supplies the spacing. Opened on its own
+// route the form has to clear the fixed 54px header, which it used to sit under.
+.content.content--compact {
+  padding: 54px 16px 24px;
+}
+
+:host-context(.main-block) .content.content--compact {
+  padding: 0;
+}
+
+// Fields column: fills the profile page's main column up to a readable line length, so it no
+// longer shrinks with the container (it was a fixed 55% of it). Phones use the full width.
+.form-column {
+  width: 100%;
+  max-width: 640px;
+
+  &--full {
+    max-width: none;
+  }
+}

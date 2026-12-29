@@ -52,6 +52,7 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
   userProfileData!: UserProfileRequest
   academicsArray: Academic[] = []
   certificates: Certificate[] = []
+  static readonly CERT_DOWNLOAD_CONCURRENCY = 3
   competencyCertificates: Certificate[] = []
   isCompetencyLoading = false
   // A failed API must not read as "you have no certificates" - the template shows Retry instead
@@ -383,7 +384,11 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
             this.logger.error('[MobileProfileDashboard] certificate download failed: ' + certId, err)
             return of(null)
           })
-        )
+        ),
+        // At most three downloads at a time. Unbounded, a learner with ~20 certificates started
+        // them all at once, took every connection the browser allows to the server, and the
+        // page's own icons and requests queued behind them for several seconds.
+        MobileProfileDashboardComponent.CERT_DOWNLOAD_CONCURRENCY,
       ),
       finalize(() => {
         this.contentSvc.updateValue$.pipe(take(1)).subscribe((res: any) => {
@@ -476,8 +481,14 @@ export class MobileProfileDashboardComponent implements OnInit, OnDestroy {
         this.competencyCertificates = this.mapCompetencyCertificates(certs)
       },
       error: (err: any) => {
-        this.logger.error('[MobileProfileDashboard] Error loading competency certificates:', err)
         this.competencyCertificates = []
+        // 404 means this environment has no competency-certificate API at all (production's gateway
+        // has no route for it yet): there is nothing to show, and Retry would only fail again.
+        if (err?.status === 404) {
+          this.logger.warn('[MobileProfileDashboard] Competency certificate API not available here (404); skipping')
+          return
+        }
+        this.logger.error('[MobileProfileDashboard] Error loading competency certificates:', err)
         this.competencyCertificatesFailed = true
       },
     })

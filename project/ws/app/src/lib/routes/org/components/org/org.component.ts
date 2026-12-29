@@ -13,6 +13,16 @@ import { WidgetUserService } from '@ws-widget/collection'
 import { SeoService } from '../../../../../../../../../src/app/services/seo.service'
 import { UserAgentResolverService } from '../../../../../../../../../src/app/services/user-agent.service'
 
+export interface OrgSection {
+  config: any
+  courses: any[]
+  showAll: boolean
+  loading?: boolean
+}
+
+/** Skeleton cards shown for a section whose courses are still loading. */
+const SKELETON_CARDS = 3
+
 @Component({
   standalone: false,
   selector: 'ws-app-org',
@@ -45,8 +55,10 @@ export class OrgComponent implements OnInit, OnDestroy {
   logoLoaded = false
   selectedLanguage: string = 'all'
 
-  // All sections (continue learning, course groups, completed, tag search) resolved from ORG_CONFIG
-  orgSections: { config: any, courses: any[], showAll: boolean }[] = []
+  // All sections (continue learning, course groups, completed, tag search) resolved from ORG_CONFIG.
+  // `loading` is true while a tagSearch section's own search is still in flight: the section keeps its
+  // title and skeleton cards on screen meanwhile, so the cards (and the footer below) do not jump in.
+  orgSections: OrgSection[] = []
 
   constructor(
     private readonly activateRoute: ActivatedRoute,
@@ -333,8 +345,10 @@ export class OrgComponent implements OnInit, OnDestroy {
       .filter((s: any) => s.sectionType === 'tagSearch' && s.show !== false)
       .forEach((sectionConfig: any) => {
         const existing = this.orgSections.find((s: any) => s.config.title === sectionConfig.title)
-        if (!existing) {
-          this.orgSections.push({ config: sectionConfig, courses: [], showAll: false })
+        if (existing) {
+          existing.loading = true
+        } else {
+          this.orgSections.push({ config: sectionConfig, courses: [], showAll: false, loading: true })
         }
       })
   }
@@ -354,13 +368,30 @@ export class OrgComponent implements OnInit, OnDestroy {
 
         const hideCourseIds = new Set<string>(sectionConfig.hideCourse ?? [])
 
-        this.orgService.getSearchV7Results(sourceNames)
-          .subscribe((result: any) => this.mergeTagSearchResults(target, sourceNames, hideCourseIds, result))
+        this.orgService.getSearchV7Results(sourceNames).subscribe({
+          next: (result: any) => this.mergeTagSearchResults(target, sourceNames, hideCourseIds, result),
+          // Without this a failed search left the section on its skeleton for good.
+          error: (err: any) => {
+            this.logger.error('Tag search failed for org section', sectionConfig.title, err)
+            target.loading = false
+            this.detectViewChanges()
+          },
+        })
       })
   }
 
+  /** True while any section is still waiting for its courses. */
+  get sectionsLoading(): boolean {
+    return this.orgSections.some(s => s.loading)
+  }
+
+  /** Placeholder cards for a section that is still loading. */
+  skeletonCards(section: OrgSection): number[] {
+    return Array.from({ length: Math.min(section.config?.limit || SKELETON_CARDS, SKELETON_CARDS) }, (_, i) => i)
+  }
+
   private mergeTagSearchResults(
-    target: { config: any, courses: any[], showAll: boolean },
+    target: OrgSection,
     sourceNames: string[],
     hideCourseIds: Set<string>,
     result: any,
@@ -370,6 +401,7 @@ export class OrgComponent implements OnInit, OnDestroy {
     const existingIds = new Set(target.courses.map((c: any) => c.identifier))
     const newCourses = incoming.filter((c: any) => !existingIds.has(c.identifier))
     target.courses = [...target.courses, ...newCourses]
+    target.loading = false
     // Extend competencyData with tagSearch courses not already present
     const existingCompIds = new Set(this.competencyData.map((c: any) => c.identifier))
     const newCompetencies = this.groupCompetenciesById(newCourses.filter((c: any) => !existingCompIds.has(c.identifier)))

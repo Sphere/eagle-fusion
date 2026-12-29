@@ -1,3 +1,24 @@
+<!-- What this quiz is, and a way back into it. Shown on the page behind the quiz dialogs and while
+     they open; the card used to be an empty white box. Same facts as the overview dialog. -->
+<div *ngIf="viewState === 'initial'" class="quiz-intro">
+  <h2 class="quiz-intro-title">{{ name }}</h2>
+  <p class="quiz-intro-type">{{ (quizJson?.isAssessment ? 'Assessment' : 'Quiz') | translate }}</p>
+  <div class="quiz-intro-stats">
+    <div class="quiz-intro-stat">
+      <span class="quiz-intro-value">{{ duration | pipeDurationTransform: 'mnts' }}</span>
+      <span class="quiz-intro-label">{{ 'Minutes' | translate }}</span>
+    </div>
+    <div class="quiz-intro-stat">
+      <span class="quiz-intro-value">{{ quizJson?.questions?.length || 0 }}</span>
+      <span class="quiz-intro-label">{{ 'Questions' | translate }}</span>
+    </div>
+    <div class="quiz-intro-stat">
+      <span class="quiz-intro-value">{{ introPassPercentage }}%</span>
+      <span class="quiz-intro-label">{{ 'Required' | translate }}</span>
+    </div>
+  </div>
+  <button type="button" class="quiz-intro-start" (click)="openOverviewDialog()">{{ 'Start Now!' | translate }}</button>
+</div>
 <div #quizContainer *ngIf="viewState !== 'initial'" class="quiz-container">
   <nav class="quiz-nav-bar mat-toolbar mat-caption">
     <span>
@@ -54,10 +75,18 @@
           </viewer-question>
         </ng-container>
         <mat-card class="margin-bottom-m margin-top-m" *ngIf="viewState === 'review' || viewState === 'answer'">
-          <div class="margin-m" *ngIf="fetchingResultsStatus === 'fetching'">
-            <div class="flex flex-center">
-              <mat-spinner></mat-spinner>
+          <!-- Result card in its final shape (heading, four score tiles, score line) while it is scored. -->
+          <div class="quiz-result-skeleton" *ngIf="fetchingResultsStatus === 'fetching'" aria-busy="true">
+            <span class="ds-skeleton quiz-skel-heading" aria-hidden="true"></span>
+            <div class="flex flex-wrapped flex-center" aria-hidden="true">
+              @for (tile of [0, 1, 2, 3]; track tile) {
+              <div class="card-section quiz-skel-tile">
+                <span class="ds-skeleton quiz-skel-number"></span>
+                <span class="ds-skeleton quiz-skel-label"></span>
+              </div>
+              }
             </div>
+            <span class="ds-skeleton quiz-skel-score" aria-hidden="true"></span>
           </div>
           <h2 class="mat-title" *ngIf="fetchingResultsStatus === 'error'">
             {{"Unable to Submit" | translate}}

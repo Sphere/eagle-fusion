@@ -5,13 +5,9 @@
   <section *ngIf="!collection">
     <div *ngIf="errorWidgetData?.widgetData?.errorType" [wsResolverWidget]="errorWidgetData"></div>
   </section>
-  <mat-card *ngIf="collection && pathSet && !pathSet.has(resourceId)">
-    <mat-card-content>
-      <span class="width-expand flex flex-middle mat-error">
-        <!-- The Resource is not part of the collection -->
-      </span>
-    </mat-card-content>
-  </mat-card>
+  <!-- An empty mat-card used to sit here for "resource is not part of the collection"; its message
+       was commented out, so it only drew a blank 32px box that flashed in on every lesson change
+       (while resourceId moved ahead of pathSet) and pushed the lesson list down and back up. -->
   <!-- Content Area -->
   <!-- Flat List -->
   <mat-list [hidden]="tocMode !== 'FLAT'">
@@ -76,9 +72,23 @@
 
 <!-- Loading Template -->
 <ng-template #Loading>
-  <div *ngIf="!isErrorOccurred" class="flex flex-center">
-    <mat-spinner></mat-spinner>
-  </div>
+  <!-- Module/lesson rows in the tree's shape instead of a centred spinner. -->
+  @if (!isErrorOccurred) {
+  <ul class="toc-skeleton" aria-busy="true">
+    @for (module of [0, 1]; track module) {
+    <li class="toc-skeleton-module" aria-hidden="true">
+      <span class="ds-skeleton toc-skeleton-title"></span>
+      <span class="ds-skeleton toc-skeleton-duration"></span>
+      @for (lesson of [0, 1, 2]; track lesson) {
+      <span class="toc-skeleton-lesson">
+        <span class="ds-skeleton toc-skeleton-icon"></span>
+        <span class="ds-skeleton toc-skeleton-lesson-title"></span>
+      </span>
+      }
+    </li>
+    }
+  </ul>
+  }
   <div *ngIf="isErrorOccurred" class="flex flex-center">
     <h2 class="mat-sub-heading">
       {{"Unsupported Collection Type" | translate }}

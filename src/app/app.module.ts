@@ -54,7 +54,9 @@ import {
   LoggerService,
   LogoutModule,
 } from '@ws-widget/utils'
-import { SearchModule } from '@ws/app/src/public-api'
+// Deep import: the @ws/app barrel also re-exports the TOC and profile modules,
+// which pulled them (and the discussion package) into the initial bundle.
+import { SearchModule } from '@ws/app/src/lib/routes/search/search.module'
 import { KeycloakAngularModule } from 'keycloak-angular'
 import { AppRoutingModule } from './app-routing.module'
 import { InitService } from './services/init.service'
@@ -94,8 +96,6 @@ import { UpsmfRegisterComponent } from './routes/upsmf-component/upsmf-register.
 import { MpRegisterComponent } from './routes/mp-component/mp-register.component'
 import { MeghalayaRegisterComponent } from './routes/meghalaya-register/meghalaya-register.component'
 import { HelpVideosComponent } from './routes/help-videos/help-videos.component'
-import { DiscussionUiModule } from '@aastrika_npmjs/discussions-ui-v8'
-import { ConfigService } from './routes/discussion-forum/wrapper/service/config.service'
 import { LoaderService } from '../../project/ws/author/src/public-api'
 import { LanguageDialogComponent } from './routes/language-dialog/language-dialog.component'
 import { CreateAccountDialogComponent } from './routes/create-account-modal/create-account-dialog.component'
@@ -181,12 +181,8 @@ if (typeof window !== 'undefined') {
     const orgValue = urlParams.get('org')
     if (orgValue) {
       localStorage.setItem('orgValue', orgValue)
-      if (orgValue === 'nhsrc') {
-        if (url.indexOf('do_') > 0) {
-          localStorage.setItem(`url_before_login`, `app/toc/` + `${url.split('/')[5]}` + `/overview`)
-        } else {
-          window.location.href = `${document.baseURI}organisations/home`
-        }
+      if (orgValue === 'nhsrc' && url.indexOf('do_') > 0) {
+        localStorage.setItem(`url_before_login`, `app/toc/` + `${url.split('/')[5]}` + `/overview`)
       }
     }
   }
@@ -351,7 +347,9 @@ export function initTranslate(translate: TranslateService) {
     MatNativeDateModule,
     MatSelectModule,
     MatTabsModule,
-    DiscussionUiModule.forRoot(ConfigService),
+    // DiscussionUiModule.forRoot(ConfigService) moved to the lazy modules that render the
+    // discussion pages (WrapperModule, AppTocModule): it pulled @project-sunbird/client-services,
+    // jsonld, node-forge etc. (~3MB of source) into the initial bundle.
     NgxExtendedPdfViewerModule,
     ImageCropModule,
     SharedModule,
