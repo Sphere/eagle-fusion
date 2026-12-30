@@ -143,7 +143,7 @@ export class SelfAssessmentGuard {
   /**
    * Looks up this competency's `levels` (course-mapping per level) directly from the cached
    * competency playlist, for callers (the Competency Dashboard) whose event never carried
-   * `levels` to begin with. Matches by competency `id` (V2 playlist shape).
+   * `levels` to begin with. Picks the playlist by language and the user's designation, then matches by competency `id` (V2 playlist shape).
    * Resolves to `null` (never throws) when the competency is not found or the lookup fails — the caller then sends no `levels`, so the
    * modal keeps its old "course mapped" default. Only a matched competency with no courses gives `[]`.
    */
@@ -151,13 +151,19 @@ export class SelfAssessmentGuard {
     if (!competencyId) {
       return of(null)
     }
-    const role = Array.from(this.configSvc.userRoles || [])
+    // Playlist `role` lists designations (ANM_MEGHALAYA, ...), not system roles, so match the profile designation.
+    const designation = String(
+      _.get(this.configSvc, 'unMappedUser.profileDetails.profileReq.professionalDetails[0].designation', '') || ''
+    ).toLowerCase()
+    if (!designation) {
+      return of(null)
+    }
     return from(this.playlistService.getPlaylistConfig()).pipe(
       map((playlists: any[]) => {
         const candidates = (playlists || []).filter(
           (p: any) => _.get(p, 'dataSource.type') === 'competency'
             && _.get(p, 'language') === this.language
-            && (!role.length || _.some(_.get(p, 'role', []), (r: string) => role.includes(String(r).toLowerCase())))
+            && _.some(_.get(p, 'role', []), (r: string) => String(r).toLowerCase() === designation)
         )
         const payload = _.get(candidates[0], 'dataSource.payload', [])
         const match = _.find(payload, (comp: any) => String(comp?.id) === String(competencyId))
