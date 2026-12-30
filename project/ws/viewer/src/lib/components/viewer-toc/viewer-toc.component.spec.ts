@@ -49,6 +49,7 @@ describe('ViewerTocComponent', () => {
   let mockCdr: any
   let mockNgZone: any
   let mockLogger: any
+  let mockTelemetrySvc: any
 
   beforeEach(() => {
     mockHttp = { get: jest.fn() }
@@ -95,6 +96,7 @@ describe('ViewerTocComponent', () => {
     mockCdr = { markForCheck: jest.fn(), detectChanges: jest.fn() }
     mockNgZone = { run: (fn: any) => fn() }
     mockLogger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() }
+    mockTelemetrySvc = { interact: jest.fn() }
 
     component = new ViewerTocComponent(
       mockHttp,
@@ -113,6 +115,7 @@ describe('ViewerTocComponent', () => {
       mockCdr,
       mockNgZone,
       mockLogger,
+      mockTelemetrySvc,
     )
   })
 
@@ -908,6 +911,49 @@ describe('ViewerTocComponent', () => {
       expect(() => component.updatePassbookEntryPassbook(
         { courseId: 'c1' }, { competencyId: 1, competencyName: 'C', competencyLevel: 1 },
       )).not.toThrow()
+    })
+
+    describe('telemetry', () => {
+      const modes = () => mockTelemetrySvc.interact.mock.calls.map((c: any[]) => c[1])
+      const competency = { competencyId: 106, competencyName: 'Comp', competencyLevel: 2 }
+
+      beforeEach(() => {
+        component.heirarchy = { name: 'Course 1' }
+      })
+
+      it('raises initiated then success with the competency object and passbook values', () => {
+        mockQuizService.updatePassbook.mockReturnValue(of({ ok: true }))
+        component.updatePassbookEntryPassbook({ courseId: 'c1' }, competency)
+        expect(modes()).toEqual(['passbook-update-initiated', 'passbook-update-success'])
+        const sentBody = mockQuizService.updatePassbook.mock.calls[0][0]
+        expect(mockTelemetrySvc.interact).toHaveBeenLastCalledWith(
+          'passbook',
+          'passbook-update-success',
+          'player',
+          { id: 'c1', type: 'competency', version: '', rollup: { l1: 'c1' } },
+          undefined,
+          { values: [{ competencyId: '106', competencyLevelId: 2, courseId: 'c1', passbookEntry: sentBody.request.competencyDetails[0] }] },
+        )
+      })
+
+      it('raises failed with the error message, and does not log or raise success, when the update errors', () => {
+        mockQuizService.updatePassbook.mockReturnValue(throwError(() => ({ error: { params: { errmsg: 'Failed to update passbook details' } } })))
+        component.updatePassbookEntryPassbook({ courseId: 'c1' }, competency)
+        expect(modes()).toEqual(['passbook-update-initiated', 'passbook-update-failed'])
+        expect(mockTelemetrySvc.interact.mock.calls[1][5].values[0].errorMessage).toBe('Failed to update passbook details')
+        expect(mockLogger.log).not.toHaveBeenCalledWith('Passbook updated successfully', expect.anything())
+      })
+
+      it('falls back to the error message, then an empty string, when errmsg is absent', () => {
+        mockQuizService.updatePassbook.mockReturnValueOnce(throwError(() => new Error('network down')))
+        component.updatePassbookEntryPassbook({ courseId: 'c1' }, competency)
+        expect(mockTelemetrySvc.interact.mock.calls[1][5].values[0].errorMessage).toBe('network down')
+
+        mockTelemetrySvc.interact.mockClear()
+        mockQuizService.updatePassbook.mockReturnValueOnce(throwError(() => ({})))
+        component.updatePassbookEntryPassbook({ courseId: 'c1' }, competency)
+        expect(mockTelemetrySvc.interact.mock.calls[1][5].values[0].errorMessage).toBe('')
+      })
     })
   })
 
