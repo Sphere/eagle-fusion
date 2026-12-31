@@ -62,6 +62,11 @@ export class PlayerPdfComponent extends WidgetBaseComponent
   private lastSentPage = -1  // Track last page we sent progress for
   private maxPageReached = 0  // Highest page ever viewed — progress never goes below this
   private contentDataFetched = false  // Track if we've already fetched contentData
+  // A PDF already complete when opened: reading it again from the first three quarters past 75% (the
+  // completion mark, see ViewerUtilService.getStatus) is one new completion; reopening it is none.
+  private completedAtOpen = false
+  private reReadFromStart = false
+  private reReadCompletionSent = false
   private contentHistoryResponse: any = null  // Store full progress response for messaging
   // Subscriptions
   private readonly contextMenuSubs: Subscription | null = null
@@ -199,6 +204,9 @@ export class PlayerPdfComponent extends WidgetBaseComponent
     this.lastSentPage = -1
     this.maxPageReached = 0
     this.contentDataFetched = false
+    this.completedAtOpen = false
+    this.reReadFromStart = false
+    this.reReadCompletionSent = false
 
     if (this.contextMenuSubs) {
       this.contextMenuSubs.unsubscribe()
@@ -292,6 +300,7 @@ export class PlayerPdfComponent extends WidgetBaseComponent
           this.contentHistoryResponse = data['result']
           // Cache single item contentData
           this.contentData = data['result']['contentList'].find((obj: any) => obj.contentId === this.identifier)
+          this.completedAtOpen = Number(this.contentData?.status) === 2 || Number(this.contentData?.completionPercentage) >= 100
 
           // Initialize maxPageReached from server-stored progress so we never go below it
           if (this.contentData?.progressdetails?.current) {
@@ -334,6 +343,11 @@ export class PlayerPdfComponent extends WidgetBaseComponent
 
       const percent = Number.parseFloat(percentMilis.toFixed(2))
 
+      if (this.completedAtOpen) {
+        this.sendReReadCompletion(collectionId, batchId)
+        return
+      }
+
       // Only update if new percentage is strictly greater than stored percentage
       const storedPercentage = this.contentData?.completionPercentage || 0
       if (percent <= storedPercentage) {
@@ -352,6 +366,20 @@ export class PlayerPdfComponent extends WidgetBaseComponent
         this.lastSentPage = this.maxPageReached
         this.makeProgressUpdate(realTimeProgressRequest, percent, collectionId, batchId)
       }
+    }
+  }
+
+  /** A completed PDF read again: one completion when this visit passes 75%, having started below it. */
+  private sendReReadCompletion(collectionId: string, batchId: string) {
+    const pagePercent = this.totalPages ? (this.currentPage.value / this.totalPages) * 100 : 0
+    if (pagePercent <= 75) {
+      this.reReadFromStart = true
+      return
+    }
+    if (this.reReadFromStart && !this.reReadCompletionSent) {
+      this.reReadCompletionSent = true
+      const request = { ...this.realTimeProgressRequest, max_size: this.totalPages, current: [this.maxPageReached.toString()] }
+      this.makeProgressUpdate(request, 100, collectionId, batchId)
     }
   }
 

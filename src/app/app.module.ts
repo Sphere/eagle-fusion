@@ -77,6 +77,7 @@ import { ForgotPasswordComponent } from './routes/forgot-password/forgot-passwor
 import { AppInterceptorService } from './services/app-interceptor.service'
 import { AppRetryInterceptorService } from './services/app-retry-interceptor.service'
 import { AssetCacheInterceptorService } from './services/asset-cache-interceptor.service'
+import { RepeatCompletionGuardInterceptor } from './services/repeat-completion-guard.interceptor'
 import { PublicTrailingSlashLocationStrategy } from './services/public-trailing-slash-location.strategy'
 import { TncAppResolverService } from './services/tnc-app-resolver.service'
 import { TncPublicResolverService } from './services/tnc-public-resolver.service'
@@ -405,6 +406,8 @@ export function initTranslate(translate: TranslateService) {
     { provide: HTTP_INTERCEPTORS, useClass: AssetCacheInterceptorService, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: AppInterceptorService, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: AppRetryInterceptorService, multi: true },
+    // after the retry interceptor, so a retried completion is checked again
+    { provide: HTTP_INTERCEPTORS, useClass: RepeatCompletionGuardInterceptor, multi: true },
     TncAppResolverService,
     TncPublicResolverService,
     PipeContentRoutePipe,
