@@ -84,6 +84,11 @@ export class PlayerVideoComponent extends WidgetBaseComponent
   private contentHistoryResponse: any = null  // Cache full progress response for messaging
   private lastSentProgressPercentage = -1  // Track last sent progress to avoid duplicates
   private lastProgressIdentifier: string | null = null  // Detect video navigation to reset tracking
+  // A video already complete when opened: only a viewing that plays from below 90% to the end is a new
+  // completion (sent once); reopening at the saved end position is not.
+  private replayOfCompleted = false
+  private replayPlayedFromStart = false
+  private replayCompletionSent = false
   videoQuestions!: {
     timestamp: { hours: 0, minutes: 0, seconds: 0 },
     timestampInSeconds: 0,
@@ -354,12 +359,29 @@ export class PlayerVideoComponent extends WidgetBaseComponent
     ).dispose
   }
 
+  /** A completed video watched again: one completion when this viewing reaches the end, nothing before it. */
+  private async sendReplayCompletion(identifier: string, data: Record<string, unknown>, percent: number, collectionId: string,
+    batchId: string | undefined): Promise<void> {
+    if (percent < 90) {
+      this.replayPlayedFromStart = true
+      return
+    }
+    if (percent >= 95 && this.replayPlayedFromStart && !this.replayCompletionSent) {
+      this.replayCompletionSent = true
+      data.current = data.max_size
+      await this.updateVideoProgress(identifier, data, 100, collectionId, batchId)
+    }
+  }
+
   private async processVideoProgressUpdate(identifier: string, data: any, batchId: any, collectionId: any): Promise<void> {
     try {
       // Reset tracking state when navigating to a new video in a reused component instance
       if (this.lastProgressIdentifier !== null && this.lastProgressIdentifier !== identifier) {
         this.lastSentProgressPercentage = -1
         this.contentHistoryResponse = null
+        this.replayOfCompleted = false
+        this.replayPlayedFromStart = false
+        this.replayCompletionSent = false
       }
       this.lastProgressIdentifier = identifier
 
@@ -375,8 +397,8 @@ export class PlayerVideoComponent extends WidgetBaseComponent
         if (cachedItem && cachedItem.completionPercentage === 100) {
           // Already marked complete - set tracking to 100 to prevent sending lower percentages
           this.lastSentProgressPercentage = 100
+          this.replayOfCompleted = true
           this.logger.log('Resource already 100% complete, skipping progress updates for replay', { identifier })
-          return
         }
       }
 
@@ -388,6 +410,11 @@ export class PlayerVideoComponent extends WidgetBaseComponent
 
       // **CRITICAL: Force 100% for video near completion to ensure full green tick**
       // Use 95% threshold to catch values like 97.9% that are essentially complete
+      if (this.replayOfCompleted) {
+        await this.sendReplayCompletion(identifier, data, percent, collectionId, batchId)
+        return
+      }
+
       if (percent >= 95) {
         percent = 100
         data.current = data.max_size

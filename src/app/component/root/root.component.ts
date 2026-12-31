@@ -340,7 +340,9 @@ export class RootComponent implements OnInit, AfterViewInit, OnDestroy {
             contentId: doId,
             batchId: batchId,
             courseId: collectionId,
-            status: contentData.status,
+            // syncs the saved SCORM position back with the server's own status: not a completion, so never 2
+            // (lern keeps a stored 2, and every 2 it receives adds 1 to the completed count)
+            status: Math.min(Number(contentData.status) || 0, 1),
             lastAccessTime: dayjs(new Date()).format('YYYY-MM-DD HH:mm:ss:SSSZZ'),
             progressdetails: mergedProgressDetails,
             completionPercentage: contentData.completionPercentage,

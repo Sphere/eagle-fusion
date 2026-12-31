@@ -21,6 +21,7 @@ import { OnConnectionBindInfo } from 'jsplumb'
 import { QuizService } from './quiz.service'
 import { EventService } from '../../../../../../../library/ws-widget/utils/src/public-api'
 import { ViewerUtilService } from './../../viewer-util.service'
+import { CompletionOnceService } from 'src/app/services/completion-once.service'
 import { ActivatedRoute, Router } from '@angular/router'
 import { AssesmentOverviewComponent } from './components/assesment-overview/assesment-overview.component'
 import { AssesmentModalComponent } from './components/assesment-modal/assesment-modal.component'
@@ -140,6 +141,7 @@ export class QuizComponent implements OnChanges, OnDestroy {
   private static readonly MAX_LOAD_RETRIES = 3
   private readonly snackBar = inject(MatSnackBar)
   private readonly translate = inject(TranslateService)
+  private readonly completionOnce = inject(CompletionOnceService)
   /*
 * to unsubscribe the observable
 */
@@ -263,6 +265,8 @@ export class QuizComponent implements OnChanges, OnDestroy {
         : { ...res, isAssessment: res.isAssessment ?? true, passPercentage: res.passPercentage || 60 }
       this.quizJson = { ...base, questions: res.questions }
       this.currentAttempt = { ...snapshot, quiz: this.quizJson }
+      // a new attempt: its result may be sent as a completion once more (result and Done share one)
+      this.completionOnce.beginAttempt(this.identifier)
       if (get(this.quizJson, 'isAssessment')) {
         this.openAssesmentDialog(this.currentAttempt)
       } else {
@@ -1107,6 +1111,8 @@ export class QuizComponent implements OnChanges, OnDestroy {
   }
 
   startQuiz() {
+    // a new attempt (also reached from Retake): its result may be sent as a completion once more
+    this.completionOnce.beginAttempt(this.identifier)
     this.submitInProgress = false
     this.sidenavOpenDefault = true
     setTimeout(() => { this.sidenavOpenDefault = false }, 500)
