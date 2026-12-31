@@ -41,9 +41,9 @@ No ui-proxies change needed.
 - [ ] Jenkins build of `release-5.3.5` passes.
 - [ ] Smoke test on e-Kshamata (ANM_MEGHALAYA): a competency card's Start opens the self-assessment at the right level.
 - [ ] A BNRC user's competency flow is unchanged.
-- [ ] Rollback ref confirmed: `v5.3.4` (there is no `release-5.3.4` branch on origin).
+- [ ] Rollback ref confirmed: `release-5.3.4`.
 
 ## Release & rollback
 
 - **Deploy source:** `release-5.3.5`, cut from `master` at `a3dffaa76` (merge of PR #789), and tagged `v5.3.5`. Jenkins targets the branch, not the tag.
-- **Rollback:** redeploy the 5.3.4 build (tag `v5.3.4`).
+- **Rollback:** redeploy `release-5.3.4`.
