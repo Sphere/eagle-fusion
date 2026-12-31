@@ -220,7 +220,9 @@ export class VideoComponent implements OnInit, OnDestroy {
             contentId: this.videoData!.identifier,
             batchId: this.activatedRoute.snapshot.queryParamMap.get('batchId') || '',
             courseId: this.activatedRoute.snapshot.queryParams.collectionId || '',
-            status: contentData.status,
+            // re-sends the stored progress when the video opens: not a completion, so never 2 (lern keeps a
+            // stored 2, and every 2 it receives adds 1 to the completed count)
+            status: Math.min(Number(contentData.status) || 0, 1),
             lastAccessTime: dayjs(new Date()).format('YYYY-MM-DD HH:mm:ss:SSSZZ'),
             progressdetails: contentData.progressdetails,
             completionPercentage: contentData.completionPercentage,

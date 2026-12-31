@@ -239,9 +239,10 @@ export class ViewerUtilService {
     // `statusOverride` (opt-in): getStatus() treats every html-archive (ZIP) and application/json update as
     // completed. The HTML content player sends it so a 20% milestone is not marked done; the assessment modal
     // sends 1 for its attempt-start and next-resource updates. A plain `status` field on the request is ignored.
-    const statusCode = percentage === 100
-      ? 2
-      : (request.statusOverride ?? this.getStatus(currentNumeric, request.max_size, request.mime_type))
+    // The override wins even at 100%: a position save of an already-completed resource is not a completion,
+    // and every status 2 adds 1 to the learner's completed count in lern.
+    const statusCode = request.statusOverride
+      ?? (percentage === 100 ? 2 : this.getStatus(currentNumeric, request.max_size, request.mime_type))
 
     // **CRITICAL**: For telemetry, pass statusCode (0=not started, 1=in progress, 2=completed)
     // batchId is passed along to ensure it's included in telemetry extras

@@ -316,7 +316,10 @@ export class HtmlComponent implements OnInit, OnChanges, OnDestroy {
     }
     const known = this.contentProgress.contentReportsProgress ? this.contentProgress.contentProgress : 0
     const pct = Math.max(update?.completionPercentage ?? 0, known, this.savedPercentage)
-    const status: 1 | 2 = update?.status === 2 || pct >= 100 ? 2 : 1
+    // 2 only for the completion event itself (progressUpdateFor emits it once, when the content turns
+    // complete); a position save of a completed content keeps 1 - lern never lowers the stored 2, and
+    // every 2 adds 1 to the learner's completed count
+    const status: 1 | 2 = update?.status === 2 ? 2 : 1
     this.savedPercentage = pct
     this.stateDirty = false
     this.savedState = this.latestState

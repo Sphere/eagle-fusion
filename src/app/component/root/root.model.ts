@@ -80,7 +80,8 @@ export interface UpdateProgressRequest {
       contentId: string
       batchId: string
       courseId: string
-      status: string
+      /** 0 not started, 1 in progress, 2 completed (lern reads it as a number) */
+      status: number
       lastAccessTime: string
       progressdetails: ProgressDetails
       completionPercentage: number
