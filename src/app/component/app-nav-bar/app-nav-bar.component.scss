@@ -176,7 +176,11 @@
   // the dark variant came out smaller. Size by height with the width free, so
   // both variants land on the same visual height whatever their dimensions.
   width: auto;
+  height: 48px;
   object-fit: contain;
+  @include ws-mixins.breakpoint-xs {
+    height: 36px;
+  }
 }
 .site-description {
   font-size: 14px;

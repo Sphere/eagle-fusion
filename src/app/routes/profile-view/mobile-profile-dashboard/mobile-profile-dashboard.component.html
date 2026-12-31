@@ -88,6 +88,7 @@
         </div>
         <div *ngIf="ls.id !== 'leaderBoard' && ls.id !== 'help&Support'">
           <a *ngIf="ls.icon" class="border-btm mt-2" [class.active]="selectedIndex === ls.name"
+            [class.passbook-menu-item]="ls.name === 'myPassbook'"
             (click)="selectedIndex = ls.name; changeFunction(ls)">
             <div class="flex">
               <img [alt]="ls.text" [src]="ls.img" width="35" height="23" />
@@ -182,6 +183,7 @@
         </div>
         <div *ngIf="ls.id !== 'leaderBoard'">
           <a *ngIf=" ls.type==='text'" [class.active]=" selectedIndex===ls.name"
+            [class.passbook-menu-item]="ls.name === 'myPassbook'"
             (click)="selectedIndex = ls.name; changeFunction(ls)">
             <img alt=ls.text [src]="ls.img" width="35" height="18" />
             <span>{{ ls.text | translate }}</span>
@@ -197,6 +199,9 @@
     </div>
   </div>
   <div class="main-block" [ngStyle]="!showbackButton ? {'width': '75%' } : {}">
+    <div *ngIf="selectedIndex === 'myPassbook'" class="full-width passbook-outlet" style="margin-bottom: 70px;">
+      <router-outlet></router-outlet>
+    </div>
     <div *ngIf="selectedIndex === 'personal' && selectedIndexData" style="margin-bottom: 70px;" class="full-width"
       [class.full-width]="showbackButton">
       <ws-personal-detail-edit [isEkshamata]="isEkshamata" [data]="selectedIndexData" [userData]="profileData"

@@ -140,7 +140,8 @@ export class CompetencyCourseListComponent implements OnInit, OnChanges, OnDestr
       this.defaultLang,
       this.competencyLevelsData,
       this.roleCompetencyData,
-      this.userId
+      this.userId,
+      result.competencies
     )
   }
 

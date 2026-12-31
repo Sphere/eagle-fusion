@@ -1151,5 +1151,9 @@
   "UP_EHRMS_PHONE_REQUIRED": "Mobile number is required. / मोबाइल नंबर आवश्यक है।",
   "UP_EHRMS_PHONE_INVALID": "Enter a valid 10-digit mobile number. / सही 10 अंकों का मोबाइल नंबर दर्ज करें।",
   "UP_ANM_HELPDESK_LABEL": "Need help with registration? Call the UP helpdesk / पंजीकरण में सहायता चाहिए? यूपी हेल्पडेस्क पर कॉल करें",
-  "UP_GOV_LOGO_ALT": "Government of Uttar Pradesh"
+  "UP_GOV_LOGO_ALT": "Government of Uttar Pradesh",
+  "RE_ASSESS": "Re-Assess",
+  "LEVEL_NOT_CLEARED_REASSESS": "Re-attempt the self-assessment to achieve the level",
+  "NOTE_RETRY_ASSESSMENT": "Please re-attempt the level {{nextLevel}} self-assessment.",
+  "My Passbook": "My Passbook"
 }

@@ -1,6 +1,7 @@
 import { NgModule, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
+import { RouterModule } from '@angular/router'
 import { TranslateModule } from '@ngx-translate/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatCardModule } from '@angular/material/card'
@@ -45,6 +46,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle'
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
+    RouterModule,
     TranslateModule,
     MatButtonModule,
     MatCardModule,

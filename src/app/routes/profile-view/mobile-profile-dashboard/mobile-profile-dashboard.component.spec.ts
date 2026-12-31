@@ -122,7 +122,7 @@ describe('MobileProfileDashboardComponent', () => {
       unMappedUser: null,
       hostedInfo: null,
     }
-    mockRouter = { navigate: jest.fn(), navigateByUrl: jest.fn() }
+    mockRouter = { navigate: jest.fn(), navigateByUrl: jest.fn(), url: '/app/profile-view' }
     mockDialog = { open: jest.fn() }
     mockUserProfileSvc = {
       getUserdetailsFromRegistry: jest.fn().mockReturnValue(of({})),
@@ -298,6 +298,39 @@ describe('MobileProfileDashboardComponent', () => {
     })
   })
 
+  describe('changeFunction - myPassbook', () => {
+    it('opens the passbook-only view', () => {
+      localStorage.setItem('isOnlyPassbook', 'false')
+      component.changeFunction({ name: 'myPassbook', data: null, text: 'My Passbook' })
+      expect(localStorage.getItem('isOnlyPassbook')).toBe('true')
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/profile-view', 'passbook'])
+      expect(mockTelemetrySvc.interact).toHaveBeenCalledWith('clicked', 'passbook', 'profile', {}, expect.anything())
+    })
+
+    it('renders the passbook inside the profile page', () => {
+      component.changeFunction({ name: 'myPassbook', data: null, text: 'My Passbook' })
+      expect(component.selectedIndex).toBe('myPassbook')
+    })
+
+    it('leaving the passbook for another tab drops the /passbook route', () => {
+      mockRouter.url = '/app/profile-view/passbook'
+      component.changeFunction({ name: 'personal', data: null, text: 'Personal' })
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['app/profile-view'])
+      mockRouter.url = '/app/profile-view'
+    })
+
+    it('does not navigate when switching tabs outside the passbook', () => {
+      mockRouter.url = '/app/profile-view'
+      component.changeFunction({ name: 'personal', data: null, text: 'Personal' })
+      expect(mockRouter.navigate).not.toHaveBeenCalled()
+    })
+
+    it('does not throw when user info is not loaded yet', () => {
+      (component as any).userInfo = undefined
+      expect(() => component.changeFunction({ name: 'myPassbook' })).not.toThrow()
+    })
+  })
+
   describe('rcCertiface', () => {
     it('should return empty array when no sunbirdRcCertificates', () => {
       const result = component.rcCertiface({ generalCertificates: [], sunbirdRcCertificates: [] })
@@ -348,6 +381,7 @@ describe('MobileProfileDashboardComponent', () => {
     it('should navigate to competency', () => {
       component.openCompetencyDashboard({})
       expect(mockRouter.navigate).toHaveBeenCalledWith(['app/user/competency'])
+      expect(localStorage.getItem('isOnlyPassbook')).toBe('false')
     })
   })
 
